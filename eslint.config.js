@@ -125,7 +125,7 @@ export default tseslint.config(
   },
   {
     // Tests may use console for debugging but otherwise follow sim rules.
-    files: ['sim/test/**/*.ts'],
-    rules: { 'no-restricted-globals': 'off' },
+    files: ['sim/test/**/*.ts', 'cli/test/**/*.ts'],
+    rules: { 'no-restricted-globals': 'off', '@typescript-eslint/no-non-null-assertion': 'off' },
   },
 );
