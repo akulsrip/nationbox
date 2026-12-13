@@ -1,10 +1,10 @@
 import type { GameDate, TickLength } from '../core/calendar';
 import type { RngState } from '../core/rng';
-import type { FactionId, GovernmentType } from '../content/types';
+import type { FactionId, GovernmentType, Ministry } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 export type NationId = string;
 
@@ -77,6 +77,8 @@ export interface Nation {
    */
   extraction: number;
   policy: Policy;
+  /** One minister per ministry, in the order of MINISTRIES. */
+  cabinet: Minister[];
   factions: Faction[];
   /** PLACEHOLDER leader traits (0..1), standing in for leader personality. */
   traits: { aggressive: number; cautious: number };
@@ -84,6 +86,18 @@ export interface Nation {
   recentDecisions: DecisionRecord[];
   /** Figures from the last tick, kept for AI context and stats. */
   lastTick: NationTickStats;
+}
+
+/** A cabinet minister: a generated character. All traits 0..1. */
+export interface Minister {
+  ministry: Ministry;
+  name: string;
+  skill: number;
+  /** Low loyalty with high ambition makes a resignation likely. */
+  loyalty: number;
+  ambition: number;
+  /** The faction this minister is tied to. */
+  faction: FactionId;
 }
 
 /** What changes in a province over time; its fixed capacities are in the map. */

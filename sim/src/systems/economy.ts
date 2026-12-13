@@ -2,6 +2,7 @@ import { DAYS_PER_TICK } from '../core/calendar';
 import { approach, clamp, clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
+import { skillEffect } from './ministers';
 
 /** Fraction of a year covered by one tick. */
 export function yearsPerTick(state: GameState): number {
@@ -22,6 +23,7 @@ export function annualOutput(nation: Nation, content: Content): number {
   const stabilityFactor = 0.6 + 0.4 * nation.resources.stability;
   const inputs = nation.lastTick.resources.civilianFactor;
   return (
+    (1 + skillEffect(nation, 'industry', content)) *
     nation.resources.industry.civilian *
     e.outputPerCivilianIndustry *
     labour *
@@ -42,7 +44,7 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
   const r = nation.resources;
 
   const output = annualOutput(nation, content);
-  const revenue = output * nation.policy.taxRate;
+  const revenue = output * nation.policy.taxRate * (1 + skillEffect(nation, 'finance', content));
   const upkeep = r.industry.military * e.militaryUpkeep;
 
   // Revenue in, upkeep out. Unpaid upkeep makes the military industry rot.
@@ -76,7 +78,10 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
     infraSpend * e.civilianGrowthPerMoney * room -
     r.industry.civilian * e.civilianDepreciation * dt;
   r.industry.military +=
-    militarySpend * e.militaryGrowthPerMoney * nation.lastTick.resources.militaryFactor -
+    militarySpend *
+      e.militaryGrowthPerMoney *
+      nation.lastTick.resources.militaryFactor *
+      (1 + skillEffect(nation, 'defence', content)) -
     r.industry.military * e.militaryDepreciation * dt;
   nation.extraction = Math.max(
     0,

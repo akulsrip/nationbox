@@ -144,7 +144,8 @@ function main(): void {
   while (state.tick < endTick) {
     const step = stepWithAi(state, defaultContent);
     state = step.state;
-    stats.rejected += step.events.length;
+    stats.rejected += step.events.filter((e) => e.type === 'actionRejected').length;
+    stats.resignations += step.events.filter((e) => e.type === 'ministerResigned').length;
     for (const d of step.decisions) {
       stats.decisions += 1;
       if (!d.choice.startsWith('hold')) stats.changes += 1;

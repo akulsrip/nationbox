@@ -2,6 +2,7 @@ import { approach, clamp01 } from '../core/math';
 import type { ApprovalDriver, Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { visibleUnrest } from './cultures';
+import { skillBalance } from './ministers';
 import { conscriptionShare, yearsPerTick } from './economy';
 
 /** Current values of every input a faction approval formula may use (see data/factions.json). */
@@ -33,6 +34,9 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
     const def = content.factions.find((f) => f.id === faction.id);
     if (!def) throw new Error(`Unknown faction ${faction.id}`);
     let target = def.approval.base;
+    if (nation.cabinet.some((m) => m.faction === faction.id)) {
+      target += content.balance.ministers.factionApproval;
+    }
     for (const key of Object.keys(def.approval) as (ApprovalDriver | 'base')[]) {
       if (key === 'base') continue;
       target += (def.approval[key] ?? 0) * drivers[key];
@@ -75,6 +79,7 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
       p.stabilityPerTension * drivers.tension +
       p.stabilityPerFoodShortage * (1 - nation.lastTick.resources.satisfaction.food) +
       content.balance.cultures.stabilityPerUnrest * drivers.minorityUnrest +
+      content.balance.ministers.interiorStability * skillBalance(nation, 'interior') +
       content.governments[nation.government].stabilityModifier,
   );
   nation.resources.stability = approach(

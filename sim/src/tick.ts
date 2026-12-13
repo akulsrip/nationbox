@@ -5,7 +5,8 @@ import { dateAtTick } from './core/calendar';
 import { cloneData } from './core/clone';
 import { Rng } from './core/rng';
 import { defaultContent } from './content';
-import type { Content } from './content/types';
+import type { Content, Ministry } from './content/types';
+import { updateCabinet } from './systems/ministers';
 import { updateEconomy, updatePoliticalCapital } from './systems/economy';
 import { consumeResources, produceResources } from './systems/resources';
 import { updateMarket } from './systems/market';
@@ -20,7 +21,9 @@ export interface TickInput {
   decisions?: readonly DecisionRecord[];
 }
 
-export type TickEvent = { type: 'actionRejected'; action: Action; reason: string };
+export type TickEvent =
+  | { type: 'actionRejected'; action: Action; reason: string }
+  | { type: 'ministerResigned'; nationId: string; ministry: Ministry; name: string };
 
 export interface TickResult {
   state: GameState;
@@ -48,6 +51,8 @@ export function tick(
 
   const rng = new Rng(state.rng);
   updateInteractions(state, rng, content);
+  for (const r of updateCabinet(state, rng, content))
+    events.push({ type: 'ministerResigned', ...r });
   state.rng = rng.state();
 
   for (const nation of state.nations) produceResources(state, nation, content);

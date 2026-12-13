@@ -26,3 +26,4 @@ export {
   dealMaxTension,
   kinCultures,
 } from './systems/cultures';
+export { MINISTRIES, skillBalance, skillEffect } from './systems/ministers';

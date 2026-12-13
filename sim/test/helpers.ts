@@ -5,7 +5,7 @@ import {
   generateWorld,
   stepWithAi,
 } from '../src';
-import type { GameState, TickLength, WorldMap } from '../src';
+import type { GameState, TickEvent, TickLength, WorldMap } from '../src';
 
 const mapCache = new Map<string, WorldMap>();
 
@@ -29,4 +29,9 @@ export function run(state: GameState, ticks: number): GameState {
   let s = state;
   for (let i = 0; i < ticks; i++) s = stepWithAi(s).state;
   return s;
+}
+
+/** Only the rejected-action events (resignations and other events are not failures). */
+export function rejections(events: readonly TickEvent[]): { reason: string }[] {
+  return events.flatMap((e) => (e.type === 'actionRejected' ? [e] : []));
 }

@@ -13,7 +13,7 @@ import {
   tick,
 } from '../src';
 import type { GameState } from '../src';
-import { makeWorld, run } from './helpers';
+import { makeWorld, rejections, run } from './helpers';
 
 /** Copy a state but share the static map, as tick does. */
 function copy(s: GameState): GameState {
@@ -121,7 +121,9 @@ describe('trade actions', () => {
     });
     // Tension is random at start; accept either outcome but check it matches the rule.
     const [na, nb] = [rel.a, rel.b].map((id) => state.nations.find((n) => n.id === id)!);
-    expect(ok.events.length === 0).toBe(rel.tension <= dealMaxTension(na!, nb!, defaultContent));
+    expect(rejections(ok.events).length === 0).toBe(
+      rel.tension <= dealMaxTension(na!, nb!, defaultContent),
+    );
 
     const noRel = state.nations.find(
       (n) =>
@@ -133,7 +135,7 @@ describe('trade actions', () => {
       const bad = tick(state, {
         actions: [{ type: 'proposeTradeDeal', nationId: rel.a, target: noRel.id }],
       });
-      expect(bad.events[0]?.reason).toMatch(/not a neighbour/);
+      expect(rejections(bad.events)[0]?.reason).toMatch(/not a neighbour/);
     }
   });
 
@@ -150,7 +152,7 @@ describe('trade actions', () => {
     const wrong = tick(imposed, {
       actions: [{ type: 'setEmbargo', nationId: rel.b, target: rel.a, on: false }],
     });
-    expect(wrong.events[0]?.reason).toMatch(/no embargo of yours/);
+    expect(rejections(wrong.events)[0]?.reason).toMatch(/no embargo of yours/);
     const lifted = tick(imposed, {
       actions: [{ type: 'setEmbargo', nationId: rel.a, target: rel.b, on: false }],
     }).state;

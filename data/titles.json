@@ -1,5 +1,5 @@
 {
-  "_comment": "PLACEHOLDER title presets from real-world equivalents (Westminster, US, German, Soviet-style, monarchy). Data-driven naming table: {nation} is replaced by the nation's name. Each preset fits one of the two government types for now (monarchy counts as authoritarian until a separate monarchy type exists); the player may pick any preset.",
+  "_comment": "PLACEHOLDER title presets from real-world equivalents (Westminster, US, German, Soviet-style, monarchy). Data-driven naming table: {nation} is replaced by the nation's name. Each preset fits one government type; the player may pick any preset.",
   "roles": [
     "headOfState",
     "headOfGovernment",
@@ -88,7 +88,7 @@
     {
       "id": "monarchy",
       "label": "Monarchy",
-      "government": "authoritarian",
+      "government": "monarchy",
       "stateForm": "Kingdom of {nation}",
       "titles": {
         "headOfState": "King",

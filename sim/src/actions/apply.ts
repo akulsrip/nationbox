@@ -1,7 +1,9 @@
 import type { Content } from '../content/types';
 import type { BudgetShares, GameState, Nation, NationId, Relation } from '../state/types';
 import { BUDGET_CATEGORIES } from '../state/types';
+import { Rng } from '../core/rng';
 import { dealMaxTension } from '../systems/cultures';
+import { MINISTRIES, replaceMinister } from '../systems/ministers';
 import type { Action } from './types';
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
@@ -22,6 +24,19 @@ export function applyAction(state: GameState, action: Action, content: Content):
         return { ok: false, reason: `unknown title preset ${action.preset}` };
       }
       nation.titlePreset = action.preset;
+      return { ok: true };
+    }
+    case 'setMinister': {
+      if (!MINISTRIES.includes(action.ministry)) {
+        return { ok: false, reason: `unknown ministry ${String(action.ministry)}` };
+      }
+      const x = content.balance.ministers;
+      const paid = spendPoliticalCapital(nation, x.changeCost);
+      if (!paid.ok) return paid;
+      const rng = Rng.fromSeed('minister', state.seed, state.tick, nation.id, action.ministry);
+      const old = replaceMinister(state, nation, action.ministry, rng, content);
+      const faction = nation.factions.find((f) => f.id === old.faction);
+      if (faction) faction.approval = Math.max(0, faction.approval - x.dismissFactionAnger);
       return { ok: true };
     }
     case 'setEmbargo':

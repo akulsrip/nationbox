@@ -8,7 +8,7 @@ import {
   tick,
   titleFor,
 } from '../src';
-import { makeWorld } from './helpers';
+import { makeWorld, rejections } from './helpers';
 
 describe('title presets', () => {
   it('has five presets, each naming every role and the nation slot', () => {
@@ -31,7 +31,7 @@ describe('title presets', () => {
   });
 
   it('every preset fits a government type, and both types have presets', () => {
-    for (const g of ['democracy', 'authoritarian'] as const) {
+    for (const g of ['democracy', 'authoritarian', 'monarchy'] as const) {
       expect(defaultContent.titles.some((p) => p.government === g)).toBe(true);
     }
   });
@@ -75,13 +75,13 @@ describe('nation titles', () => {
     const ok = tick(state, {
       actions: [{ type: 'setTitlePreset', nationId: n.id, preset: 'federal' }],
     });
-    expect(ok.events).toEqual([]);
+    expect(rejections(ok.events)).toEqual([]);
     expect(ok.state.nations[0]!.titlePreset).toBe('federal');
     expect(ok.state.nations[0]!.resources.politicalCapital).toBeGreaterThanOrEqual(pc);
     const bad = tick(state, {
       actions: [{ type: 'setTitlePreset', nationId: n.id, preset: 'nonsense' }],
     });
-    expect(bad.events[0]?.reason).toMatch(/unknown title preset/);
+    expect(rejections(bad.events)[0]?.reason).toMatch(/unknown title preset/);
     expect(bad.state.nations[0]!.titlePreset).toBe(n.titlePreset);
   });
 

@@ -8,8 +8,8 @@ Five presets from real-world equivalents (the brief): **Westminster**, **Preside
 
 ## Per nation
 
-- `Nation.titlePreset` holds the preset id. AI nations get one that fits their government type, picked from their own random stream by seed: Westminster, Presidential and Federal for democracies, Soviet-style and Monarchy for authoritarian states.
-- **Monarchy counts as authoritarian for now.** A separate monarchy government type is a planned follow-up (agreed with Luka).
+- `Nation.titlePreset` holds the preset id. AI nations get one that fits their government type, picked from their own random stream by seed: Westminster, Presidential and Federal for democracies, Soviet-style for authoritarian states and Monarchy for monarchies.
+- Monarchy has its own government type (see `docs/ministers.md`).
 - `titleFor(nation, role, content)` and `stateName(nation, content)` are the only way game text should get these names. The CLI summary shows the state name.
 - The player can switch preset with the `setTitlePreset` action. It is free (titles are cosmetic) and may pick any preset, whatever the government type, since this is a sandbox. Free-text custom names are still an open question in the brief.
 
