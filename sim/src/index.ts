@@ -49,6 +49,8 @@ export {
 export type { JoinOption, TreatyEvaluation } from './systems/diplomacy';
 export { eventTemplate, eventPressure, conditionsHold } from './systems/events';
 export type { EventNotice } from './systems/events';
+export { domesticPaper, issueOf, issueTicks, pressLevel, worldPaper } from './systems/news';
+export type { DomesticPaper, DomesticStory, Paper, Story } from './systems/news';
 export {
   OPERATION_IDS,
   cannotRun,

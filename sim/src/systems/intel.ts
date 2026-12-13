@@ -1,10 +1,11 @@
 import type { Content, OperationDef, OperationId } from '../content/types';
 import { clamp01 } from '../core/math';
 import { Rng } from '../core/rng';
-import type { GameState, IntelRecord, Nation, NationId } from '../state/types';
+import type { GameState, IntelRecord, NewsEntry, Nation, NationId } from '../state/types';
 import { yearsPerTick } from './economy';
 import { skillBalance } from './ministers';
 import { BRANCH_IDS, nextTech, techCost } from './research';
+import { pushNews } from './news';
 import { relationOf } from './war';
 
 export const OPERATION_IDS: readonly OperationId[] = [
@@ -12,6 +13,7 @@ export const OPERATION_IDS: readonly OperationId[] = [
   'stealTech',
   'sabotage',
   'fundRebels',
+  'propaganda',
   'counterIntel',
 ];
 
@@ -149,6 +151,7 @@ export function runOperation(
   nation.resources.treasury -= operationMoney(nation, def);
   nation.intel.nextOpAt = state.tick + Math.ceil(b.cooldownYears / dt);
 
+  let planted: NewsEntry | null = null;
   const success = rng.next() < successChance(nation, target, def, content);
   let text = '';
   if (!target) {
@@ -175,6 +178,26 @@ export function runOperation(
   } else if (id === 'sabotage') {
     target.resources.industry.civilian *= 1 - b.sabotageIndustry;
     text = 'Civilian industry damaged.';
+  } else if (id === 'propaganda') {
+    const n = content.balance.newspaper;
+    const line = rng.int(0, Math.max(0, content.newspaper.world.rumourLines.length - 1));
+    planted = pushNews(
+      state,
+      {
+        kind: 'rumour',
+        nations: [target.id],
+        subject: target.id,
+        polarity: 'bad',
+        detail: String(line),
+        importance: 2,
+        planted: nation.id,
+      },
+      content,
+    );
+    target.resources.stability = clamp01(target.resources.stability - n.propagandaStability);
+    const ideo = target.factions.find((f) => f.id === 'ideological');
+    if (ideo) ideo.approval = clamp01(ideo.approval - n.propagandaIdeological);
+    text = 'A false story is out in the world press.';
   } else {
     target.resources.stability = clamp01(target.resources.stability - b.rebelsStability);
     const regional = target.factions.find((f) => f.id === 'regional');
@@ -192,6 +215,7 @@ export function runOperation(
     exposed = rng.next() < pExpose * (1 + counterLevel(target, content));
   }
   if (target && exposed) {
+    if (planted) planted.debunked = true;
     const scale = def.hostile ? 1 : 0.3;
     const rel = relationOf(state, nation.id, target.id);
     if (rel) {

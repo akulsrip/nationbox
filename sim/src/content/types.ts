@@ -212,7 +212,45 @@ export interface WarBalance {
   };
 }
 
-export type OperationId = 'gatherIntel' | 'stealTech' | 'sabotage' | 'fundRebels' | 'counterIntel';
+export type OperationId =
+  'gatherIntel' | 'stealTech' | 'sabotage' | 'fundRebels' | 'propaganda' | 'counterIntel';
+
+export interface StoryText {
+  headline: string;
+  body: string;
+}
+
+export interface DomesticWhen {
+  foodBelow?: number;
+  foodAbove?: number;
+  stabilityBelow?: number;
+  stabilityAbove?: number;
+  warSupportBelow?: number;
+  atWar?: boolean;
+  taxAbove?: number;
+  workersBelow?: number;
+}
+
+/** Story templates (data/newspaper.json). */
+export interface NewspaperContent {
+  world: Record<
+    | 'warDeclared'
+    | 'peace'
+    | 'treatySigned'
+    | 'treatyBroken'
+    | 'election'
+    | 'tech'
+    | 'incident'
+    | 'resignation'
+    | 'rumour'
+    | 'retracted'
+    | 'quiet',
+    StoryText & { spin?: string; spinBody?: string }
+  > & { rumourLines: string[] };
+  events: Record<string, { polarity: 'good' | 'bad'; headline: string; spin?: string }>;
+  domestic: { id: string; when: DomesticWhen; honest: StoryText; state: StoryText }[];
+  pamphlets: (StoryText & { faction: FactionId })[];
+}
 
 /** An intelligence operation (data/intel.json). */
 export interface OperationDef {
@@ -237,6 +275,28 @@ export interface IntelContent {
 }
 
 export interface Balance {
+  newspaper: {
+    issueDays: number;
+    maxStories: number;
+    maxPerNation: number;
+    logKept: number;
+    logMaxAgeIssues: number;
+    /** Chance bad news about a nation is dropped, by its press freedom level (0, 1, 2). */
+    suppress: number[];
+    /** Chance bad news that was not dropped is spun, by press freedom level. */
+    spin: number[];
+    /** Knowledge (0..1) at which an observer sees through a state-controlled press. */
+    revealKnowledge: number;
+    domesticMax: number;
+    /** Hidden unrest above which the domestic paper leaks pamphlets. */
+    pamphletUnrest: number;
+    /** Faction approval below which a pamphlet from that faction appears. */
+    pamphletApproval: number;
+    /** Chance a licensed (level 1) domestic paper prints the state version of a story. */
+    licensedStateChance: number;
+    propagandaStability: number;
+    propagandaIdeological: number;
+  };
   intel: {
     defaultShare: number;
     maxShare: number;
@@ -643,6 +703,7 @@ export interface TreatiesContent {
 }
 
 export interface Content {
+  newspaper: NewspaperContent;
   intel: IntelContent;
   treaties: TreatiesContent;
   events: EventsContent;

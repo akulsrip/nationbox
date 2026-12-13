@@ -591,7 +591,7 @@ function intelOptions(
       });
     }
     if (!rel.treaty && (atWar || rel.tension > 0.6)) {
-      for (const op of ['sabotage', 'fundRebels'] as const) {
+      for (const op of ['sabotage', 'fundRebels', 'propaganda'] as const) {
         if (!ready(op, other.id)) continue;
         options.push({
           choice: `${operationDef(content, op).name.toLowerCase()} in ${other.id}`,

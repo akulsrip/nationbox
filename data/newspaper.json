@@ -1,0 +1,281 @@
+{
+  "_comment": "PLACEHOLDER (newspaper). Story templates. {a}, {b} are nation names, {what} a detail. `headline`/`body` tell the truth; `spin` is what a state-controlled press prints instead. Domestic stories use `honest` (a citizen's view) or `state` (the censored paper); `when` conditions must all hold.",
+  "world": {
+    "warDeclared": {
+      "headline": "{a} declares war on {b}",
+      "body": "Troops crossed the frontier after talks broke down. Neighbours are watching closely."
+    },
+    "peace": {
+      "headline": "{a} and {b} make peace",
+      "body": "The guns fall silent. {b} gives up ground and pays for the war at home.",
+      "spin": "{b} wins an honourable peace with {a}",
+      "spinBody": "Officials describe the settlement as a victory for common sense."
+    },
+    "treatySigned": {
+      "headline": "{a} and {b} sign a {what}",
+      "body": "Both capitals speak of a new era of cooperation."
+    },
+    "treatyBroken": {
+      "headline": "{a} tears up its {what} with {b}",
+      "body": "Diplomats warn that trust between the two will take years to repair.",
+      "spin": "{a} 'reviews' its arrangements with {b}",
+      "spinBody": "The foreign ministry says nothing has really changed."
+    },
+    "election": {
+      "headline": "{a} goes to the polls",
+      "body": "Voters chose a new parliament. Parties are counting seats and haggling over coalitions."
+    },
+    "tech": {
+      "headline": "{a} unveils {what}",
+      "body": "Engineers credit years of steady funding."
+    },
+    "incident": {
+      "headline": "Agents of {a} caught in {b}: {what}",
+      "body": "{b} accuses {a} of running a covert operation on its soil. {a} is denying everything.",
+      "spin": "{a} denies spying on {b}",
+      "spinBody": "Officials call the accusation a provocation."
+    },
+    "resignation": {
+      "headline": "{a}: {what} minister resigns",
+      "body": "The resignation came without warning. Insiders talk of quarrels in cabinet.",
+      "spin": "{a}: {what} minister steps down for new duties",
+      "spinBody": "The government thanks the minister for faithful service."
+    },
+    "rumour": {
+      "headline": "Unconfirmed: {a} {what}",
+      "body": "The report spread quickly abroad. {a} has not commented."
+    },
+    "rumourLines": [
+      "hides a failing economy",
+      "is secretly arming for war",
+      "faces a looming coup",
+      "hushes up a corruption ring",
+      "quarrels with its own army",
+      "is running short of food"
+    ],
+    "retracted": {
+      "headline": "Retraction: reports about {a} were false",
+      "body": "The earlier story was planted by a foreign service."
+    },
+    "quiet": {
+      "headline": "A quiet month",
+      "body": "Little of note happened in the world this month."
+    }
+  },
+  "events": {
+    "strike": {
+      "polarity": "bad",
+      "headline": "Strikes spread across {a}",
+      "spin": "{a} 'sees brief work stoppages'"
+    },
+    "flood": {
+      "polarity": "bad",
+      "headline": "Floods devastate parts of {a}",
+      "spin": "{a} 'copes with high water'"
+    },
+    "earthquake": {
+      "polarity": "bad",
+      "headline": "Earthquake hits {a}",
+      "spin": "{a} 'shaken by a minor tremor'"
+    },
+    "famine": {
+      "polarity": "bad",
+      "headline": "Famine grips {a}",
+      "spin": "{a} 'tightens its belt'"
+    },
+    "ministerScandal": {
+      "polarity": "bad",
+      "headline": "Scandal rocks the cabinet of {a}",
+      "spin": "{a}'s cabinet 'dismisses rumours'"
+    },
+    "ministerAffair": {
+      "polarity": "bad",
+      "headline": "A minister's affair embarrasses {a}",
+      "spin": "{a}'s minister 'deplores private gossip'"
+    },
+    "corruptionLeak": {
+      "polarity": "bad",
+      "headline": "Leaked papers show corruption in {a}",
+      "spin": "{a} 'investigates stolen documents'"
+    },
+    "scapegoatBacklash": {
+      "polarity": "bad",
+      "headline": "Dismissed minister of {a} breaks silence",
+      "spin": "{a}: a former minister 'seeks attention'"
+    },
+    "studentProtests": {
+      "polarity": "bad",
+      "headline": "Students take to the streets in {a}",
+      "spin": "{a}: 'a few students' gather"
+    },
+    "harvest": {
+      "polarity": "good",
+      "headline": "Bumper harvest in {a}"
+    },
+    "militaryGrumbling": {
+      "polarity": "bad",
+      "headline": "Officers of {a} grumble openly",
+      "spin": "{a}'s army 'stands united'"
+    },
+    "regionalRally": {
+      "polarity": "bad",
+      "headline": "Regional rallies challenge {a}",
+      "spin": "{a}: 'folk festivals' held in the provinces"
+    }
+  },
+  "domestic": [
+    {
+      "id": "hunger",
+      "when": {
+        "foodBelow": 0.85
+      },
+      "honest": {
+        "headline": "Bread is scarce",
+        "body": "Queues start before dawn. People say the shops are empty by noon and prices go up every week."
+      },
+      "state": {
+        "headline": "Harvest plan on track",
+        "body": "The ministry reports that rationing is a sign of national discipline."
+      }
+    },
+    {
+      "id": "plenty",
+      "when": {
+        "foodAbove": 1.0,
+        "stabilityAbove": 0.5
+      },
+      "honest": {
+        "headline": "Good food on the table",
+        "body": "Markets are full and families say they eat well this season."
+      },
+      "state": {
+        "headline": "Record harvest again",
+        "body": "Officials thank the farmers and the wise leadership."
+      }
+    },
+    {
+      "id": "war",
+      "when": {
+        "atWar": true
+      },
+      "honest": {
+        "headline": "Letters from the front",
+        "body": "Mothers wait for news. Those who return talk of cold, mud and missing supplies."
+      },
+      "state": {
+        "headline": "Our brave soldiers advance",
+        "body": "Morale is at its highest. The enemy is said to be in disarray."
+      }
+    },
+    {
+      "id": "weary",
+      "when": {
+        "atWar": true,
+        "warSupportBelow": 0.35
+      },
+      "honest": {
+        "headline": "How long will the war last?",
+        "body": "In the cafes the talk is of peace. Few believe the official promises any more."
+      },
+      "state": {
+        "headline": "Nation united behind the war effort",
+        "body": "Rallies were held in every city. Only a few troublemakers complain."
+      }
+    },
+    {
+      "id": "calm",
+      "when": {
+        "stabilityAbove": 0.6
+      },
+      "honest": {
+        "headline": "A calm season",
+        "body": "People go about their business. Complaints are about the weather, not the government."
+      },
+      "state": {
+        "headline": "Calm and order everywhere",
+        "body": "The leadership is praised in every district."
+      }
+    },
+    {
+      "id": "unrest",
+      "when": {
+        "stabilityBelow": 0.4
+      },
+      "honest": {
+        "headline": "Tempers run short",
+        "body": "Arguments over wages and prices turn loud. Some say something has to give."
+      },
+      "state": {
+        "headline": "Isolated incidents, nothing more",
+        "body": "Police say the situation is under full control."
+      }
+    },
+    {
+      "id": "taxes",
+      "when": {
+        "taxAbove": 0.4
+      },
+      "honest": {
+        "headline": "The tax collector comes again",
+        "body": "Shopkeepers say they work half the week for the state."
+      },
+      "state": {
+        "headline": "Contributions to the common good",
+        "body": "Citizens are thanked for their generous contributions."
+      }
+    },
+    {
+      "id": "wages",
+      "when": {
+        "workersBelow": 0.35
+      },
+      "honest": {
+        "headline": "Wages do not stretch",
+        "body": "Factory hands talk of short hours and long days. The union hall is crowded."
+      },
+      "state": {
+        "headline": "Workers fulfil the plan",
+        "body": "Output figures are celebrated at the factory gates."
+      }
+    },
+    {
+      "id": "ordinary",
+      "when": {},
+      "honest": {
+        "headline": "An ordinary week",
+        "body": "Children at school, trams on time. Not much to report from the neighbourhood."
+      },
+      "state": {
+        "headline": "All is well",
+        "body": "Citizens enjoy the fruits of steady progress."
+      }
+    }
+  ],
+  "pamphlets": [
+    {
+      "faction": "workers",
+      "headline": "THE FACTORIES ARE NOT YOURS",
+      "body": "Pamphlet found at a factory gate: wages fall while the state boasts of output."
+    },
+    {
+      "faction": "military",
+      "headline": "WHO COMMANDS THE ARMY?",
+      "body": "Typed note passed between barracks: officers ask why soldiers pay for politicians' mistakes."
+    },
+    {
+      "faction": "business",
+      "headline": "CLOSED BOOKS, OPEN POCKETS",
+      "body": "Rumour in the exchange: licences go to friends of the government, and honest firms are squeezed."
+    },
+    {
+      "faction": "ideological",
+      "headline": "SAY WHAT YOU THINK",
+      "body": "Underground sheet: how long can a country live on a single approved opinion?"
+    },
+    {
+      "faction": "regional",
+      "headline": "OUR PROVINCE, OUR VOICE",
+      "body": "Handwritten flyer in the provinces: the capital takes our harvest and sends us orders."
+    }
+  ]
+}

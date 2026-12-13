@@ -12,12 +12,19 @@ import type { GameState, OperationId } from '@nationbox/sim';
 import { pct } from '../format';
 import type { PanelProps } from './types';
 
-const TARGET_OPS: OperationId[] = ['gatherIntel', 'stealTech', 'sabotage', 'fundRebels'];
+const TARGET_OPS: OperationId[] = [
+  'gatherIntel',
+  'stealTech',
+  'sabotage',
+  'fundRebels',
+  'propaganda',
+];
 const SHORT: Record<OperationId, string> = {
   gatherIntel: 'Gather',
   stealTech: 'Steal tech',
   sabotage: 'Sabotage',
   fundRebels: 'Rebels',
+  propaganda: 'Propaganda',
   counterIntel: 'Counter',
 };
 

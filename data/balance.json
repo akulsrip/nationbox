@@ -371,5 +371,22 @@
     "rebelsRegionalApproval": 0.05,
     "shareChangeCost": 1,
     "logKept": 12
+  },
+  "newspaper": {
+    "_comment": "PLACEHOLDER (newspaper). Issues come about monthly. A story about a nation is judged by that nation's press freedom (0 state press, 1 licensed, 2 free): bad news is suppressed or spun with these chances; an observer who knows the nation well enough sees the truth. The domestic paper leaks rumours and pamphlets when hidden unrest or faction anger is high and the press is not free.",
+    "issueDays": 30,
+    "maxStories": 5,
+    "maxPerNation": 2,
+    "logKept": 300,
+    "logMaxAgeIssues": 6,
+    "suppress": [0.6, 0.15, 0.0],
+    "spin": [0.3, 0.3, 0.0],
+    "revealKnowledge": 0.5,
+    "domesticMax": 4,
+    "pamphletUnrest": 0.08,
+    "pamphletApproval": 0.3,
+    "licensedStateChance": 0.5,
+    "propagandaStability": 0.01,
+    "propagandaIdeological": 0.02
   }
 }

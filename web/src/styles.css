@@ -398,3 +398,59 @@ td {
 .vote.fail {
   color: #b03a2e;
 }
+
+/* Newspaper tab: typewritten look in every era. */
+.paper {
+  font-family: 'Courier New', Courier, monospace;
+  background: #f1ead6;
+}
+.paper h2.masthead {
+  text-align: center;
+  letter-spacing: 0.12em;
+  font-size: 15px;
+  border-bottom: 3px double var(--ink-soft);
+  padding-bottom: 4px;
+}
+.paper .dateline {
+  text-align: center;
+  margin: 2px 0 8px;
+}
+.paper-switch,
+.paper-nav {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.paper-switch button,
+.paper-nav button {
+  flex: 1;
+}
+.paper-switch button.on {
+  background: var(--ink);
+  color: #f4efe4;
+}
+.paper .story {
+  border-bottom: 1px dashed var(--ink-soft);
+  padding: 6px 0;
+}
+.paper .story h3 {
+  border: 0;
+  margin: 0 0 2px;
+  text-transform: uppercase;
+  font-size: 13px;
+}
+.paper .story p {
+  margin: 2px 0 0;
+}
+.paper .story .tag {
+  font-style: italic;
+  font-size: 12px;
+}
+.paper .story.pamphlet {
+  background: rgba(192, 57, 43, 0.08);
+  transform: rotate(-0.6deg);
+}
+.paper .story.rumour h3,
+.paper .story.retracted h3 {
+  font-style: italic;
+}

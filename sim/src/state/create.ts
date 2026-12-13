@@ -239,6 +239,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
 
   return {
     schemaVersion: SCHEMA_VERSION,
+    news: { nextId: 1, log: [] },
     seed: options.seed,
     rng: rng.state(),
     config: { tickLength: options.tickLength ?? 'day', startDate },
