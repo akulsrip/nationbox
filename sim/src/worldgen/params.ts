@@ -47,6 +47,15 @@ export interface WorldgenParams {
     yieldScale: number;
     oreThreshold: number;
     fuelThreshold: number;
+    /** PLACEHOLDER clustering of food and timber (see worldgen/resources.ts). */
+    clustering: {
+      scale: number;
+      /** Share of the biome yield that even the poorest land keeps. */
+      floor: number;
+      /** Noise value at the middle of the rich/poor transition, and its half-width. */
+      centre: number;
+      width: number;
+    };
   };
   cultures: { count: number; seaSpreadCost: number; spreadJitter: number; nameAttempts: number };
   nations: {

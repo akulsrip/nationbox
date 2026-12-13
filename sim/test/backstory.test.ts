@@ -53,6 +53,10 @@ describe('backstory', () => {
       for (const e of w.history) {
         expect(e.year).toBeLessThan(w.date.year);
         expect(e.year).toBeGreaterThanOrEqual(w.date.year - 30);
+      }
+      // A province can change hands more than once; its last event must match the final owner.
+      const last = new Map(w.history.map((e) => [e.province, e]));
+      for (const e of last.values()) {
         expect(w.nations.find((n) => n.id === e.to)!.provinces).toContain(e.province);
         expect(w.nations.find((n) => n.id === e.from)!.provinces).not.toContain(e.province);
       }

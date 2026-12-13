@@ -45,8 +45,8 @@
   "resources": {
     "_comment": "PLACEHOLDER (Milestone 3a). Extraction capacity (one number per nation) is spread over everything the nation's provinces can yield; coverage = capacity / capacity needed for full output. Renewables regrow but degrade when worked past sustainableCoverage; finite reserves shrink as they are extracted. Use rates are per unit of industry per year.",
     "calibration": {
-      "food": 1.7,
-      "timber": 1.8,
+      "food": 1.6,
+      "timber": 1.7,
       "ore": 1.7,
       "fuel": 1.7
     },
