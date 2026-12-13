@@ -262,7 +262,13 @@ function outlines(province: number, chains: readonly Chain[]): { pts: Pt[] }[] {
 }
 
 /** Render the map as an SVG string: smoothed province outlines, borders, coast and cities. */
-export function renderSvg(map: WorldMap, mode: ColourMode, owner?: readonly number[]): string {
+export function renderSvg(
+  map: WorldMap,
+  mode: ColourMode,
+  owner?: readonly number[],
+  /** Sea lanes to draw as dashed lines, each a list of cell coordinates. */
+  lanes: readonly (readonly { x: number; y: number }[])[] = [],
+): string {
   const { width, height, cellProvince, biome, biomes, provinces } = map;
   const chains = traceChains(map);
   const out: string[] = [];
@@ -348,6 +354,17 @@ export function renderSvg(map: WorldMap, mode: ColourMode, owner?: readonly numb
   out.push(
     `<path d="${coast.join('')}" stroke="#4a4036" stroke-width="1.8" fill="none" stroke-linejoin="round"/>`,
   );
+
+  if (lanes.length > 0) {
+    const d = lanes
+      .map((l) =>
+        l.map((c, i) => `${i === 0 ? 'M' : 'L'}${fmt(c.x + 0.5)} ${fmt(c.y + 0.5)}`).join(''),
+      )
+      .join('');
+    out.push(
+      `<path d="${d}" stroke="#2f5d8a" stroke-width="1.4" stroke-dasharray="5 4" fill="none" opacity="0.85" stroke-linejoin="round"/>`,
+    );
+  }
 
   for (const p of provinces) {
     out.push(

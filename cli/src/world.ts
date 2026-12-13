@@ -1,7 +1,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { assignNations, generateWorld, RESOURCE_IDS, worldgenParams } from '@nationbox/sim';
+import {
+  assignNations,
+  generateWorld,
+  nationSeaRoutes,
+  RESOURCE_IDS,
+  seaRoutePath,
+  worldgenParams,
+} from '@nationbox/sim';
 import type { WorldMap } from '@nationbox/sim';
 import { renderSvg } from './svg';
 import type { ColourMode } from './svg';
@@ -14,6 +21,7 @@ const USAGE = `Usage: pnpm world -- [options]
   --continents <n>  continent count (default ${worldgenParams.defaults.continents})
   --nations <n>     split into this many nations and print them (default 6)
   --colour <mode>   biome, province, nation, resources or culture (default biome; nation implies political view)
+  --lanes           draw the shortest sea route between each pair of nations that do not share a border
   --out <file>      SVG output (default runs/world-seed-<seed>.svg, "none" to skip)
   --help            show this help
 `;
@@ -60,6 +68,7 @@ function main(): void {
       continents: { type: 'string' },
       nations: { type: 'string' },
       colour: { type: 'string' },
+      lanes: { type: 'boolean' },
       out: { type: 'string' },
       help: { type: 'boolean' },
     },
@@ -112,7 +121,23 @@ function main(): void {
   if (out !== 'none') {
     const path = resolve(process.env['INIT_CWD'] ?? process.cwd(), out);
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, renderSvg(map, colour, layout.owner));
+    const lanes: { x: number; y: number }[][] = [];
+    if (values.lanes) {
+      const borders = new Set<number>();
+      for (const p of map.provinces) {
+        for (const n of p.neighbours) {
+          const a = layout.owner[p.id] as number;
+          const b = layout.owner[n.id] as number;
+          if (a < b) borders.add(a * 1000 + b);
+        }
+      }
+      for (const [key, route] of nationSeaRoutes(map.provinces, layout.owner)) {
+        if (borders.has(key)) continue;
+        const path = seaRoutePath(map, route.from, route.to);
+        if (path) lanes.push(path);
+      }
+    }
+    writeFileSync(path, renderSvg(map, colour, layout.owner, lanes));
     console.log(`\nMap written to ${path}`);
   }
 }

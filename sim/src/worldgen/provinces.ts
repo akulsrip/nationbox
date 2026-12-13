@@ -207,6 +207,7 @@ export function buildProvinces(
       resources,
       neighbours: [],
       seaLinks: [],
+      seaRoutes: [],
     });
   }
 

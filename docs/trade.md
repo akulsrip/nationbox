@@ -24,9 +24,9 @@ Food, timber, ore and fuel, each with one **world price** (`GameState.market.pri
 
 Real negotiation, opinion and trust come with the diplomacy milestone.
 
-## Sea routes (PLACEHOLDER distances)
+## Sea routes
 
-`Relation.distance` is the straight-line distance between the closest coastal provinces of the two nations, as a fraction of the map width (0 for land neighbours). It ignores land in between, so a route can cross a continent. A proper sea graph (routes around coasts, straits, ports) is a **required follow-up**, as agreed with Luka. Distant pairs also feel less rivalry from arms and aggressive leaders, and start with lower tension, so far nations are not enemies just because they can trade.
+`Relation.distance` is the length of the shortest **water route** between the closest coastal provinces of the two nations, as a fraction of the map width (0 for land neighbours). Routes come from the sea graph built at worldgen (`docs/worldgen.md`), follow open water and never cross land. Pairs with no connecting water get no sea relation. Distant pairs also feel less rivalry from arms and aggressive leaders, and start with lower tension, so far nations are not enemies just because they can trade.
 
 ## AI
 
@@ -42,9 +42,9 @@ A third monthly decision (with a 'distant partner' penalty for sea-route pairs),
 - Most nations end up with deals with all neighbours and no embargoes. Embargoes appear in some seeds when tension runs high.
 - Some nations export ore or fuel and others import it (import dependence 0.1 to 0.3 on some nations). Food runs short world-wide in the late game because population grows (price at its cap), while timber stays cheap. Both are balance placeholders.
 - Trade value over the first 20 years rose from 262 to 971 (seed 42) and from 470 to 528 (seed 7).
-- Sea routes let coastal exporters sell to far partners. Trade value over the first 20 years, seeds 42 and 7: 1066 and 503 with neighbours only, 1300 and 1078 with sea routes.
+- Sea routes let coastal exporters sell to far partners. Trade value over the first 20 years, seeds 42 and 7: 1066 and 503 with neighbours only, 1300 and 1078 with straight-line sea routes, 1299 and 1102 with real water routes.
 - The market does not close the structural drift of finite reserves; it only moves what exists.
 
 ## Not included
 
-A real sea graph and naval costs, blockades (war layer), sanctions beyond embargoes, tariffs, transit trade through third countries, trade with uranium/rare metals, player-facing negotiation.
+Ports as buildings, naval costs, blockable straits, blockades (war layer), sanctions beyond embargoes, tariffs, transit trade through third countries, trade with uranium/rare metals, player-facing negotiation.

@@ -7,3 +7,5 @@ export { assignNations, validateNations } from './nations';
 export type { NationAssignment, NationSeed, NationTier } from './nations';
 export { soundSets, soundSetById, generateName } from './names';
 export type { SoundSet, NameKind } from './names';
+export { buildSeaRoutes, seaRoutePath, nationSeaRoutes } from './seaRoutes';
+export type { SeaPair } from './seaRoutes';
