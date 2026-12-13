@@ -8,12 +8,12 @@ actions -> interactions (tension) -> every nation **produces** -> **world market
 
 ## What is traded
 
-Food, timber, ore and fuel, each with one **world price** (`GameState.market.price`). Uranium and rare metals are not traded yet because nothing consumes them. Only **neighbours** trade (a relation exists only between nations that touch by land or sea). There is no transit through third countries.
+Food, timber, ore and fuel, each with one **world price** (`GameState.market.price`). Uranium and rare metals are not traded yet because nothing consumes them. Trade runs over **relations**: one per pair of nations that touch (land border or strait), plus one per pair of non-touching nations that both own a coastal province (a **sea route**). Inland nations only trade by land. There is no transit through third countries.
 
 ## Each tick, per resource
 
 1. **Want and offer.** A nation wants to refill a buffer of 0.25 years of demand and offers what it holds above 2 such buffers, each at 12 times the gap per year (so a tick-length independent speed). Dear goods are offered more and bought less (price relative to base, clamped).
-2. **Matching.** Relations are walked in fixed order, matching sellers to buyers. The trade share of a pair is `(1 if a deal, else 0.4) x (1 - 0.8 x tension)`. An **embargo** blocks the pair completely. Buyers pay price plus shipping (5% by land, 20% when only a sea link exists); shipping is lost. A buyer cannot spend more than its treasury. Earlier relations in the list get first pick (a known bias).
+2. **Matching.** Relations are walked in fixed order, matching sellers to buyers. The trade share of a pair is `(1 if a deal, else 0.4) x (1 - 0.8 x tension)`. An **embargo** blocks the pair completely. Sea-route pairs also get their share multiplied by how close they are (1 at distance 0 down to 0.15 at 0.7 map widths or more). Buyers pay price plus shipping (5% by land; by sea 10% plus 40% of the distance in map widths, capped at 50%); shipping is lost. A buyer cannot spend more than its treasury. Earlier relations in the list get first pick (a known bias).
 3. **Price.** Unmet buying versus unsold supply pushes the price (`(unmet - unsold) / (unmet + unsold)`, at 2 x per year), which also drifts back to its base (50% of the gap per year). Bounded at 0.4 to 4 times base.
 4. **Dependence.** Per nation and resource, the share of demand met by imports, smoothed over about a year (`lastTick.trade.dependence`).
 
@@ -24,9 +24,13 @@ Food, timber, ore and fuel, each with one **world price** (`GameState.market.pri
 
 Real negotiation, opinion and trust come with the diplomacy milestone.
 
+## Sea routes (PLACEHOLDER distances)
+
+`Relation.distance` is the straight-line distance between the closest coastal provinces of the two nations, as a fraction of the map width (0 for land neighbours). It ignores land in between, so a route can cross a continent. A proper sea graph (routes around coasts, straits, ports) is a **required follow-up**, as agreed with Luka. Distant pairs also feel less rivalry from arms and aggressive leaders, and start with lower tension, so far nations are not enemies just because they can trade.
+
 ## AI
 
-A third monthly decision, `trade`: hold, propose a deal (import-dependent nations with input shortages, low tension), impose an embargo (high tension, aggressive leader, rival depends on imports, minus our own dependence and a flat "international disapproval"), or lift one of ours. Reasons are logged like all others.
+A third monthly decision (with a 'distant partner' penalty for sea-route pairs), `trade`: hold, propose a deal (import-dependent nations with input shortages, low tension), impose an embargo (high tension, aggressive leader, rival depends on imports, minus our own dependence and a flat "international disapproval"), or lift one of ours. Reasons are logged like all others.
 
 ## World balance (so there is something to trade)
 
@@ -43,4 +47,4 @@ A third monthly decision, `trade`: hold, propose a deal (import-dependent nation
 
 ## Not included
 
-Blockades (war layer), sanctions beyond embargoes, tariffs, transit trade, trade with uranium/rare metals, player-facing negotiation.
+A real sea graph and naval costs, blockades (war layer), sanctions beyond embargoes, tariffs, transit trade through third countries, trade with uranium/rare metals, player-facing negotiation.

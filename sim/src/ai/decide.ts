@@ -5,6 +5,7 @@ import { BUDGET_CATEGORIES } from '../state/types';
 import type { Action } from '../actions/types';
 import type { Content } from '../content/types';
 import { conscriptionShare } from '../systems/economy';
+import { proximity } from '../systems/market';
 import type { DecisionRecord, Reason } from './types';
 
 export interface AiOutput {
@@ -287,6 +288,11 @@ function tradeOptions(
     const otherId = rel.a === nation.id ? rel.b : rel.a;
     const other = state.nations.find((n) => n.id === otherId);
     if (!other) continue;
+    const touching = rel.border > 0 || rel.seaLinks > 0;
+    const distant: Reason = {
+      factor: 'distant partner',
+      contribution: touching ? 0 : -0.5 * (1 - proximity(rel.distance, m.farDistance)),
+    };
     const jitter: Reason = { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise };
 
     if (rel.embargo === nation.id) {
@@ -312,6 +318,7 @@ function tradeOptions(
               contribution: 0.6 * (m.dealMaxTension - rel.tension),
             },
             { factor: 'political cost', contribution: -0.02 * m.dealCost },
+            distant,
             jitter,
           ],
           action: { type: 'proposeTradeDeal', nationId: nation.id, target: otherId },
@@ -328,6 +335,7 @@ function tradeOptions(
             { factor: 'cautious leader', contribution: -0.4 * (nation.traits.cautious - 0.5) },
             { factor: 'we depend on imports too', contribution: -1.5 * own },
             { factor: 'political cost', contribution: -0.02 * m.embargoCost },
+            distant,
             jitter,
           ],
           action: { type: 'setEmbargo', nationId: nation.id, target: otherId, on: true },

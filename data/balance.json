@@ -123,10 +123,14 @@
     "noDealShare": 0.4,
     "tensionPenalty": 0.8,
     "landShipping": 0.05,
-    "seaShipping": 0.2,
     "dealCost": 3,
     "embargoCost": 6,
     "dealMaxTension": 0.6,
-    "dependenceSmoothingPerYear": 1
+    "dependenceSmoothingPerYear": 1,
+    "seaBaseShipping": 0.1,
+    "seaShippingPerWidth": 0.4,
+    "seaMaxShipping": 0.5,
+    "farDistance": 0.7,
+    "minSeaShare": 0.15
   }
 }

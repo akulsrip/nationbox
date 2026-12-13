@@ -3,6 +3,7 @@ import type { Rng } from '../core/rng';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
+import { proximity } from './market';
 
 function militaryRatio(nation: Nation): number {
   const { civilian, military } = nation.resources.industry;
@@ -29,9 +30,14 @@ export function updateInteractions(state: GameState, rng: Rng, content: Content)
 
     const noise = (rng.next() - 0.5) * 2 * x.tensionNoise * Math.sqrt(dt);
     const reversion = x.tensionReversion * (x.tensionMean - rel.tension) * dt;
-    const arms = x.tensionPerMilitaryRatio * (militaryRatio(a) + militaryRatio(b)) * dt;
+    // Distant sea-route pairs feel less rivalry from arms and aggressive leaders.
+    const near =
+      rel.border > 0 || rel.seaLinks > 0
+        ? 1
+        : proximity(rel.distance, content.balance.market.farDistance);
+    const arms = x.tensionPerMilitaryRatio * (militaryRatio(a) + militaryRatio(b)) * near * dt;
     const aggression =
-      x.tensionPerAggression * (a.traits.aggressive + b.traits.aggressive - 1) * dt;
+      x.tensionPerAggression * (a.traits.aggressive + b.traits.aggressive - 1) * near * dt;
     const embargo = rel.embargo !== null ? x.embargoTensionPerYear * dt : 0;
     const relief = rel.deal ? -x.dealTensionReliefPerYear * dt : 0;
     rel.tension = clamp01(rel.tension + noise + reversion + arms + aggression + embargo + relief);
