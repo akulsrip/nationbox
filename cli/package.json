@@ -1,0 +1,13 @@
+{
+  "name": "@nationbox/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Headless runner for AI-only simulations.",
+  "scripts": {
+    "sim": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@nationbox/sim": "workspace:*"
+  }
+}

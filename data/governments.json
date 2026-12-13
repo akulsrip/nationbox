@@ -1,0 +1,17 @@
+{
+  "_comment": "PLACEHOLDER: two government types for Milestone 1. Democracies earn political capital from their mandate (scaled by stability); authoritarian states earn a flat amount via repression. Hidden-dissent mechanics come later.",
+  "governments": [
+    {
+      "id": "democracy",
+      "name": "Democracy",
+      "politicalCapitalPerYear": { "base": 6, "perStability": 12 },
+      "stabilityModifier": 0
+    },
+    {
+      "id": "authoritarian",
+      "name": "Authoritarian state",
+      "politicalCapitalPerYear": { "base": 12, "perStability": 0 },
+      "stabilityModifier": 0.05
+    }
+  ]
+}

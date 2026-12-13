@@ -440,3 +440,9 @@ Rejected alternatives:
   default start year and tick length, still to settle). Interface brainstorm next.
 - 2026-12-13: Interface decided: clean, full-screen paper-style map with modes, top/bottom bars,
   side newspaper tab (world/domestic), full-screen panels with blurred map, era-changing memos.
+- 2026-12-13: Milestone 0 and 1 built (PR on branch claude/project-thread-jney91). pnpm workspace
+  (sim/ pure core, cli/ headless runner, web/ placeholder, data/, docs/), Node 26, TS strict,
+  Vitest, ESLint purity rules. Headless sim core: seeded xoshiro128** RNG, serialisable GameState,
+  day/week tick (default day, start 1946-01-01), placeholder economy/factions/trade/tension, utility
+  AI with logged reasons, canonical-JSON save/load and state hashing, CLI (`pnpm sim -- --seed 42
+  --nations 8 --years 50`). All numbers are placeholders in data/*.json. Details in docs/sim-core.md.

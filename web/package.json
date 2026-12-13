@@ -1,0 +1,18 @@
+{
+  "name": "@nationbox/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser front end (placeholder; map and UI come in later milestones).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@nationbox/sim": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}

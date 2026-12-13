@@ -1,0 +1,234 @@
+import { clamp } from '../core/math';
+import { Rng } from '../core/rng';
+import type { BudgetCategory, GameState, Nation, NationId } from '../state/types';
+import { BUDGET_CATEGORIES } from '../state/types';
+import type { Action } from '../actions/types';
+import type { Content } from '../content/types';
+import { conscriptionShare } from '../systems/economy';
+import type { DecisionRecord, Reason } from './types';
+
+export interface AiOutput {
+  actions: Action[];
+  decisions: DecisionRecord[];
+}
+
+interface Option {
+  choice: string;
+  reasons: Reason[];
+  action?: Action;
+}
+
+const HOLD_BIAS = 0.08;
+
+function score(reasons: readonly Reason[]): number {
+  let total = 0;
+  for (const r of reasons) total += r.contribution;
+  return total;
+}
+
+/** Is it this nation's turn to think? Monthly cadence, staggered by nation index. */
+export function aiActsThisTick(state: GameState, index: number): boolean {
+  const daysPerTick = state.config.tickLength === 'week' ? 7 : 1;
+  const interval = Math.max(1, Math.round(30 / daysPerTick));
+  return (state.tick + index) % interval === 0;
+}
+
+/**
+ * PLACEHOLDER utility AI. Each month a nation picks one budget shift (or holds) and one tax
+ * change (or holds). Every option is scored as a sum of named reasons; the winner's top reasons
+ * are logged. Randomness comes from a stream derived from (seed, tick, nation), so decisions never
+ * disturb the world RNG and are reproducible after a save/load.
+ */
+export function decide(state: GameState, nationId: NationId, content: Content): AiOutput {
+  const nation = state.nations.find((n) => n.id === nationId);
+  if (!nation) throw new Error(`Unknown nation ${nationId}`);
+  const rng = Rng.fromSeed('ai', state.seed, state.tick, nationId);
+  const out: AiOutput = { actions: [], decisions: [] };
+
+  const budgetPick = pick(
+    state,
+    nation,
+    'budget',
+    budgetOptions(nation, content, rng, nation.resources.politicalCapital),
+    content,
+  );
+  // Political capital left for the tax decision after any budget change this turn.
+  const pcLeft =
+    nation.resources.politicalCapital -
+    (budgetPick.action ? content.balance.politics.budgetChangeCost : 0);
+  const taxPick = pick(state, nation, 'tax', taxOptions(nation, content, rng, pcLeft), content);
+  for (const picked of [budgetPick, taxPick]) {
+    out.decisions.push(picked.record);
+    if (picked.action) out.actions.push(picked.action);
+  }
+  return out;
+}
+
+function pick(
+  state: GameState,
+  nation: Nation,
+  kind: DecisionRecord['kind'],
+  options: Option[],
+  content: Content,
+): { record: DecisionRecord; action: Action | undefined } {
+  const scored = options
+    .map((o) => ({ ...o, score: score(o.reasons) }))
+    .sort((a, b) => b.score - a.score || (a.choice < b.choice ? -1 : 1));
+  const best = scored[0];
+  if (!best) throw new Error('AI had no options');
+  const reasons = [...best.reasons]
+    .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
+    .slice(0, 3)
+    .map((r) => ({ factor: r.factor, contribution: round(r.contribution) }));
+  void content;
+  return {
+    action: best.action,
+    record: {
+      tick: state.tick,
+      date: state.date,
+      nationId: nation.id,
+      kind,
+      choice: best.choice,
+      score: round(best.score),
+      reasons,
+      options: scored.slice(0, 5).map((o) => ({ choice: o.choice, score: round(o.score) })),
+    },
+  };
+}
+
+function round(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
+
+function power(nation: Nation, id: string): number {
+  return nation.factions.find((f) => f.id === id)?.power ?? 0;
+}
+function approval(nation: Nation, id: string): number {
+  return nation.factions.find((f) => f.id === id)?.approval ?? 0.5;
+}
+
+/** Why each budget category is wanted right now: named, signed components. */
+function needs(nation: Nation, content: Content): Record<BudgetCategory, Reason[]> {
+  const e = content.balance.economy;
+  const r = nation.resources;
+  const civCap = nation.population * e.civilianCapPerMillionPeople;
+  const share = nation.policy.budget;
+  const saturation = (category: BudgetCategory): Reason => ({
+    factor: 'already a large share of the budget',
+    contribution: -1.5 * (share[category] - 1 / 3),
+  });
+  return {
+    military: [
+      saturation('military'),
+      { factor: 'tension with rivals', contribution: 1.2 * nation.lastTick.maxTension },
+      { factor: 'aggressive leader', contribution: 0.5 * (nation.traits.aggressive - 0.5) },
+      { factor: 'cautious leader', contribution: -0.3 * (nation.traits.cautious - 0.5) },
+      {
+        factor: 'military faction unhappy',
+        contribution: 0.6 * power(nation, 'military') * (1 - approval(nation, 'military')),
+      },
+      {
+        factor: 'workforce already conscripted',
+        contribution: -2 * conscriptionShare(nation, content),
+      },
+    ],
+    welfare: [
+      saturation('welfare'),
+      { factor: 'low stability', contribution: 1.5 * (0.6 - r.stability) },
+      {
+        factor: 'workers unhappy',
+        contribution: 0.8 * power(nation, 'workers') * (1 - approval(nation, 'workers')),
+      },
+      {
+        factor: 'welfare effect lacking',
+        contribution: 0.4 * (0.7 - nation.lastTick.welfareEffect),
+      },
+    ],
+    infrastructure: [
+      saturation('infrastructure'),
+      { factor: 'room to grow industry', contribution: 0.8 * (1 - r.industry.civilian / civCap) },
+      {
+        factor: 'business and regions unhappy',
+        contribution:
+          0.5 *
+          (power(nation, 'business') * (1 - approval(nation, 'business')) +
+            power(nation, 'regional') * (1 - approval(nation, 'regional'))),
+      },
+    ],
+  };
+}
+
+function budgetOptions(nation: Nation, content: Content, rng: Rng, pc: number): Option[] {
+  const step = content.balance.ai.budgetStep;
+  const noise = content.balance.ai.noise;
+  const need = needs(nation, content);
+  const cost = content.balance.politics.budgetChangeCost;
+  const options: Option[] = [
+    { choice: 'hold budget', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  if (pc < cost) return options;
+
+  for (const from of BUDGET_CATEGORIES) {
+    for (const to of BUDGET_CATEGORIES) {
+      if (from === to || nation.policy.budget[from] < step) continue;
+      const reasons: Reason[] = [
+        ...need[to].map((r) => ({ factor: `${to}: ${r.factor}`, contribution: r.contribution })),
+        ...need[from].map((r) => ({
+          factor: `${from}: ${r.factor}`,
+          contribution: -r.contribution,
+        })),
+        { factor: 'political cost', contribution: -0.02 * cost },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ];
+      const budget = { ...nation.policy.budget };
+      budget[from] = clamp(budget[from] - step, 0, 1);
+      budget[to] = clamp(budget[to] + step, 0, 1);
+      options.push({
+        choice: `shift ${Math.round(step * 100)}% ${from} -> ${to}`,
+        reasons,
+        action: { type: 'setBudget', nationId: nation.id, budget },
+      });
+    }
+  }
+  return options;
+}
+
+function taxOptions(nation: Nation, content: Content, rng: Rng, pc: number): Option[] {
+  const { minTaxRate, maxTaxRate } = content.balance.economy;
+  const { taxStep, noise } = content.balance.ai;
+  const cost = content.balance.politics.taxChangeCost;
+  const p = content.balance.politics;
+  const options: Option[] = [
+    { choice: 'hold tax', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  if (pc < cost) return options;
+
+  const reserve = nation.lastTick.revenue * content.balance.economy.reserveYearsOfRevenue;
+  const fiscalPressure = clamp((reserve - nation.resources.treasury) / Math.max(1, reserve), -1, 1);
+  const excess = nation.policy.taxRate - p.stabilityTaxThreshold;
+  const businessAnger = power(nation, 'business') * (1 - approval(nation, 'business'));
+  const militaryDemand = nation.policy.budget.military * nation.lastTick.maxTension;
+
+  for (const dir of [1, -1] as const) {
+    const next = nation.policy.taxRate + dir * taxStep;
+    if (next < minTaxRate - 1e-9 || next > maxTaxRate + 1e-9) continue;
+    const sign = dir; // +1 raising, -1 lowering
+    const reasons: Reason[] = [
+      {
+        factor: fiscalPressure >= 0 ? 'treasury below reserve' : 'treasury above reserve',
+        contribution: sign * 0.8 * fiscalPressure,
+      },
+      { factor: 'tax above stability threshold', contribution: -sign * 2 * excess },
+      { factor: 'business unhappy with taxes', contribution: -sign * 1 * businessAnger },
+      { factor: 'arms need funding', contribution: sign * 0.3 * militaryDemand },
+      { factor: 'political cost', contribution: -0.02 * cost },
+      { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+    ];
+    options.push({
+      choice: `${dir > 0 ? 'raise' : 'lower'} tax to ${Math.round(next * 100)}%`,
+      reasons,
+      action: { type: 'setTaxRate', nationId: nation.id, taxRate: round(next) },
+    });
+  }
+  return options;
+}
