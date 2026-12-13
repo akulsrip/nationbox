@@ -12,6 +12,19 @@ export const emptyTrade = (): NationTickStats['trade'] => ({
   balance: 0,
 });
 
+/** 1 for close pairs, falling to 0 at `far` map widths (or more). Touching nations are always 1. */
+export function proximity(distance: number, far: number): number {
+  return clamp(1 - distance / far, 0, 1);
+}
+
+export function shippingRate(
+  rel: { border: number; distance: number },
+  m: Content['balance']['market'],
+): number {
+  if (rel.border > 0) return m.landShipping;
+  return Math.min(m.seaMaxShipping, m.seaBaseShipping + m.seaShippingPerWidth * rel.distance);
+}
+
 export const initialMarket = (content: Content): GameState['market'] => ({
   price: { ...content.balance.market.basePrice },
 });
@@ -24,7 +37,7 @@ export const initialMarket = (content: Content): GameState['market'] => ({
  * scaled by price (dear goods are offered more, bought less). Relations are then walked in fixed
  * order and buyers are matched to sellers, limited by embargoes, deals, tension, shipping cost
  * and the buyer's treasury. Unmet buying versus unsold supply moves the world price, which also
- * drifts back to its base. Only neighbours trade, so a distant buyer cannot reach a seller.
+ * drifts back to its base. Neighbours and coastal nations (by sea, at a shipping cost and trade share that depend on distance) trade; inland nations only by land.
  * Uranium and rare metals are not traded: nothing consumes them yet.
  */
 export function updateMarket(state: GameState, content: Content): void {
@@ -68,12 +81,16 @@ export function updateMarket(state: GameState, content: Content): void {
       const ai = index.get(rel.a);
       const bi = index.get(rel.b);
       if (ai === undefined || bi === undefined) continue;
+      const reach =
+        rel.border > 0 || rel.seaLinks > 0
+          ? 1
+          : Math.max(m.minSeaShare, proximity(rel.distance, m.farDistance));
       const share = clamp(
-        (rel.deal ? 1 : m.noDealShare) * (1 - rel.tension * m.tensionPenalty),
+        (rel.deal ? 1 : m.noDealShare) * (1 - rel.tension * m.tensionPenalty) * reach,
         0,
         1,
       );
-      const shipping = rel.border > 0 ? m.landShipping : m.seaShipping;
+      const shipping = shippingRate(rel, m);
       const pairs: [number, number][] = [
         [ai, bi],
         [bi, ai],

@@ -116,7 +116,12 @@ export interface Balance {
     noDealShare: number;
     tensionPenalty: number;
     landShipping: number;
-    seaShipping: number;
+    seaBaseShipping: number;
+    seaShippingPerWidth: number;
+    seaMaxShipping: number;
+    /** Distance (map widths) at which sea trade share bottoms out and arms-race tension fades. */
+    farDistance: number;
+    minSeaShare: number;
     dealCost: number;
     embargoCost: number;
     dealMaxTension: number;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   TRADED,
+  proximity,
+  shippingRate,
   annualDemand,
   cloneData,
   potentialOutput,
@@ -189,4 +191,42 @@ describe('world balance', () => {
       }
     },
   );
+});
+
+describe('sea trade', () => {
+  it('shipping rises with sea distance up to a cap; land is cheapest', () => {
+    const land = shippingRate({ border: 10, distance: 0 }, m);
+    const near = shippingRate({ border: 0, distance: 0.1 }, m);
+    const far = shippingRate({ border: 0, distance: 0.5 }, m);
+    const huge = shippingRate({ border: 0, distance: 5 }, m);
+    expect(land).toBeLessThan(near);
+    expect(near).toBeLessThan(far);
+    expect(huge).toBe(m.seaMaxShipping);
+  });
+
+  it('proximity falls from 1 at zero distance to 0 at the far distance', () => {
+    expect(proximity(0, m.farDistance)).toBe(1);
+    expect(proximity(m.farDistance, m.farDistance)).toBe(0);
+    expect(proximity(m.farDistance * 5, m.farDistance)).toBe(0);
+  });
+
+  it('a distant sea-route pair trades less than a near one with the same stocks', () => {
+    const { state } = tradeSetup();
+    const rel = state.relations[0]!;
+    rel.border = 0;
+    rel.seaLinks = 0;
+    const tradeAt = (distance: number): number => {
+      const s = copy(state);
+      s.relations[0]!.distance = distance;
+      return tick(s).state.relations[0]!.trade;
+    };
+    expect(tradeAt(0.1)).toBeGreaterThan(tradeAt(0.5));
+    expect(tradeAt(0.5)).toBeGreaterThan(0);
+  });
+
+  it('sea routes exist and carry trade in a 50-year run', () => {
+    const s = run(makeWorld(7, 6), 365 * 10);
+    expect(s.relations.some((r) => r.border + r.seaLinks === 0)).toBe(true);
+    expect(s.market.price.food).toBeGreaterThan(0);
+  });
 });

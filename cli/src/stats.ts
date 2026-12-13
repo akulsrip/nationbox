@@ -36,6 +36,8 @@ export interface Summary {
     deals: number;
     embargoes: number;
     relations: number;
+    tradeNeighbours: number;
+    tradeSeaRoutes: number;
   };
   reservesRemaining: Record<'ore' | 'fuel' | 'uranium' | 'rareMetals', number>;
   final: NationSummary[];
@@ -47,8 +49,15 @@ export class StatsCollector {
   decisions = 0;
   changes = 0;
   rejected = 0;
+  /** Money value of goods traded over the whole run, by land/strait neighbours versus sea routes. */
+  tradeNeighbours = 0;
+  tradeSeaRoutes = 0;
 
   observe(state: GameState): void {
+    for (const r of state.relations) {
+      if (r.border > 0 || r.seaLinks > 0) this.tradeNeighbours += r.trade;
+      else this.tradeSeaRoutes += r.trade;
+    }
     for (const n of state.nations) {
       if (n.resources.stability < this.minStabilityEver)
         this.minStabilityEver = n.resources.stability;
@@ -106,6 +115,8 @@ export function summarise(
       deals: state.relations.filter((r) => r.deal).length,
       embargoes: state.relations.filter((r) => r.embargo !== null).length,
       relations: state.relations.length,
+      tradeNeighbours: stats.tradeNeighbours,
+      tradeSeaRoutes: stats.tradeSeaRoutes,
     },
     reservesRemaining: reservesRemaining(state),
     final: state.nations.map((n) => ({
@@ -138,7 +149,9 @@ export function formatSummary(s: Summary): string {
     `Reserves left: ${(['ore', 'fuel', 'uranium', 'rareMetals'] as const).map((r) => `${r} ${f(s.reservesRemaining[r] * 100, 0)}%`).join(', ')}`,
     `Market: prices ${Object.entries(s.market.prices)
       .map(([k, v]) => `${k} ${f(v)}`)
-      .join(', ')}; deals ${s.market.deals}/${s.market.relations}, embargoes ${s.market.embargoes}`,
+      .join(
+        ', ',
+      )}; deals ${s.market.deals}/${s.market.relations}, embargoes ${s.market.embargoes}; trade value over the run: neighbours ${f(s.market.tradeNeighbours, 0)}, sea routes ${f(s.market.tradeSeaRoutes, 0)}`,
     `AI decisions ${s.decisions.total}, of which changes ${s.decisions.changes} (${f(s.decisions.changeRate * 100, 1)}%), rejected actions ${s.rejectedActions}`,
     '',
     'id    gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap  cover  food  inputs  trade  imp.dep',

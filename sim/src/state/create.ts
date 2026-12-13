@@ -3,7 +3,7 @@ import type { TickLength } from '../core/calendar';
 import { Rng } from '../core/rng';
 import { clamp } from '../core/math';
 import type { Content, GovernmentType } from '../content/types';
-import { emptyTrade, initialMarket } from '../systems/market';
+import { emptyTrade, initialMarket, proximity } from '../systems/market';
 import {
   calibrateResources,
   emptyAmounts,
@@ -148,24 +148,29 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     provinceState,
     market: initialMarket(content),
     nations,
-    relations: relationsFromMap(map, layout.owner, nations, rng),
+    relations: relationsFromMap(map, layout.owner, nations, rng, content),
   };
 }
 
-/** One relation per pair of nations that touch by land or sea. Start tension is random. */
+/**
+ * One relation per pair of nations that touch by land or strait, plus one per pair of
+ * non-touching nations that both own a coastal province (sea routes, PLACEHOLDER straight-line
+ * distance). Start tension is random, and lower for distant pairs.
+ */
 function relationsFromMap(
   map: WorldMap,
   owner: readonly number[],
   nations: readonly Nation[],
   rng: Rng,
+  content: Content,
 ): Relation[] {
-  const pairs = new Map<number, { border: number; seaLinks: number }>();
+  const pairs = new Map<number, { border: number; seaLinks: number; distance: number }>();
   const key = (a: number, b: number): number => Math.min(a, b) * 1000 + Math.max(a, b);
-  const entry = (a: number, b: number): { border: number; seaLinks: number } => {
+  const entry = (a: number, b: number): { border: number; seaLinks: number; distance: number } => {
     const k = key(a, b);
     let v = pairs.get(k);
     if (!v) {
-      v = { border: 0, seaLinks: 0 };
+      v = { border: 0, seaLinks: 0, distance: Infinity };
       pairs.set(k, v);
     }
     return v;
@@ -181,18 +186,41 @@ function relationsFromMap(
       if (a < b) entry(a, b).seaLinks += 1;
     }
   }
+  // Sea routes: shortest straight line between coastal provinces, as a fraction of map width.
+  const coastal = map.provinces.filter((p) => p.coastal);
+  for (const p of coastal) {
+    for (const q of coastal) {
+      const a = owner[p.id] as number;
+      const b = owner[q.id] as number;
+      if (a >= b) continue;
+      const d = Math.sqrt(
+        (p.centre.x - q.centre.x) * (p.centre.x - q.centre.x) +
+          (p.centre.y - q.centre.y) * (p.centre.y - q.centre.y),
+      );
+      const e = entry(a, b);
+      e.distance = Math.min(e.distance, d / map.width);
+    }
+  }
+  const far = content.balance.market.farDistance;
   return [...pairs.entries()]
+    .filter(([, v]) => v.border > 0 || v.seaLinks > 0 || Number.isFinite(v.distance))
     .sort((x, y) => x[0] - y[0])
-    .map(([k, v]) => ({
-      a: (nations[Math.floor(k / 1000)] as Nation).id,
-      b: (nations[k % 1000] as Nation).id,
-      tension: clamp(rng.range(0.1, 0.5), 0, 1),
-      trade: 0,
-      deal: false,
-      embargo: null,
-      border: v.border,
-      seaLinks: v.seaLinks,
-    }));
+    .map(([k, v]) => {
+      const touching = v.border > 0 || v.seaLinks > 0;
+      const near = touching ? 1 : proximity(v.distance, far);
+      return {
+        a: (nations[Math.floor(k / 1000)] as Nation).id,
+        b: (nations[k % 1000] as Nation).id,
+        tension: clamp(rng.range(0.1, 0.5) * (0.4 + 0.6 * near), 0, 1),
+        trade: 0,
+        deal: false,
+        embargo: null,
+        border: v.border,
+        seaLinks: v.seaLinks,
+        // Distance only matters for pairs without a land border.
+        distance: v.border > 0 ? 0 : Number.isFinite(v.distance) ? v.distance : 0,
+      };
+    });
 }
 
 function randomBudget(rng: Rng): BudgetShares {

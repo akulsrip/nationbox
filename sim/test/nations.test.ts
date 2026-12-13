@@ -72,7 +72,7 @@ describe('createWorld on the map', () => {
     expect(seen.size).toBe(state.map.provinces.length);
   });
 
-  it('only relates nations that touch, with border and sea link counts', () => {
+  it('relates every touching pair, plus coastal pairs by sea route', () => {
     const state = makeWorld(42, 6);
     const ownerOf = new Map<number, string>();
     for (const n of state.nations) for (const p of n.provinces) ownerOf.set(p, n.id);
@@ -84,8 +84,21 @@ describe('createWorld on the map', () => {
         if (a !== b) touching.add(a < b ? `${a}|${b}` : `${b}|${a}`);
       }
     }
-    expect(new Set(state.relations.map((r) => `${r.a}|${r.b}`))).toEqual(touching);
-    for (const r of state.relations) expect(r.border + r.seaLinks).toBeGreaterThan(0);
+    const related = new Set(state.relations.map((r) => `${r.a}|${r.b}`));
+    for (const t of touching) expect(related.has(t)).toBe(true);
+    for (const r of state.relations) {
+      const touches = r.border + r.seaLinks > 0;
+      if (touches) {
+        if (r.border > 0) expect(r.distance).toBe(0);
+      } else {
+        // A sea-route pair: both nations are coastal, and the distance is positive.
+        expect(r.distance).toBeGreaterThan(0);
+        for (const id of [r.a, r.b]) {
+          const n = state.nations.find((x) => x.id === id)!;
+          expect(n.provinces.some((p) => state.map.provinces[p]!.coastal)).toBe(true);
+        }
+      }
+    }
     // Every nation has at least one relation.
     for (const n of state.nations) {
       expect(state.relations.some((r) => r.a === n.id || r.b === n.id)).toBe(true);
