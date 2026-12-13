@@ -1,6 +1,6 @@
 import type { WorldMap } from '@nationbox/sim';
 
-export type ColourMode = 'biome' | 'province';
+export type ColourMode = 'biome' | 'province' | 'nation';
 
 /** Muted, printed-map palette (placeholder look; the real map style comes with the front end). */
 const BIOME_COLOURS: Record<string, string> = {
@@ -22,6 +22,21 @@ function provinceColour(id: number): string {
   const hue = (id * 137.508) % 360;
   const light = 78 + ((id * 7) % 3) * 4;
   return `hsl(${hue.toFixed(0)} 38% ${light}%)`;
+}
+
+/** Distinct, muted colour per nation. */
+function nationColour(index: number): string {
+  const palette = [
+    '#d98b7a',
+    '#7fa9c9',
+    '#9bc27f',
+    '#d9c06a',
+    '#b08bc4',
+    '#e0a06a',
+    '#6fb8aa',
+    '#c47f9a',
+  ];
+  return palette[index % palette.length] as string;
 }
 
 const SCALE = 6;
@@ -207,7 +222,7 @@ function outlines(province: number, chains: readonly Chain[]): { pts: Pt[] }[] {
 }
 
 /** Render the map as an SVG string: smoothed province outlines, borders, coast and cities. */
-export function renderSvg(map: WorldMap, mode: ColourMode): string {
+export function renderSvg(map: WorldMap, mode: ColourMode, owner?: readonly number[]): string {
   const { width, height, cellProvince, biome, biomes, provinces } = map;
   const chains = traceChains(map);
   const out: string[] = [];
@@ -223,9 +238,12 @@ export function renderSvg(map: WorldMap, mode: ColourMode): string {
       .join(''),
   }));
 
-  if (mode === 'province') {
-    for (const s of shapes)
-      out.push(`<path d="${s.d}" fill="${provinceColour(s.id)}" fill-rule="evenodd"/>`);
+  if (mode === 'province' || mode === 'nation') {
+    for (const s of shapes) {
+      const fill =
+        mode === 'nation' && owner ? nationColour(owner[s.id] as number) : provinceColour(s.id);
+      out.push(`<path d="${s.d}" fill="${fill}" fill-rule="evenodd"/>`);
+    }
   } else {
     // Biome colours are per cell (blocky by nature); clip them to the smoothed land outline.
     out.push(
@@ -267,12 +285,18 @@ export function renderSvg(map: WorldMap, mode: ColourMode): string {
 
   const border: string[] = [];
   const coast: string[] = [];
+  const national: string[] = [];
   for (const c of chains) {
     const d = pathOf(smoothChain(c.pts, c.closed), c.closed);
-    (c.coast ? coast : border).push(d);
+    if (c.coast) coast.push(d);
+    else if (owner && mode === 'nation' && owner[c.inside] !== owner[c.outside]) national.push(d);
+    else border.push(d);
   }
   out.push(
     `<path d="${border.join('')}" stroke="#6b5f50" stroke-width="1" fill="none" opacity="0.7" stroke-linejoin="round"/>`,
+  );
+  out.push(
+    `<path d="${national.join('')}" stroke="#3a2f26" stroke-width="2.4" fill="none" stroke-linejoin="round"/>`,
   );
   out.push(
     `<path d="${coast.join('')}" stroke="#4a4036" stroke-width="1.8" fill="none" stroke-linejoin="round"/>`,

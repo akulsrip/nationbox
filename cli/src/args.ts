@@ -4,6 +4,7 @@ import type { TickLength } from '@nationbox/sim';
 export interface CliOptions {
   seed: number;
   nations: number;
+  provinces: number | undefined;
   years: number;
   tick: TickLength;
   start: string | undefined;
@@ -17,7 +18,8 @@ export interface CliOptions {
 export const USAGE = `Usage: pnpm sim -- [options]
 
   --seed <n>        world seed (default 1)
-  --nations <n>     number of nations, at least 2 (default 8)
+  --nations <n>     number of nations, at least 2 (default 6)
+  --provinces <n>   target province count (default: 12.5 per nation)
   --years <n>       years to simulate (default 50)
   --tick <day|week> tick length (default day)
   --start <date>    start date YYYY-MM-DD (default 1946-01-01)
@@ -46,6 +48,7 @@ export function parseCli(argv: string[]): CliOptions | null {
     options: {
       seed: { type: 'string' },
       nations: { type: 'string' },
+      provinces: { type: 'string' },
       years: { type: 'string' },
       tick: { type: 'string' },
       start: { type: 'string' },
@@ -65,7 +68,9 @@ export function parseCli(argv: string[]): CliOptions | null {
   const seed = intOption('seed', values.seed, 1, Number.MIN_SAFE_INTEGER);
   return {
     seed,
-    nations: intOption('nations', values.nations, 8, 2),
+    nations: intOption('nations', values.nations, 6, 2),
+    provinces:
+      values.provinces === undefined ? undefined : intOption('provinces', values.provinces, 6, 6),
     years: intOption('years', values.years, 50, 1),
     tick,
     start: values.start,

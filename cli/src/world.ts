@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { generateWorld, RESOURCE_IDS, worldgenParams } from '@nationbox/sim';
+import { assignNations, generateWorld, RESOURCE_IDS, worldgenParams } from '@nationbox/sim';
 import type { WorldMap } from '@nationbox/sim';
 import { renderSvg } from './svg';
 import type { ColourMode } from './svg';
@@ -12,7 +12,8 @@ const USAGE = `Usage: pnpm world -- [options]
   --provinces <n>   target province count (default ${worldgenParams.defaults.provinces})
   --land <ratio>    land ratio 0.1-0.8 (default ${worldgenParams.defaults.landRatio})
   --continents <n>  continent count (default ${worldgenParams.defaults.continents})
-  --colour <mode>   biome or province (default biome)
+  --nations <n>     split into this many nations and print them (default 6)
+  --colour <mode>   biome, province or nation (default biome; nation implies political view)
   --out <file>      SVG output (default runs/world-seed-<seed>.svg, "none" to skip)
   --help            show this help
 `;
@@ -57,6 +58,7 @@ function main(): void {
       provinces: { type: 'string' },
       land: { type: 'string' },
       continents: { type: 'string' },
+      nations: { type: 'string' },
       colour: { type: 'string' },
       out: { type: 'string' },
       help: { type: 'boolean' },
@@ -69,22 +71,32 @@ function main(): void {
   }
   const seed = Number(values.seed ?? 1);
   const colour = (values.colour ?? 'biome') as ColourMode;
-  if (colour !== 'biome' && colour !== 'province')
-    throw new Error('--colour must be biome or province');
+  if (colour !== 'biome' && colour !== 'province' && colour !== 'nation') {
+    throw new Error('--colour must be biome, province or nation');
+  }
   const { map, rejected } = generateWorld({
     seed,
     ...(values.provinces ? { provinces: Number(values.provinces) } : {}),
     ...(values.land ? { landRatio: Number(values.land) } : {}),
     ...(values.continents ? { continents: Number(values.continents) } : {}),
   });
+  const nationCount = Number(values.nations ?? worldgenParams.defaults.nations);
+  const layout = assignNations(map, nationCount);
   console.log(describe(map));
+  console.log('\nnation  tier    provinces  population  capital');
+  layout.nations.forEach((n, i) => {
+    const pop = n.provinces.reduce((a, p) => a + (map.provinces[p]?.population ?? 0), 0);
+    console.log(
+      `n${String(i + 1).padStart(3, '0')}    ${n.tier.padEnd(7)} ${String(n.provinces.length).padStart(9)} ${pop.toFixed(1).padStart(10)}M  ${map.provinces[n.capital]?.name ?? ''}`,
+    );
+  });
   if (rejected.length > 0)
     console.log(`\nRejected ${rejected.length} attempt(s) first: ${rejected[0]?.[0] ?? ''}`);
   const out = values.out ?? `runs/world-seed-${seed}.svg`;
   if (out !== 'none') {
     const path = resolve(process.env['INIT_CWD'] ?? process.cwd(), out);
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, renderSvg(map, colour));
+    writeFileSync(path, renderSvg(map, colour, layout.owner));
     console.log(`\nMap written to ${path}`);
   }
 }

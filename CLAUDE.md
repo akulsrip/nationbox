@@ -458,3 +458,7 @@ Rejected alternatives:
 - 2026-12-13: Map representation decided: province graph (Luka). Default 6 nations, about 75
   provinces. World generation stages 1-6 built (terrain, climate, biomes, raw resources, cities,
   provinces) with validation and an SVG preview (`pnpm world -- --seed 42`); see docs/worldgen.md.
+- 2026-12-13: World generation step 7 built: nations (great/medium/minor) grown over the province
+  graph; GameState now holds the map; relations only between touching nations. Default 6 nations,
+  about 75 provinces. Nation start values still come from population only (resources not wired
+  into the economy yet).

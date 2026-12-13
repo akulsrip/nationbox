@@ -86,6 +86,7 @@ function main(): void {
         {
           seed: opts.seed,
           nations: opts.nations,
+          ...(opts.provinces ? { provinces: opts.provinces } : {}),
           tickLength: opts.tick,
           ...(opts.start ? { startDate: opts.start } : {}),
         },

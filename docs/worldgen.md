@@ -1,11 +1,11 @@
-# World generation (Milestone 2, part A)
+# World generation (Milestone 2)
 
 `sim/src/worldgen/` turns a seed into a static **province-graph map**. Everything is seeded, pure
 and deterministic. Parameters are in `data/worldgen.json`, `data/biomes.json` and
 `data/resources.json`; **all numbers are placeholders**.
 
 ```
-pnpm world -- --seed 42 [--provinces 75] [--land 0.35] [--continents 3] [--colour biome|province]
+pnpm world -- --seed 42 [--nations 6] [--provinces 75] [--land 0.35] [--continents 3] [--colour biome|province|nation]
 ```
 
 prints stats and writes `runs/world-seed-<seed>.svg`.
@@ -35,11 +35,20 @@ integer hashing only (no trig/pow), so results are identical across engines.
    connected piece, no isolated or unpopulated provinces, graph connected. A failed world is
    regenerated from the next attempt (up to 12), and attempts used are reported.
 
+7. **Nations** (`nations.ts`): capitals go to the most populated provinces, at least 3 hops apart on
+   the land and sea graph. Nations get a tier (great, medium, minor, roughly 17% / 33% / 50%) and a
+   target size. Each step the nation furthest below its target claims the best neighbouring free
+   province (more enclosed by its own land, more populated); it crosses the sea only when no free
+   land neighbour is left. Nations are numbered by capital position, so ids do not reveal size.
+   Validation: every province owned, at least 3 provinces per nation, each territory connected
+   over land and sea, every nation touches another. Failures retry with new randomness.
+
 ## Output
 
 `WorldMap` (see `types.ts`): raster (`cellProvince`, `elevation`, `biome`) plus `provinces[]`.
-Not yet part of `GameState`; part B will attach it (as immutable, shared by reference) and add
-nations.
+`createWorld` generates a map, assigns nations, and stores the map in `GameState.map`. The map is
+static, so ticks share it by reference instead of cloning it. Ownership lives on the nations
+(`nation.provinces`), so conquest can change it later without touching the map.
 
 ## Known limits (placeholders)
 
