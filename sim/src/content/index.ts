@@ -1,10 +1,12 @@
 import factionsJson from '../../../data/factions.json' with { type: 'json' };
 import governmentsJson from '../../../data/governments.json' with { type: 'json' };
 import titlesJson from '../../../data/titles.json' with { type: 'json' };
+import erasJson from '../../../data/eras.json' with { type: 'json' };
 import balanceJson from '../../../data/balance.json' with { type: 'json' };
 import type {
   Balance,
   Content,
+  EraDef,
   FactionDef,
   GovernmentDef,
   GovernmentType,
@@ -18,7 +20,8 @@ function buildContent(): Content {
   const governments = {} as Record<GovernmentType, GovernmentDef>;
   for (const g of governmentsJson.governments as GovernmentDef[]) governments[g.id] = g;
   const titles = titlesJson.presets as TitlePreset[];
-  return { factions, governments, titles, balance: balanceJson as unknown as Balance };
+  const eras = erasJson.eras as EraDef[];
+  return { factions, governments, titles, eras, balance: balanceJson as unknown as Balance };
 }
 
 /**

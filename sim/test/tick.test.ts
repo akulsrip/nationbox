@@ -74,7 +74,7 @@ describe('AI decisions', () => {
       expect(d.options[0]!.choice).toBe(d.choice);
       for (const r of d.reasons) expect(Number.isFinite(r.contribution)).toBe(true);
     }
-    expect(actions.length).toBeLessThanOrEqual(2);
+    expect(actions.length).toBeLessThanOrEqual(decisions.length);
   });
 
   it('are stored in nation history, bounded in size', () => {

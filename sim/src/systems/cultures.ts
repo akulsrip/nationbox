@@ -98,11 +98,19 @@ export function claimPressure(state: GameState, a: Nation, b: Nation): number {
 }
 
 /** Highest tension at which a trade deal is accepted: same-culture nations accept more tension. */
-export function dealMaxTension(a: Nation, b: Nation, content: Content): number {
+export function dealMaxTension(
+  a: Nation,
+  b: Nation,
+  content: Content,
+  grudge?: { a: number; b: number },
+): number {
   const base = content.balance.market.dealMaxTension;
   const culture = a.culture === b.culture ? content.balance.cultures.dealTensionBonus : 0;
   const foreign =
     content.balance.ministers.foreignDealTension *
     ((skillBalance(a, 'foreign') + skillBalance(b, 'foreign')) / 2);
-  return base + culture + foreign;
+  const old = grudge
+    ? content.balance.backstory.dealTensionPenaltyPerGrudge * (grudge.a + grudge.b)
+    : 0;
+  return base + culture + foreign - old;
 }

@@ -4,7 +4,7 @@ import type { FactionId, GovernmentType, Ministry } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 export type NationId = string;
 
@@ -31,11 +31,24 @@ export interface GameState {
   /** World market prices. */
   market: Market;
   nations: Nation[];
+  /** Backstory events, oldest first (see state/backstory.ts). */
+  history: HistoryEvent[];
   /**
    * One entry per unordered pair (a < b) of nations that touch (land border or strait) or are joined by a sea route.
    * PLACEHOLDER until diplomacy exists.
    */
   relations: Relation[];
+}
+
+/** A province changing hands during the backstory. */
+export interface HistoryEvent {
+  year: number;
+  type: 'provinceTaken';
+  /** The nation that lost the province. */
+  from: NationId;
+  /** The nation that took it. */
+  to: NationId;
+  province: number;
 }
 
 export const TRADED = ['food', 'timber', 'ore', 'fuel'] as const;
@@ -60,6 +73,8 @@ export interface Nation {
   government: GovernmentType;
   /** Id of the title preset (data/titles.json) naming the state and its offices. */
   titlePreset: string;
+  /** Technology level 0..1 from the start era (no gameplay effect until the tech milestone). */
+  techLevel: number;
   /** Controlled by the AI (all nations in Milestone 1). */
   aiControlled: boolean;
   /** Millions of people. */
@@ -165,6 +180,8 @@ export interface Relation {
   border: number;
   /** Number of sea links between the two nations' provinces. */
   seaLinks: number;
+  /** Old grudges from the backstory: `a` toward `b` and `b` toward `a`, 0..1, fading over time. */
+  grudge: { a: number; b: number };
   /**
    * Length of the shortest water route between the closest coastal provinces, as a fraction of
    * the map width (0 for land neighbours). Routes follow open water and never cross land.

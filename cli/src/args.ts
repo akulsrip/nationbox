@@ -8,6 +8,8 @@ export interface CliOptions {
   years: number;
   tick: TickLength;
   start: string | undefined;
+  startYear: number | undefined;
+  backstoryYears: number | undefined;
   out: string | undefined;
   logEvery: number;
   load: string | undefined;
@@ -23,6 +25,8 @@ export const USAGE = `Usage: pnpm sim -- [options]
   --years <n>       years to simulate (default 50)
   --tick <day|week> tick length (default day)
   --start <date>    start date YYYY-MM-DD (default 1946-01-01)
+  --start-year <y>  start on 1 January of this year (also picks the era)
+  --backstory-years <n>  years of history before the start (default 30; 0 = none)
   --out <dir>       output directory for ticks.csv, decisions.jsonl, summary.json
                     (default runs/seed-<seed>; use --out none to skip files)
   --log-every <n>   write one ticks.csv row per nation every n ticks (default 1)
@@ -52,6 +56,8 @@ export function parseCli(argv: string[]): CliOptions | null {
       years: { type: 'string' },
       tick: { type: 'string' },
       start: { type: 'string' },
+      'start-year': { type: 'string' },
+      'backstory-years': { type: 'string' },
       out: { type: 'string' },
       'log-every': { type: 'string' },
       load: { type: 'string' },
@@ -74,6 +80,14 @@ export function parseCli(argv: string[]): CliOptions | null {
     years: intOption('years', values.years, 50, 1),
     tick,
     start: values.start,
+    startYear:
+      values['start-year'] === undefined
+        ? undefined
+        : intOption('start-year', values['start-year'], 1946, 1900),
+    backstoryYears:
+      values['backstory-years'] === undefined
+        ? undefined
+        : intOption('backstory-years', values['backstory-years'], 30, 0),
     out: values.out ?? `runs/seed-${seed}`,
     logEvery: intOption('log-every', values['log-every'], 1, 1),
     load: values.load,

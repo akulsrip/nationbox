@@ -89,6 +89,22 @@
     "extractionGrowthPerMoney": 3,
     "extractionShareOfInfrastructure": 0.4
   },
+  "backstory": {
+    "_comment": "PLACEHOLDER (backstory). Before the start date, history runs in stepYears steps: a nation at least minPowerRatio times a neighbour's population may take one of its border provinces (chance takeChance scaled by the power edge); never a capital, never leaving a nation under the minimum size or split. The loser's grudge against the taker grows by grudgePerLoss and shrinks by grudgeKeptPerStep each step, then fades by grudgeFadePerYear in play. Grudges raise start tension and the tension mean and lower the tension limit for trade deals.",
+    "years": 30,
+    "stepYears": 5,
+    "minPowerRatio": 1.3,
+    "takeChance": 0.5,
+    "grudgePerLoss": 0.35,
+    "grudgeKeptPerStep": 0.85,
+    "cultureBonus": 1,
+    "startTensionPerGrudge": 0.3,
+    "tensionMeanPerGrudge": 0.15,
+    "dealTensionPenaltyPerGrudge": 0.15,
+    "grudgeFadePerYear": 0.05,
+    "techSizeSpread": 0.05,
+    "techNoise": 0.03
+  },
   "ministers": {
     "_comment": "PLACEHOLDER (ministers). Skill 0..1 maps to a swing of -x..+x around 0.5: finance scales revenue, defence military growth, industry civilian output (skillEffect); interior shifts the stability target; foreign shifts the tension limit for trade deals. A serving minister lifts the approval target of their faction. Replacing one costs political capital and angers the dismissed minister's faction. Resignation chance per year = resignRatePerYear * ambition * (1 - loyalty).",
     "skillEffect": 0.08,
