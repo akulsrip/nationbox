@@ -115,6 +115,12 @@ describe('fighting', () => {
       if (war) maxScore = Math.max(maxScore, warScore(s, war, a));
     }
     expect(maxScore).toBeGreaterThan(0);
+    if (s.wars.length > 0) {
+      // Not quite overrun: the winner imposes terms once the loser has run out of will or army.
+      s = tick(funded(s), {
+        actions: [{ type: 'proposePeace', nationId: a, warId: (s.wars[0] as { id: string }).id }],
+      }).state;
+    }
     expect(s.wars.length).toBe(0);
     expect(nationOf(s, a).provinces.length).toBeGreaterThanOrEqual(before);
     expect(nationOf(s, b).provinces.length).toBeGreaterThanOrEqual(1);
@@ -127,6 +133,50 @@ describe('fighting', () => {
     // Provinces are still owned exactly once.
     const owned = s.nations.flatMap((n) => n.provinces);
     expect(new Set(owned).size).toBe(owned.length);
+  });
+
+  it('a winner cannot impose peace on an enemy that still has the will and the army', () => {
+    const state = makeWorld(42, 6);
+    const [a, b] = neighbours(state);
+    const s = funded(declare(state, a, b));
+    const war = s.wars[0] as { id: string };
+    const att = nationOf(s, a);
+    const def = nationOf(s, b);
+    def.resources.warSupport = 0.8;
+    def.resources.manpower = def.population;
+    for (const k of Object.keys(def.forces) as (keyof typeof def.forces)[]) def.forces[k] = 50;
+    // Make the attacker the clear winner on paper.
+    for (const p of def.provinces) {
+      if (p === def.capital || warScore(s, s.wars[0] as never, a) > 0.2) continue;
+      (s.provinceState[p] as { occupier: string | null }).occupier = a;
+    }
+    expect(warScore(s, s.wars[0] as never, a)).toBeGreaterThan(0.15);
+    const r = tick(s, { actions: [{ type: 'proposePeace', nationId: a, warId: war.id }] });
+    expect(rejections(r.events).length).toBe(1);
+    expect(r.state.wars.length).toBe(1);
+    // Once the enemy's people have given up, the same terms are accepted.
+    const s2 = funded(s);
+    nationOf(s2, b).resources.warSupport = 0.05;
+    const r2 = tick(s2, { actions: [{ type: 'proposePeace', nationId: a, warId: war.id }] });
+    expect(r2.state.wars.length).toBe(0);
+    void att;
+  });
+
+  it('mobilises at war: the force target and build rate rise', () => {
+    const state = makeWorld(42, 6);
+    const [a, b] = neighbours(state);
+    const peace = funded(state);
+    const war = funded(declare(state, a, b));
+    for (const s of [peace, war]) {
+      const n = nationOf(s, a);
+      for (const k of Object.keys(n.forces) as (keyof typeof n.forces)[]) n.forces[k] = 0;
+      n.resources.manpower = 1e9;
+      n.stockpile.ore = 1e9;
+      n.stockpile.fuel = 1e9;
+    }
+    const p = tick(peace, { actions: [] }).state;
+    const w = tick(war, { actions: [] }).state;
+    expect(totalForces(nationOf(w, a))).toBeGreaterThan(totalForces(nationOf(p, a)) * 2);
   });
 
   it('war scores of the two sides are opposite', () => {

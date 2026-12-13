@@ -20,18 +20,26 @@ All numbers are PLACEHOLDERS in `data/balance.json` (`war`) and `data/units.json
   objective province on the front. Attackers advance, the others defend with a stance bonus.
 - **Combat** every `combatEveryDays` (7): attack versus defence per front pair, where defence
   counts stance, terrain (province elevation), entrenchment (builds on quiet fronts) and the
-  supply of the side (ore and fuel satisfaction, hurt by lost territory). Both sides lose divisions
-  in proportion to the strength engaged. A province falls when its progress reaches 1; progress
-  per week is capped (`maxAdvancePerWeek`) so wars last months, not days.
+  supply of the side (ore and fuel satisfaction, hurt by lost territory and thinned by every
+  province held abroad, `advanceSupplyPenalty`). Both sides lose divisions in proportion to the
+  strength engaged. A province falls when its progress reaches 1; progress per week is low and
+  capped (`advancePerWeek`, `maxAdvancePerWeek`), and entrenchment can nearly double defence
+  (`maxEntrenchBonus` 1.5), so wars last months, not days.
+- **Mobilisation.** A nation at war raises its force target by `mobilisationTargetBonus` (50%) and
+  rebuilds divisions `mobilisationBuildFactor` (3x) faster, still limited by manpower, ore and
+  fuel on hand. Reinforcement therefore drains manpower during a long war.
 - **Occupation.** A fallen province keeps its owner but is held by the enemy: it yields nothing
   to its owner, shrinks the owner's supply, lowers its stability, and drains the occupier's
   political capital every year.
 - **Links to the nation layer.** Casualties and war weariness lower war support; low war support
   lowers stability; war raises the military faction's power; trade between nations at war stops
   and their tension stays high.
-- **Peace** (`proposePeace`, costs `peaceCost`). Accepted when the proposer is winning, or when the
-  other side's war support is low, or when the war has dragged on without a clear winner (see
-  `peaceAcceptable`; the AI only asks when it would be accepted). The side with a war score above
+- **Peace** (`proposePeace`, costs `peaceCost`). A winner can only impose terms on an enemy whose
+  will or means are broken: war support under `surrenderWarSupport`, manpower under
+  `exhaustedManpowerShare` of the conscriptable pool, or forces under `exhaustedForcesShare` of
+  what its industry supports (`brokenWill`). A loser is heard once the winner is war-weary
+  (`winnerWarSupport`). A war without a clear winner can end after `stalemateYears`. The AI only
+  asks when it would be accepted, and never starts a war it would plainly lose (`outgunned`). The side with a war score above
   `winScore` takes the provinces it holds, except the loser's capital, and the loser keeps at
   least `minProvincesLeft` provinces. War score is the population-weighted share of enemy
   provinces held minus own provinces lost. At `autoSurrenderScore` the loser surrenders. After
@@ -45,7 +53,8 @@ All numbers are PLACEHOLDERS in `data/balance.json` (`war`) and `data/units.json
 
 ## Measured (8 seeds, 50 years, default settings)
 
-0 to 5 wars per world, mostly short (a few weeks to a few months); no rejected actions; stability,
+0 to 4 wars per world; each lasts about one to eleven months (before the longer-war changes:
+days to weeks), typically a small neighbour that is overrun slowly; no rejected actions; stability,
 treasuries, trade and prices stay where the balancing pass left them (`pnpm balance`, which now
 also prints wars started and war-years).
 

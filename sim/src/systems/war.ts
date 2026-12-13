@@ -75,7 +75,12 @@ export function armyStrength(nation: Nation, content: Content): number {
 export function updateForces(state: GameState, nation: Nation, content: Content): void {
   const w = content.balance.war;
   const dt = yearsPerTick(state);
-  const target = nation.resources.industry.military * w.divisionsPerMilitaryIndustry;
+  const atWar = warsOf(state, nation.id).length > 0;
+  // Mobilisation: at war the target is higher and divisions are rebuilt faster.
+  const target =
+    nation.resources.industry.military *
+    w.divisionsPerMilitaryIndustry *
+    (atWar ? 1 + w.mobilisationTargetBonus : 1);
   const total = totalForces(nation);
   if (total > target) {
     const keep = target / Math.max(1e-9, total);
@@ -84,7 +89,9 @@ export function updateForces(state: GameState, nation: Nation, content: Content)
     for (const id of UNIT_IDS) nation.forces[id] *= factor;
     return;
   }
-  const wanted = (target - total) * Math.min(1, w.buildRatePerYear * dt);
+  const wanted =
+    (target - total) *
+    Math.min(1, w.buildRatePerYear * (atWar ? w.mobilisationBuildFactor : 1) * dt);
   if (wanted <= 0) return;
   // What one new division of the standard mix costs.
   let manpower = 0;
@@ -321,10 +328,24 @@ export function peaceAcceptable(
   const p = content.balance.war.peace;
   const other = state.nations.find((n) => n.id === enemyOf(war, proposer)) as Nation;
   const score = warScore(state, war, proposer);
-  if (score >= p.winScore) return true; // imposing terms on a beaten enemy
-  if (other.resources.warSupport < p.surrenderWarSupport) return true;
-  if (score <= -p.winScore && other.resources.warSupport < p.winnerWarSupport) return true;
-  return yearsAtWar(state, war) >= p.stalemateYears && Math.abs(score) < p.winScore;
+  // A winner can only impose terms on an enemy that has given up: its people no longer back the
+  // war, or it has run out of manpower or of army.
+  if (score >= p.winScore) return brokenWill(state, other, content);
+  // A loser is heard when the winner is war-weary, or after a long stalemate.
+  if (score <= -p.winScore) return other.resources.warSupport < p.winnerWarSupport;
+  return yearsAtWar(state, war) >= p.stalemateYears;
+}
+
+/** Has this nation lost the will or the means to go on fighting? */
+export function brokenWill(state: GameState, nation: Nation, content: Content): boolean {
+  void state;
+  const w = content.balance.war;
+  const e = content.balance.economy;
+  if (nation.resources.warSupport < w.peace.surrenderWarSupport) return true;
+  const pool = nation.population * e.conscriptableShare;
+  if (pool > 0 && nation.resources.manpower / pool < w.peace.exhaustedManpowerShare) return true;
+  const wanted = nation.resources.industry.military * w.divisionsPerMilitaryIndustry;
+  return wanted > 0 && totalForces(nation) / wanted < w.peace.exhaustedForcesShare;
 }
 
 /**
@@ -458,7 +479,17 @@ function supplyOf(state: GameState, nation: Nation, content: Content): number {
   const w = content.balance.war;
   const sat = nation.lastTick.resources.satisfaction;
   const base = (sat.ore + sat.fuel) / 2;
-  return clamp(base * (1 - w.occupiedSupplyPenalty * occupiedShare(state, nation)), w.minSupply, 1);
+  // Supply thins as armies advance: every province held abroad stretches the lines.
+  let abroad = 0;
+  for (const ps of state.provinceState) {
+    if (ps.occupier === nation.id) abroad += 1;
+  }
+  const stretch = Math.min(w.maxAdvanceSupplyPenalty, w.advanceSupplyPenalty * abroad);
+  return clamp(
+    base * (1 - w.occupiedSupplyPenalty * occupiedShare(state, nation)) * (1 - stretch),
+    w.minSupply,
+    1,
+  );
 }
 
 /**

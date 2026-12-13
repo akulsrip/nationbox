@@ -118,6 +118,13 @@ export interface WarBalance {
   divisionsPerMilitaryIndustry: number;
   /** Share of the gap between wanted and actual forces closed per year. */
   buildRatePerYear: number;
+  /** At war the force target is raised by this share. */
+  mobilisationTargetBonus: number;
+  /** At war divisions are rebuilt this many times faster. */
+  mobilisationBuildFactor: number;
+  /** Supply lost per province held abroad, and its cap. */
+  advanceSupplyPenalty: number;
+  maxAdvanceSupplyPenalty: number;
   declareCost: number;
   /** Extra political capital for declaring war without a casus belli. */
   noCasusBelliCost: number;
@@ -169,6 +176,9 @@ export interface WarBalance {
     winScore: number;
     /** Losing side accepts when its war support is below this. */
     surrenderWarSupport: number;
+    /** A beaten side gives in when its manpower pool, or its army, falls below these shares. */
+    exhaustedManpowerShare: number;
+    exhaustedForcesShare: number;
     /** A refusing winner accepts after this many years of war. */
     stalemateYears: number;
     /** Winner accepts a loser's request when its own war support is below this. */

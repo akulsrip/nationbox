@@ -603,6 +603,8 @@ function warOptions(
         contribution: a.claims * claimedShare(state, nation, other),
       },
       { factor: 'stronger army', contribution: a.strengthEdge * clamp((ratio - 1) / 2, -1, 1) },
+      // No nation starts a war it would plainly lose.
+      { factor: 'outgunned', contribution: -2 * Math.max(0, 0.7 - ratio) },
       {
         factor: 'public backs war',
         contribution: a.warSupport * (nation.resources.warSupport - 0.4),
