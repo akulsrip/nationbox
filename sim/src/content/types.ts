@@ -74,6 +74,8 @@ export interface Balance {
     militaryPowerPerTension: number;
   };
   resources: {
+    /** World supply / world demand at the start, per resource (see calibrateResources). */
+    calibration: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
     depletionRatePerYear: number;
     capacityPerUnit: Record<ResourceId, number>;
     foodPerMillion: number;

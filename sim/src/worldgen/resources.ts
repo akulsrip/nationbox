@@ -10,10 +10,13 @@ export type ResourceFields = Record<ResourceId, number[]>;
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const band = (v: number, lo: number, hi: number): number => smooth(clamp01((v - lo) / (hi - lo)));
 
-/** Sharpen noise into sparse blobs: nothing below `threshold`, rising to 1 above it. */
+/**
+ * Sharpen noise into sparse, rich blobs: nothing below `threshold`, rising steeply above it.
+ * Ore and fuel use large-scale noise so deposits form a few big belts and fields.
+ */
 function deposit(noise: number, threshold: number): number {
   const t = clamp01((noise - threshold) / (1 - threshold));
-  return t * t;
+  return t * t * t;
 }
 
 /**
@@ -48,9 +51,11 @@ export function generateResources(
       const low = 1 - band(e, 0.1, 0.4);
       fields.food[i] = def.fertility * (0.6 + 0.4 * fbm(x / 9, y / 9, salt + 41, 3));
       fields.timber[i] = def.timber * (0.6 + 0.4 * fbm(x / 9, y / 9, salt + 43, 3));
-      fields.ore[i] = hilly * deposit(fbm(x / 6, y / 6, salt + 47, 3), 0.55);
+      fields.ore[i] = hilly * deposit(fbm(x / 16, y / 16, salt + 47, 3), p.resources.oreThreshold);
       fields.fuel[i] =
-        low * deposit(fbm(x / 10, y / 10, salt + 53, 3), 0.62) * (def.id === 'ice' ? 0 : 1);
+        low *
+        deposit(fbm(x / 20, y / 20, salt + 53, 3), p.resources.fuelThreshold) *
+        (def.id === 'ice' ? 0 : 1);
       fields.uranium[i] = hilly * deposit(fbm(x / 5, y / 5, salt + 59, 3), 0.72);
       fields.rareMetals[i] = band(e, 0.3, 0.8) * deposit(fbm(x / 5, y / 5, salt + 61, 3), 0.7);
     }

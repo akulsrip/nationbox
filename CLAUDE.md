@@ -469,3 +469,4 @@ Rejected alternatives:
   harsher food-shortage effects, new deposit discovery, era-dependent resource value, trade and
   prices (M3b). See docs/resources.md.
 - 2026-12-13: International market (M3b) built: world price per traded resource (food, timber, ore, fuel) from unmet buying versus unsold supply; neighbours trade surpluses for money at price plus shipping; trade deals, embargoes and import dependence; AI proposes deals and embargoes with logged reasons. Trade is thin in current balance (see docs/trade.md). Blockades, tariffs, transit trade and negotiation deferred.
+- 2026-12-13: World balance for trade: ore and fuel deposits clustered into a few rich regions, and world supply calibrated to demand at the start (1.3x for food, ore and fuel, 1.5x timber), so some nations export and others depend on imports. Sea trade beyond neighbours still open.

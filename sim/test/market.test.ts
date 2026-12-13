@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { TRADED, cloneData, defaultContent, loadState, saveState, tick } from '../src';
+import {
+  TRADED,
+  annualDemand,
+  cloneData,
+  potentialOutput,
+  defaultContent,
+  loadState,
+  saveState,
+  tick,
+} from '../src';
 import type { GameState } from '../src';
 import { makeWorld, run } from './helpers';
 
@@ -153,4 +162,31 @@ describe('market determinism', () => {
     expect(saveState(b)).toBe(saveState(c));
     expect(a.market.price.fuel).toBeGreaterThan(0);
   });
+});
+
+describe('world balance', () => {
+  it.each([42, 7])(
+    'seed %i: world supply matches the calibration, with exporters and importers',
+    (seed) => {
+      const s = makeWorld(seed, 6);
+      for (const r of TRADED) {
+        let supply = 0;
+        let demand = 0;
+        const ratios: number[] = [];
+        for (const n of s.nations) {
+          const p = potentialOutput(s, n, defaultContent)[r];
+          const d = annualDemand(n, defaultContent)[r];
+          supply += p;
+          demand += d;
+          ratios.push(p / d);
+        }
+        expect(supply / demand).toBeCloseTo(defaultContent.balance.resources.calibration[r], 1);
+        if (r === 'ore' || r === 'fuel') {
+          // Clustered deposits: at least one clear exporter and one clear importer.
+          expect(Math.max(...ratios)).toBeGreaterThan(1.5);
+          expect(Math.min(...ratios)).toBeLessThan(0.7);
+        }
+      }
+    },
+  );
 });

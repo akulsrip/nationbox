@@ -51,7 +51,9 @@
   },
   "resources": {
     "reserveScale": 40,
-    "yieldScale": 1
+    "yieldScale": 1,
+    "oreThreshold": 0.58,
+    "fuelThreshold": 0.6
   },
   "nations": {
     "minProvinces": 3,

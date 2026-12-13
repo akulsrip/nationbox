@@ -7,6 +7,7 @@ import {
   defaultContent,
   potentialOutput,
   stepWithAi,
+  tick,
 } from '../src';
 import type { GameState } from '../src';
 import { makeWorld, run } from './helpers';
@@ -62,10 +63,17 @@ describe('resource economy', () => {
         base.map.provinces[n.provinces[0]!] &&
         n.provinces.some((p) => base.map.provinces[p]!.resources.ore > 0),
     )!;
-    const poor = cloneData(base);
+    // Without trade (embargoes everywhere, and no AI to lift them) the shortage cannot be bought away.
+    const idle = (s: GameState, ticks: number): GameState => {
+      let x = s;
+      for (let i = 0; i < ticks; i++) x = tick(x).state;
+      return x;
+    };
+    for (const r of base.relations) r.embargo = r.a;
+    const poor = { ...cloneData({ ...base, map: undefined as never }), map: base.map };
     for (const p of target.provinces) poor.provinceState[p]!.reserves.ore = 0;
-    const a = run(base, 365 * 3).nations.find((n) => n.id === target.id)!;
-    const b = run(poor, 365 * 3).nations.find((n) => n.id === target.id)!;
+    const a = idle(base, 365 * 3).nations.find((n) => n.id === target.id)!;
+    const b = idle(poor, 365 * 3).nations.find((n) => n.id === target.id)!;
     expect(b.lastTick.resources.satisfaction.ore).toBeLessThan(
       a.lastTick.resources.satisfaction.ore,
     );

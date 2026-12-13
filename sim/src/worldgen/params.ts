@@ -42,7 +42,12 @@ export interface WorldgenParams {
     cityBase: number;
     cityPerScoreSquared: number;
   };
-  resources: { reserveScale: number; yieldScale: number };
+  resources: {
+    reserveScale: number;
+    yieldScale: number;
+    oreThreshold: number;
+    fuelThreshold: number;
+  };
   nations: {
     minProvinces: number;
     capitalSpacingHops: number;

@@ -4,7 +4,12 @@ import { Rng } from '../core/rng';
 import { clamp } from '../core/math';
 import type { Content, GovernmentType } from '../content/types';
 import { emptyTrade, initialMarket } from '../systems/market';
-import { emptyAmounts, initialNationResources, initialProvinceState } from '../systems/resources';
+import {
+  calibrateResources,
+  emptyAmounts,
+  initialNationResources,
+  initialProvinceState,
+} from '../systems/resources';
 import { assignNations, generateWorld, worldgenParams } from '../worldgen';
 import type { Province, WorldMap } from '../worldgen';
 import { SCHEMA_VERSION } from './types';
@@ -42,22 +47,21 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
   if (!Number.isInteger(nationCount) || nationCount < 2) {
     throw new Error('A world needs at least 2 nations');
   }
-  const map =
+  const baseMap =
     options.map ??
     generateWorld({
       seed: options.seed,
       provinces: options.provinces ?? defaultProvinceCount(nationCount),
     }).map;
-  const layout = assignNations(map, nationCount);
+  const layout = assignNations(baseMap, nationCount);
 
   const rng = Rng.fromSeed('world', options.seed);
   const e = content.balance.economy;
   const startDate = parseDate(options.startDate ?? DEFAULT_START_DATE);
 
-  const provinceState = initialProvinceState(map);
   const nations: Nation[] = layout.nations.map((seed, i) => {
     const id = `n${String(i + 1).padStart(3, '0')}`;
-    const owned = seed.provinces.map((p) => map.provinces[p] as Province);
+    const owned = seed.provinces.map((p) => baseMap.provinces[p] as Province);
     const population = owned.reduce((a, p) => a + p.population, 0);
     const government: GovernmentType = rng.chance(0.5) ? 'democracy' : 'authoritarian';
     const taxRate = clamp(rng.range(0.2, 0.35), e.minTaxRate, e.maxTaxRate);
@@ -112,6 +116,9 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     };
   });
   normalisePower(nations);
+  // Scale the map's resources so world supply matches world demand (see calibrateResources).
+  const map = calibrateResources(baseMap, nations, content);
+  const provinceState = initialProvinceState(map);
   // Starting stockpile and extraction capacity follow from what each nation's land can yield.
   const [lo, hi] = content.balance.resources.startingCoverage;
   for (const nation of nations) {

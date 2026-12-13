@@ -3,6 +3,7 @@ import { clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation, ProvinceState } from '../state/types';
 import { RESOURCE_IDS } from '../worldgen/types';
+import { TRADED } from '../state/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 import { yearsPerTick } from './economy';
 
@@ -164,6 +165,52 @@ export function consumeResources(state: GameState, nation: Nation, content: Cont
 export function updateResources(state: GameState, nation: Nation, content: Content): void {
   produceResources(state, nation, content);
   consumeResources(state, nation, content);
+}
+
+/**
+ * PLACEHOLDER world balance: scale every province's yield or reserves of each resource by one
+ * world-wide factor so that, at the start, the world could supply `calibration[r]` times what
+ * its nations demand (food, timber, ore, fuel). Shortages are then local (some nations rich,
+ * some poor) instead of global. Uranium and rare metals are left as generated. Returns a new
+ * map; the input is not modified.
+ */
+export function calibrateResources(
+  map: WorldMap,
+  nations: readonly Nation[],
+  content: Content,
+): WorldMap {
+  const x = content.balance.resources;
+  const rate = x.depletionRatePerYear;
+  const demand = { food: 0, timber: 0, ore: 0, fuel: 0 };
+  for (const n of nations) {
+    const d = annualDemand(n, content);
+    for (const r of TRADED) demand[r] += d[r];
+  }
+  const factor = { food: 1, timber: 1, ore: 1, fuel: 1 };
+  for (const r of TRADED) {
+    const renewable = r === 'food' || r === 'timber';
+    let potential = 0;
+    for (const n of nations) {
+      for (const id of n.provinces) {
+        const v = (map.provinces[id] as WorldMap['provinces'][number]).resources[r];
+        potential += renewable ? v : v * rate;
+      }
+    }
+    if (potential > 0) factor[r] = (x.calibration[r] * demand[r]) / potential;
+  }
+  return {
+    ...map,
+    provinces: map.provinces.map((p) => ({
+      ...p,
+      resources: {
+        ...p.resources,
+        food: p.resources.food * factor.food,
+        timber: p.resources.timber * factor.timber,
+        ore: p.resources.ore * factor.ore,
+        fuel: p.resources.fuel * factor.fuel,
+      },
+    })),
+  };
 }
 
 /** Starting stockpile (some months of demand) and extraction capacity for a new nation. */

@@ -28,11 +28,18 @@ Real negotiation, opinion and trust come with the diplomacy milestone.
 
 A third monthly decision, `trade`: hold, propose a deal (import-dependent nations with input shortages, low tension), impose an embargo (high tension, aggressive leader, rival depends on imports, minus our own dependence and a flat "international disapproval"), or lift one of ours. Reasons are logged like all others.
 
+## World balance (so there is something to trade)
+
+- **Clustering** (`worldgen/resources.ts`): ore and fuel use large-scale noise (about 16 and 20 cells) with a high threshold and a cubic ramp, so deposits form a few rich belts and fields instead of many small ones. Thresholds are in `data/worldgen.json`.
+- **Calibration** (`calibrateResources`, run in `createWorld`): after nations exist, each of food, timber, ore and fuel is scaled by one world-wide factor so that world potential output is `calibration` times world demand at the start (1.3 food, 1.5 timber, 1.3 ore, 1.3 fuel; `data/balance.json`). Shortages are then local, not global. The map is copied, never modified. Uranium and rare metals are left as generated.
+
 ## Behaviour to expect
 
 - Most nations end up with deals with all neighbours and no embargoes. Embargoes appear in some seeds when tension runs high.
-- Trade is thin: food and timber are in surplus nearly everywhere (their prices sit at the floor), and ore and fuel are short everywhere (prices at the cap), so there is little to move between neighbours. More trade needs nations that differ more (era-dependent resource value, uneven geology, tech).
-- The market does not yet close the structural drift of finite reserves; it only moves what exists.
+- Some nations export ore or fuel and others import it (import dependence 0.1 to 0.3 on some nations). Food runs short world-wide in the late game because population grows (price at its cap), while timber stays cheap. Both are balance placeholders.
+- Trade value over the first 20 years rose from 262 to 971 (seed 42) and from 470 to 528 (seed 7).
+- Trade is still neighbours-only: an exporter cut off from the rest by sea or by other nations cannot sell.
+- The market does not close the structural drift of finite reserves; it only moves what exists.
 
 ## Not included
 
