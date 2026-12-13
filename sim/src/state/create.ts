@@ -78,6 +78,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       worldgenParams.cultures.nameAttempts,
     );
   });
+  const titleRng = Rng.fromSeed('titles', options.seed);
   const nations: Nation[] = layout.nations.map((seed, i) => {
     const id = `n${String(i + 1).padStart(3, '0')}`;
     const owned = seed.provinces.map((p) => baseMap.provinces[p] as Province);
@@ -94,6 +95,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       name: nationNames[i] as string,
       culture: (baseMap.provinces[seed.capital] as Province).culture,
       government,
+      titlePreset: pickPreset(government, titleRng, content),
       aiControlled: true,
       population,
       provinces: [...seed.provinces],
@@ -231,6 +233,13 @@ function relationsFromMap(
         distance: v.border > 0 || !Number.isFinite(v.distance) ? 0 : v.distance,
       };
     });
+}
+
+/** An AI nation's title preset: one that fits its government type, picked from its own stream. */
+function pickPreset(government: GovernmentType, rng: Rng, content: Content): string {
+  const fitting = content.titles.filter((p) => p.government === government);
+  const pool = fitting.length > 0 ? fitting : content.titles;
+  return (pool[rng.int(0, pool.length - 1)] as { id: string }).id;
 }
 
 function randomBudget(rng: Rng): BudgetShares {

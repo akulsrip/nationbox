@@ -1,0 +1,107 @@
+{
+  "_comment": "PLACEHOLDER title presets from real-world equivalents (Westminster, US, German, Soviet-style, monarchy). Data-driven naming table: {nation} is replaced by the nation's name. Each preset fits one of the two government types for now (monarchy counts as authoritarian until a separate monarchy type exists); the player may pick any preset.",
+  "roles": [
+    "headOfState",
+    "headOfGovernment",
+    "parliament",
+    "representative",
+    "ministerFinance",
+    "ministerInterior",
+    "ministerForeign",
+    "ministerDefence",
+    "ministerIntelligence",
+    "ministerIndustry"
+  ],
+  "presets": [
+    {
+      "id": "westminster",
+      "label": "Westminster",
+      "government": "democracy",
+      "stateForm": "Commonwealth of {nation}",
+      "titles": {
+        "headOfState": "Crown",
+        "headOfGovernment": "Prime Minister",
+        "parliament": "Parliament",
+        "representative": "Member of Parliament",
+        "ministerFinance": "Chancellor of the Exchequer",
+        "ministerInterior": "Home Secretary",
+        "ministerForeign": "Foreign Secretary",
+        "ministerDefence": "Defence Secretary",
+        "ministerIntelligence": "Director of the Secret Service",
+        "ministerIndustry": "Secretary for Industry"
+      }
+    },
+    {
+      "id": "presidential",
+      "label": "Presidential (US-style)",
+      "government": "democracy",
+      "stateForm": "United Republic of {nation}",
+      "titles": {
+        "headOfState": "President",
+        "headOfGovernment": "President",
+        "parliament": "Congress",
+        "representative": "Representative",
+        "ministerFinance": "Secretary of the Treasury",
+        "ministerInterior": "Secretary of the Interior",
+        "ministerForeign": "Secretary of State",
+        "ministerDefence": "Secretary of Defense",
+        "ministerIntelligence": "Director of Central Intelligence",
+        "ministerIndustry": "Secretary of Commerce"
+      }
+    },
+    {
+      "id": "federal",
+      "label": "Federal (German-style)",
+      "government": "democracy",
+      "stateForm": "Federal Republic of {nation}",
+      "titles": {
+        "headOfState": "Federal President",
+        "headOfGovernment": "Federal Chancellor",
+        "parliament": "Federal Assembly",
+        "representative": "Assembly Member",
+        "ministerFinance": "Federal Minister of Finance",
+        "ministerInterior": "Federal Minister of the Interior",
+        "ministerForeign": "Federal Foreign Minister",
+        "ministerDefence": "Federal Minister of Defence",
+        "ministerIntelligence": "President of the Federal Intelligence Service",
+        "ministerIndustry": "Federal Minister of Economic Affairs"
+      }
+    },
+    {
+      "id": "soviet",
+      "label": "Soviet-style",
+      "government": "authoritarian",
+      "stateForm": "People's Republic of {nation}",
+      "titles": {
+        "headOfState": "Chairman of the Presidium",
+        "headOfGovernment": "Chairman of the Council of Ministers",
+        "parliament": "Supreme Council",
+        "representative": "Deputy",
+        "ministerFinance": "People's Commissar of Finance",
+        "ministerInterior": "People's Commissar of Internal Affairs",
+        "ministerForeign": "People's Commissar of Foreign Affairs",
+        "ministerDefence": "People's Commissar of Defence",
+        "ministerIntelligence": "Chairman of the State Security Committee",
+        "ministerIndustry": "People's Commissar of Heavy Industry"
+      }
+    },
+    {
+      "id": "monarchy",
+      "label": "Monarchy",
+      "government": "authoritarian",
+      "stateForm": "Kingdom of {nation}",
+      "titles": {
+        "headOfState": "King",
+        "headOfGovernment": "Chancellor of the Realm",
+        "parliament": "Royal Council",
+        "representative": "Councillor",
+        "ministerFinance": "Lord Treasurer",
+        "ministerInterior": "Lord Chamberlain",
+        "ministerForeign": "Master of Foreign Affairs",
+        "ministerDefence": "Lord Marshal",
+        "ministerIntelligence": "Master of Spies",
+        "ministerIndustry": "Master of Works"
+      }
+    }
+  ]
+}
