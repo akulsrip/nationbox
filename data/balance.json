@@ -45,12 +45,20 @@
   "resources": {
     "_comment": "PLACEHOLDER (Milestone 3a). Extraction capacity (one number per nation) is spread over everything the nation's provinces can yield; coverage = capacity / capacity needed for full output. Renewables regrow but degrade when worked past sustainableCoverage; finite reserves shrink as they are extracted. Use rates are per unit of industry per year.",
     "calibration": {
-      "food": 1.3,
-      "timber": 1.5,
-      "ore": 1.3,
-      "fuel": 1.3
+      "food": 1.7,
+      "timber": 1.8,
+      "ore": 1.7,
+      "fuel": 1.7
     },
-    "depletionRatePerYear": 0.02,
+    "depletionRatePerYear": 0.034,
+    "discovery": {
+      "chancePerYear": 0.15,
+      "referenceInfrastructure": 0.25,
+      "maxSpendFactor": 2,
+      "weights": { "ore": 6, "fuel": 6, "uranium": 1, "rareMetals": 1 },
+      "sizeShare": { "ore": 0.07, "fuel": 0.07, "uranium": 0.01, "rareMetals": 0.01 },
+      "sizeSpread": 0.5
+    },
     "capacityPerUnit": {
       "food": 1,
       "timber": 1,
@@ -79,7 +87,7 @@
     },
     "startingStockYears": 0.5,
     "startingCoverage": [0.6, 0.9],
-    "sustainableCoverage": 0.6,
+    "sustainableCoverage": 0.85,
     "regrowthPerYear": 0.15,
     "overharvestPerYear": 0.1,
     "minHealth": 0.05,
@@ -90,7 +98,7 @@
   },
   "research": {
     "_comment": "PLACEHOLDER (research). Research spending becomes points (pointsPerMoney, times science techs) split over the four branches by the nation's priorities; the branch's next tech unlocks when progress reaches its cost. Cost = tech cost * (output / referenceOutput) * (1 + aheadPenaltyPerYear * years ahead of the historical year) * (1 - catch-up for related nations that have it).",
-    "pointsPerMoney": 1,
+    "pointsPerMoney": 0.3,
     "referenceOutput": 50,
     "aheadPenaltyPerYear": 0.2,
     "catchupPerNation": 0.1,
@@ -99,7 +107,9 @@
     "priorityStep": 0.1,
     "techYearsPerLevel": 100,
     "startShare": [0.05, 0.15],
-    "shareReference": 0.12
+    "shareReference": 0.12,
+    "baselineNeed": 0.2,
+    "saturationSlope": 4
   },
   "backstory": {
     "_comment": "PLACEHOLDER (backstory). Before the start date, history runs in stepYears steps: a nation at least minPowerRatio times a neighbour's population may take one of its border provinces (chance takeChance scaled by the power edge); never a capital, never leaving a nation under the minimum size or split. The loser's grudge against the taker grows by grudgePerLoss and shrinks by grudgeKeptPerStep each step, then fades by grudgeFadePerYear in play. Grudges raise start tension and the tension mean and lower the tension limit for trade deals.",
@@ -167,8 +177,8 @@
     "priceReversionPerYear": 0.5,
     "tradeSpeedPerYear": 12,
     "bufferYears": 0.25,
-    "sellAboveBuffers": 2,
-    "noDealShare": 0.4,
+    "sellAboveBuffers": 1,
+    "noDealShare": 0.6,
     "tensionPenalty": 0.8,
     "landShipping": 0.05,
     "dealCost": 3,

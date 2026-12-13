@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "balance": "pnpm --filter @nationbox/cli run balance",
     "world": "pnpm --filter @nationbox/cli run world"
   },
   "devDependencies": {

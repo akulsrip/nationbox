@@ -30,14 +30,17 @@ describe('resource economy', () => {
     });
   });
 
-  it('finite reserves only shrink, and renewable health stays within bounds', () => {
+  it('finite reserves only shrink (apart from new finds), and renewable health stays within bounds', () => {
     let state = makeWorld(42, 6);
     let prev = cloneData(state.provinceState);
     for (let year = 0; year < 12; year++) {
       state = run(state, 365);
       state.provinceState.forEach((ps, i) => {
         for (const r of FINITE) {
-          expect(ps.reserves[r]).toBeLessThanOrEqual(prev[i]!.reserves[r] + 1e-9);
+          // Discovery adds reserves; what was there at the start (reserves - found) only shrinks.
+          expect(ps.reserves[r] - ps.found[r]).toBeLessThanOrEqual(
+            prev[i]!.reserves[r] - prev[i]!.found[r] + 1e-9,
+          );
           expect(ps.reserves[r]).toBeGreaterThanOrEqual(0);
         }
         for (const r of ['food', 'timber'] as const) {
@@ -51,7 +54,7 @@ describe('resource economy', () => {
     }
     // Something was actually extracted.
     const initial = makeWorld(42, 6).provinceState;
-    const left = state.provinceState.reduce((a, ps) => a + ps.reserves.ore, 0);
+    const left = state.provinceState.reduce((a, ps) => a + ps.reserves.ore - ps.found.ore, 0);
     const start = initial.reduce((a, ps) => a + ps.reserves.ore, 0);
     expect(left).toBeLessThan(start);
   });
