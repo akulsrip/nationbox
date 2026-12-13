@@ -14,7 +14,10 @@ import {
   peaceAcceptable,
   startWar,
 } from '../systems/war';
-import type { Action } from './types';
+import { evaluateLaw } from '../systems/parliament';
+import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
+import { yearsPerTick } from '../systems/economy';
+import type { Action, ProposeLawAction } from './types';
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
 
@@ -108,9 +111,65 @@ export function applyAction(state: GameState, action: Action, content: Content):
       makePeace(state, war, content);
       return { ok: true };
     }
+    case 'proposeLaw':
+      return proposeLaw(state, nation, action, content);
     case 'setEmbargo':
       return setEmbargo(state, nation, action.target, action.on, content);
   }
+}
+
+/** Years since a law category last changed. */
+export function yearsSinceLawChange(
+  state: Pick<GameState, 'tick' | 'config'>,
+  nation: Nation,
+  category: ProposeLawAction['category'],
+): number {
+  return (state.tick - nation.laws[category].since) * yearsPerTick(state);
+}
+
+function proposeLaw(
+  state: GameState,
+  nation: Nation,
+  a: ProposeLawAction,
+  content: Content,
+): ActionResult {
+  if (!LAW_CATEGORY_IDS.includes(a.category)) {
+    return { ok: false, reason: `unknown law category ${String(a.category)}` };
+  }
+  const def = lawCategory(content, a.category);
+  const target = def.levels[a.level];
+  if (!Number.isInteger(a.level) || !target)
+    return { ok: false, reason: `unknown level ${a.level}` };
+  const law = nation.laws[a.category];
+  if (law.level === a.level) return { ok: false, reason: 'already in force' };
+  const b = content.balance.laws;
+  if (yearsSinceLawChange(state, nation, a.category) < b.minYearsBetweenChanges) {
+    return { ok: false, reason: 'this law was changed too recently' };
+  }
+  const concession = a.concession ?? null;
+  if (concession !== null && !nation.factions.some((f) => f.id === concession)) {
+    return { ok: false, reason: `unknown faction ${String(concession)}` };
+  }
+  const cost = target.cost + (concession !== null ? b.concessionCost : 0);
+  if (nation.resources.politicalCapital < cost) {
+    return { ok: false, reason: `needs ${cost} political capital` };
+  }
+  const vote = evaluateLaw(nation, a.category, a.level, concession, content);
+  if (!vote.passes) {
+    nation.resources.politicalCapital -= cost * b.failedCostShare;
+    return { ok: false, reason: vote.reason };
+  }
+  nation.resources.politicalCapital -= cost;
+  for (const q of vote.parties) {
+    const f = nation.factions.find((x) => x.id === q.faction);
+    if (!f) continue;
+    if (concession === q.faction) f.approval = Math.min(1, f.approval + b.concessionApproval);
+    else if (vote.rule !== 'vote' && q.position === 'against') {
+      f.approval = Math.max(0, f.approval - b.imposedApprovalHit);
+    }
+  }
+  nation.laws[a.category] = { level: a.level, from: law.level, since: state.tick };
+  return { ok: true };
 }
 
 function spendPoliticalCapital(nation: Nation, cost: number): ActionResult {

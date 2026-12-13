@@ -350,3 +350,51 @@ td {
   padding: 3px 4px;
   font-size: 13px;
 }
+.seatbar {
+  display: flex;
+  height: 28px;
+  margin: 8px 0;
+  border: 1px solid var(--ink);
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--ink);
+}
+.law-doc {
+  margin: 12px 0;
+  padding: 10px 14px;
+  background: #fbf7ec;
+  border: 1px solid var(--ink);
+  box-shadow: 2px 3px 0 rgba(58, 47, 38, 0.2);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.law-doc h3 {
+  margin: 0 0 6px;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  border-bottom: 2px double var(--ink);
+}
+.law-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.law-level {
+  padding: 6px 8px;
+  border: 1px solid var(--paper-dark);
+}
+.law-level.current {
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+.law-level h4 {
+  margin: 0 0 4px;
+}
+.vote.pass {
+  color: #2e6b3a;
+}
+.vote.fail {
+  color: #b03a2e;
+}

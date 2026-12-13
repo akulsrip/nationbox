@@ -1,4 +1,4 @@
-import type { BranchId, Ministry, Stance } from '../content/types';
+import type { BranchId, FactionId, LawCategoryId, Ministry, Stance } from '../content/types';
 import type { BudgetShares, NationId } from '../state/types';
 
 /**
@@ -15,7 +15,8 @@ export type Action =
   | SetResearchPrioritiesAction
   | DeclareWarAction
   | SetFrontOrdersAction
-  | ProposePeaceAction;
+  | ProposePeaceAction
+  | ProposeLawAction;
 
 export interface SetBudgetAction {
   type: 'setBudget';
@@ -93,4 +94,17 @@ export interface ProposePeaceAction {
   type: 'proposePeace';
   nationId: NationId;
   warId: string;
+}
+
+/**
+ * Propose changing a law category to another level. Costs the level's political capital (plus a
+ * concession fee if a faction is bought off); a failed vote still costs part of it.
+ */
+export interface ProposeLawAction {
+  type: 'proposeLaw';
+  nationId: NationId;
+  category: LawCategoryId;
+  level: number;
+  /** Pay extra to win over one faction's vote. */
+  concession?: FactionId;
 }

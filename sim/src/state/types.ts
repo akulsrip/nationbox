@@ -2,6 +2,7 @@ import type { GameDate, TickLength } from '../core/calendar';
 import type { RngState } from '../core/rng';
 import type {
   BranchId,
+  LawCategoryId,
   FactionId,
   GovernmentType,
   Ministry,
@@ -11,7 +12,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 
 export type NationId = string;
 
@@ -130,12 +131,47 @@ export interface Nation {
   /** One minister per ministry, in the order of MINISTRIES. */
   cabinet: Minister[];
   factions: Faction[];
+  /** Current level (0..2) of each law category, and how recently it changed. */
+  laws: Record<LawCategoryId, LawState>;
+  /** What the laws add up to right now (derived each tick, see systems/laws.ts). */
+  lawEffects: LawEffects;
+  parliament: ParliamentState;
   /** PLACEHOLDER leader traits (0..1), standing in for leader personality. */
   traits: { aggressive: number; cautious: number };
   /** Most recent AI decisions with their reasons, newest last. */
   recentDecisions: DecisionRecord[];
   /** Figures from the last tick, kept for AI context and stats. */
   lastTick: NationTickStats;
+}
+
+export interface LawState {
+  /** Level now in force, 0..2. */
+  level: number;
+  /** The level before the last change; effects blend from it over the phase-in. */
+  from: number;
+  /** Tick of the last change (negative or 0 for laws that never changed). */
+  since: number;
+}
+
+/** What all laws add up to; fractions added to 1 except stability and unrestSuppression. */
+export interface LawEffects {
+  output: number;
+  revenue: number;
+  manpower: number;
+  welfare: number;
+  research: number;
+  stability: number;
+  unrestSuppression: number;
+}
+
+export interface ParliamentState {
+  /** Seat share per faction (the parties), summing to 1. */
+  seats: Record<FactionId, number>;
+  /** Tick of the next election (democracies only), else null. */
+  nextElection: number | null;
+  lastElection: number;
+  /** 0..1: how much of the electorate backed the government at the last election. */
+  mandate: number;
 }
 
 export interface ResearchState {

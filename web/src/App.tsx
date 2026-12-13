@@ -9,6 +9,8 @@ import { PanelShell } from './ui/PanelShell';
 import { BudgetPanel } from './ui/panels/BudgetPanel';
 import { CabinetPanel } from './ui/panels/CabinetPanel';
 import { DiplomacyPanel } from './ui/panels/DiplomacyPanel';
+import { LawsPanel } from './ui/panels/LawsPanel';
+import { ParliamentPanel } from './ui/panels/ParliamentPanel';
 import { MilitaryPanel } from './ui/panels/MilitaryPanel';
 import { ResearchPanel } from './ui/panels/ResearchPanel';
 import { TitlesPanel } from './ui/panels/TitlesPanel';
@@ -19,6 +21,8 @@ import { useSim } from './useSim';
 const PANEL_TITLES: Record<PanelId, string> = {
   budget: 'Budget and taxes',
   cabinet: 'Cabinet',
+  parliament: 'Parliament',
+  laws: 'Laws and reforms',
   research: 'Research',
   diplomacy: 'Diplomacy and trade',
   military: 'Military',
@@ -145,6 +149,10 @@ export function App() {
                 return <BudgetPanel {...props} />;
               case 'cabinet':
                 return <CabinetPanel {...props} />;
+              case 'parliament':
+                return <ParliamentPanel {...props} />;
+              case 'laws':
+                return <LawsPanel {...props} />;
               case 'research':
                 return <ResearchPanel {...props} />;
               case 'diplomacy':

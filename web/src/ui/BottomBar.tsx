@@ -1,8 +1,11 @@
-export type PanelId = 'budget' | 'cabinet' | 'research' | 'diplomacy' | 'military' | 'titles';
+export type PanelId =
+  'budget' | 'cabinet' | 'parliament' | 'laws' | 'research' | 'diplomacy' | 'military' | 'titles';
 
 export const PANELS: { id: PanelId; label: string }[] = [
   { id: 'budget', label: 'Budget' },
   { id: 'cabinet', label: 'Cabinet' },
+  { id: 'parliament', label: 'Parliament' },
+  { id: 'laws', label: 'Laws' },
   { id: 'research', label: 'Research' },
   { id: 'diplomacy', label: 'Diplomacy' },
   { id: 'military', label: 'Military' },

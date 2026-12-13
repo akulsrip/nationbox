@@ -4,23 +4,38 @@
     {
       "id": "democracy",
       "name": "Democracy",
-      "politicalCapitalPerYear": { "base": 6, "perStability": 12 },
+      "politicalCapitalPerYear": {
+        "base": 6,
+        "perStability": 6,
+        "perMandate": 6
+      },
       "stabilityModifier": 0,
-      "unrestSuppression": 0
+      "unrestSuppression": 0,
+      "parliament": "vote"
     },
     {
       "id": "authoritarian",
       "name": "Authoritarian state",
-      "politicalCapitalPerYear": { "base": 12, "perStability": 0 },
+      "politicalCapitalPerYear": {
+        "base": 12,
+        "perStability": 0,
+        "perMandate": 0
+      },
       "stabilityModifier": 0.05,
-      "unrestSuppression": 0.5
+      "unrestSuppression": 0.5,
+      "parliament": "veto"
     },
     {
       "id": "monarchy",
       "name": "Monarchy",
-      "politicalCapitalPerYear": { "base": 9, "perStability": 6 },
+      "politicalCapitalPerYear": {
+        "base": 9,
+        "perStability": 6,
+        "perMandate": 0
+      },
       "stabilityModifier": 0.03,
-      "unrestSuppression": 0.25
+      "unrestSuppression": 0.25,
+      "parliament": "advisory"
     }
   ]
 }
