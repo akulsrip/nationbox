@@ -82,17 +82,21 @@ export function annualDemand(
 }
 
 /**
- * PLACEHOLDER resource economy for one nation and one tick. Mutates `nation` and the nation's
- * entries in state.provinceState (the caller owns a clone).
+ * PLACEHOLDER resource economy for one nation and one tick, in two halves with the world market
+ * in between (see systems/market.ts). Mutate `nation` and its entries in state.provinceState
+ * (the caller owns a clone).
  *
+ * produceResources:
  *  1. Potential output of the provinces, and coverage = extraction capacity / capacity needed.
  *  2. Production = potential x coverage. Finite reserves shrink by what is taken; renewable land
  *     regrows, but is degraded while coverage stays above the sustainable level.
- *  3. Stockpile gains production and spoils a little; consumption (people eat, industry uses
- *     timber/ore/fuel) draws on it. Satisfaction = share of demand met.
- *  4. Shortages scale civilian output and military growth through input factors.
+ *  3. Stockpile spoils a little and gains production.
+ * consumeResources:
+ *  4. Consumption (people eat, industry uses timber/ore/fuel) draws on the stockpile.
+ *     Satisfaction = share of demand met.
+ *  5. Shortages scale civilian output and military growth through input factors.
  */
-export function updateResources(state: GameState, nation: Nation, content: Content): void {
+export function produceResources(state: GameState, nation: Nation, content: Content): void {
   const x = content.balance.resources;
   const dt = yearsPerTick(state);
 
@@ -100,7 +104,6 @@ export function updateResources(state: GameState, nation: Nation, content: Conte
   const need = capacityNeeded(potential, content);
   const coverage = need > 0 ? clamp01(nation.extraction / need) : 1;
 
-  // Extraction: take production out of the ground and update the land.
   const production = emptyAmounts();
   let healthSum = 0;
   for (const id of nation.provinces) {
@@ -120,40 +123,47 @@ export function updateResources(state: GameState, nation: Nation, content: Conte
       healthSum += ps.health[r];
     }
   }
-  for (const r of RESOURCE_IDS) production[r] = potential[r] * coverage;
+  for (const r of RESOURCE_IDS) {
+    production[r] = potential[r] * coverage;
+    nation.stockpile[r] =
+      nation.stockpile[r] * (1 - x.stockDecayPerYear[r] * dt) + production[r] * dt;
+  }
 
-  // Stockpile, consumption and satisfaction.
+  const provinceCount = Math.max(1, nation.provinces.length * 2);
+  const last = nation.lastTick.resources;
+  last.coverage = coverage;
+  last.production = production;
+  last.health = healthSum / provinceCount;
+}
+
+export function consumeResources(state: GameState, nation: Nation, content: Content): void {
+  const x = content.balance.resources;
+  const dt = yearsPerTick(state);
   const demand = annualDemand(nation, content);
   const satisfaction = { food: 1, timber: 1, ore: 1, fuel: 1 };
-  for (const r of RESOURCE_IDS) {
-    const stock = nation.stockpile[r] * (1 - x.stockDecayPerYear[r] * dt) + production[r] * dt;
-    if (r === 'food' || r === 'timber' || r === 'ore' || r === 'fuel') {
-      const wanted = demand[r] * dt;
-      const used = Math.min(stock, wanted);
-      satisfaction[r] = wanted > 0 ? used / wanted : 1;
-      nation.stockpile[r] = stock - used;
-    } else {
-      nation.stockpile[r] = stock;
-    }
+  for (const r of ['food', 'timber', 'ore', 'fuel'] as const) {
+    const stock = nation.stockpile[r];
+    const wanted = demand[r] * dt;
+    const used = Math.min(stock, wanted);
+    satisfaction[r] = wanted > 0 ? used / wanted : 1;
+    nation.stockpile[r] = stock - used;
   }
 
   // Shortages hurt industry, but never below a floor.
   const mean = (...v: number[]): number => v.reduce((a, b) => a + b, 0) / v.length;
-  const civilianFactor =
+  const last = nation.lastTick.resources;
+  last.satisfaction = satisfaction;
+  last.civilianFactor =
     x.minInputFactor +
     (1 - x.minInputFactor) * mean(satisfaction.timber, satisfaction.ore, satisfaction.fuel);
-  const militaryFactor =
+  last.militaryFactor =
     x.minInputFactor + (1 - x.minInputFactor) * mean(satisfaction.ore, satisfaction.fuel);
+}
 
-  const provinceCount = Math.max(1, nation.provinces.length * 2);
-  nation.lastTick.resources = {
-    coverage,
-    production,
-    satisfaction,
-    civilianFactor,
-    militaryFactor,
-    health: healthSum / provinceCount,
-  };
+/** Both halves back to back, for a nation with no market in between (used by tests). */
+export function updateResources(state: GameState, nation: Nation, content: Content): void {
+  produceResources(state, nation, content);
+  consumeResources(state, nation, content);
 }
 
 /** Starting stockpile (some months of demand) and extraction capacity for a new nation. */

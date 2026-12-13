@@ -17,3 +17,4 @@ export type { StepResult } from './sim';
 export { saveState, loadState, stateHash } from './save';
 export * from './worldgen';
 export { potentialOutput, capacityNeeded, annualDemand } from './systems/resources';
+export { initialMarket } from './systems/market';

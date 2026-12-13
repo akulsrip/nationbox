@@ -3,6 +3,7 @@ import type { TickLength } from '../core/calendar';
 import { Rng } from '../core/rng';
 import { clamp } from '../core/math';
 import type { Content, GovernmentType } from '../content/types';
+import { emptyTrade, initialMarket } from '../systems/market';
 import { emptyAmounts, initialNationResources, initialProvinceState } from '../systems/resources';
 import { assignNations, generateWorld, worldgenParams } from '../worldgen';
 import type { Province, WorldMap } from '../worldgen';
@@ -106,6 +107,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
           militaryFactor: 1,
           health: 1,
         },
+        trade: emptyTrade(),
       },
     };
   });
@@ -137,6 +139,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     date: startDate,
     map,
     provinceState,
+    market: initialMarket(content),
     nations,
     relations: relationsFromMap(map, layout.owner, nations, rng),
   };
@@ -178,6 +181,8 @@ function relationsFromMap(
       b: (nations[k % 1000] as Nation).id,
       tension: clamp(rng.range(0.1, 0.5), 0, 1),
       trade: 0,
+      deal: false,
+      embargo: null,
       border: v.border,
       seaLinks: v.seaLinks,
     }));

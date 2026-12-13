@@ -14,6 +14,8 @@ export interface NationSummary {
   coverage: number;
   foodSatisfaction: number;
   civilianFactor: number;
+  tradeBalance: number;
+  importDependence: number;
 }
 
 export interface Summary {
@@ -29,6 +31,12 @@ export interface Summary {
   decisions: { total: number; changes: number; changeRate: number };
   rejectedActions: number;
   /** Share of the initial finite reserves still in the ground, world-wide. */
+  market: {
+    prices: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
+    deals: number;
+    embargoes: number;
+    relations: number;
+  };
   reservesRemaining: Record<'ore' | 'fuel' | 'uranium' | 'rareMetals', number>;
   final: NationSummary[];
 }
@@ -93,6 +101,12 @@ export function summarise(
       changeRate: stats.decisions ? stats.changes / stats.decisions : 0,
     },
     rejectedActions: stats.rejected,
+    market: {
+      prices: { ...state.market.price },
+      deals: state.relations.filter((r) => r.deal).length,
+      embargoes: state.relations.filter((r) => r.embargo !== null).length,
+      relations: state.relations.length,
+    },
     reservesRemaining: reservesRemaining(state),
     final: state.nations.map((n) => ({
       id: n.id,
@@ -108,6 +122,8 @@ export function summarise(
       coverage: n.lastTick.resources.coverage,
       foodSatisfaction: n.lastTick.resources.satisfaction.food,
       civilianFactor: n.lastTick.resources.civilianFactor,
+      tradeBalance: n.lastTick.trade.balance,
+      importDependence: mean(Object.values(n.lastTick.trade.dependence)),
     })),
   };
 }
@@ -120,12 +136,15 @@ export function formatSummary(s: Summary): string {
     `Stability: min ${f(s.stability.min)}  mean ${f(s.stability.mean)}  max ${f(s.stability.max)}  (lowest ever ${f(s.stability.minEver)})`,
     `War support mean ${f(s.warSupport.mean)}  tension mean ${f(s.meanTension)}`,
     `Reserves left: ${(['ore', 'fuel', 'uranium', 'rareMetals'] as const).map((r) => `${r} ${f(s.reservesRemaining[r] * 100, 0)}%`).join(', ')}`,
+    `Market: prices ${Object.entries(s.market.prices)
+      .map(([k, v]) => `${k} ${f(v)}`)
+      .join(', ')}; deals ${s.market.deals}/${s.market.relations}, embargoes ${s.market.embargoes}`,
     `AI decisions ${s.decisions.total}, of which changes ${s.decisions.changes} (${f(s.decisions.changeRate * 100, 1)}%), rejected actions ${s.rejectedActions}`,
     '',
-    'id    gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap  cover  food  inputs',
+    'id    gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap  cover  food  inputs  trade  imp.dep',
     ...s.final.map(
       (n) =>
-        `${n.id}  ${n.government.padEnd(13)} ${String(n.provinces).padStart(4)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}  ${f(n.coverage)}  ${f(n.foodSatisfaction)}  ${f(n.civilianFactor)}`,
+        `${n.id}  ${n.government.padEnd(13)} ${String(n.provinces).padStart(4)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}  ${f(n.coverage)}  ${f(n.foodSatisfaction)}  ${f(n.civilianFactor)}   ${f(n.tradeBalance, 1).padStart(6)}  ${f(n.importDependence)}`,
     ),
   ];
   return lines.join('\n');

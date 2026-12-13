@@ -4,7 +4,7 @@ import type { FactionId, GovernmentType } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export type NationId = string;
 
@@ -28,12 +28,22 @@ export interface GameState {
   map: WorldMap;
   /** Changing resource state per province, indexed like map.provinces. */
   provinceState: ProvinceState[];
+  /** World market prices. */
+  market: Market;
   nations: Nation[];
   /**
    * One entry per unordered pair (a < b) of nations that touch (land border or sea link).
    * PLACEHOLDER until diplomacy exists.
    */
   relations: Relation[];
+}
+
+export const TRADED = ['food', 'timber', 'ore', 'fuel'] as const;
+export type TradedResource = (typeof TRADED)[number];
+
+export interface Market {
+  /** Current world price per unit of each traded resource. */
+  price: Record<TradedResource, number>;
 }
 
 export interface GameConfig {
@@ -122,8 +132,12 @@ export interface Relation {
   b: NationId;
   /** 0..1 rivalry tension. */
   tension: number;
-  /** Trade volume over the last tick. */
+  /** Money value of goods traded between the two nations over the last tick. */
   trade: number;
+  /** Trade deal in force: full trade share instead of the no-deal share. */
+  deal: boolean;
+  /** The nation that imposed an embargo (all trade blocked), or null. */
+  embargo: NationId | null;
   /** Length of shared land border, in map cell edges. */
   border: number;
   /** Number of sea links between the two nations' provinces. */
@@ -139,6 +153,17 @@ export interface NationTickStats {
   welfareEffect: number;
   maxTension: number;
   resources: ResourceTickStats;
+  trade: TradeTickStats;
+}
+
+/** Annualised trade figures from the most recent tick. */
+export interface TradeTickStats {
+  imports: Record<TradedResource, number>;
+  exports: Record<TradedResource, number>;
+  /** Smoothed share of demand met by imports, 0..1 (about a year of memory). */
+  dependence: Record<TradedResource, number>;
+  /** Money earned by exports minus money paid for imports (incl. shipping). */
+  balance: number;
 }
 
 export interface ResourceTickStats {

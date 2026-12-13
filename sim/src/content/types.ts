@@ -98,8 +98,27 @@ export interface Balance {
     tensionReversion: number;
     tensionPerMilitaryRatio: number;
     tensionPerAggression: number;
-    tradeIntensity: number;
-    tradeGain: number;
+    embargoTensionPerYear: number;
+    dealTensionReliefPerYear: number;
+    dealBreakTension: number;
+  };
+  market: {
+    basePrice: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
+    minPriceFactor: number;
+    maxPriceFactor: number;
+    priceSpeedPerYear: number;
+    priceReversionPerYear: number;
+    tradeSpeedPerYear: number;
+    bufferYears: number;
+    sellAboveBuffers: number;
+    noDealShare: number;
+    tensionPenalty: number;
+    landShipping: number;
+    seaShipping: number;
+    dealCost: number;
+    embargoCost: number;
+    dealMaxTension: number;
+    dependenceSmoothingPerYear: number;
   };
   ai: {
     budgetStep: number;

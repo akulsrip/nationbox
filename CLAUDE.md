@@ -468,3 +468,4 @@ Rejected alternatives:
   depend on input satisfaction; food shortage lowers stability and population growth. Deferred:
   harsher food-shortage effects, new deposit discovery, era-dependent resource value, trade and
   prices (M3b). See docs/resources.md.
+- 2026-12-13: International market (M3b) built: world price per traded resource (food, timber, ore, fuel) from unmet buying versus unsold supply; neighbours trade surpluses for money at price plus shipping; trade deals, embargoes and import dependence; AI proposes deals and embargoes with logged reasons. Trade is thin in current balance (see docs/trade.md). Blockades, tariffs, transit trade and negotiation deferred.

@@ -10,7 +10,7 @@ nation lives on what its own provinces yield.
 - **`GameState.provinceState[i]` (dynamic):** land `health` for food and timber (0..1) and the finite `reserves` left.
 - **Per nation:** `stockpile` (all six resources) and `extraction` (capacity, one number).
 
-## Each tick (`systems/resources.ts`, before the economy)
+## Each tick (`systems/resources.ts`, split in two by the world market, see `docs/trade.md`)
 
 1. **Potential** output of the nation's provinces: renewables scale with land health (and a placeholder yield growth of 1.5% a year, standing in for farming and forestry technology until a tech system exists); finite resources can yield up to 2% a year of the original reserve, never more than what is left.
 2. **Coverage** = extraction capacity / capacity needed to work all of that potential (harder resources need more capacity per unit). Production = potential x coverage.
@@ -25,7 +25,7 @@ Extraction capacity grows from the infrastructure budget (40% of it; the rest st
 - Harsher food shortage effects (population loss, unrest events).
 - Discovery of new deposits.
 - Era-dependent resource value (oil rising, uranium becoming relevant) for the tech milestone.
-- Trade, prices and import dependence (M3b).
+- (Trade, prices and import dependence arrived in M3b: see `docs/trade.md`.)
 
 ## Behaviour to expect
 

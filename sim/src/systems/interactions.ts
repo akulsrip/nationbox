@@ -12,8 +12,8 @@ function militaryRatio(nation: Nation): number {
 /**
  * PLACEHOLDER nation-to-nation interactions (no map, no war, no real diplomacy):
  *  - rivalry tension per pair: mean-reverting random walk, pushed up by armament and aggressive leaders;
- *  - trade: a flat flow between every pair that shrinks with tension and enriches both sides.
- * Uses the world RNG in pair order, so results are deterministic.
+ *  - an embargo adds tension; a trade deal eases it and breaks if tension gets too high.
+ * (Trade itself is in systems/market.ts.) Uses the world RNG in pair order, so results are deterministic.
  */
 export function updateInteractions(state: GameState, rng: Rng, content: Content): void {
   const x = content.balance.interactions;
@@ -32,13 +32,10 @@ export function updateInteractions(state: GameState, rng: Rng, content: Content)
     const arms = x.tensionPerMilitaryRatio * (militaryRatio(a) + militaryRatio(b)) * dt;
     const aggression =
       x.tensionPerAggression * (a.traits.aggressive + b.traits.aggressive - 1) * dt;
-    rel.tension = clamp01(rel.tension + noise + reversion + arms + aggression);
-
-    const volume =
-      x.tradeIntensity * Math.min(a.lastTick.revenue, b.lastTick.revenue) * (1 - rel.tension) * dt;
-    rel.trade = volume;
-    a.resources.treasury += volume * x.tradeGain;
-    b.resources.treasury += volume * x.tradeGain;
+    const embargo = rel.embargo !== null ? x.embargoTensionPerYear * dt : 0;
+    const relief = rel.deal ? -x.dealTensionReliefPerYear * dt : 0;
+    rel.tension = clamp01(rel.tension + noise + reversion + arms + aggression + embargo + relief);
+    if (rel.deal && rel.tension > x.dealBreakTension) rel.deal = false;
 
     a.lastTick.maxTension = Math.max(a.lastTick.maxTension, rel.tension);
     b.lastTick.maxTension = Math.max(b.lastTick.maxTension, rel.tension);

@@ -57,7 +57,15 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     nation.resources.politicalCapital -
     (budgetPick.action ? content.balance.politics.budgetChangeCost : 0);
   const taxPick = pick(state, nation, 'tax', taxOptions(nation, content, rng, pcLeft), content);
-  for (const picked of [budgetPick, taxPick]) {
+  const pcAfterTax = pcLeft - (taxPick.action ? content.balance.politics.taxChangeCost : 0);
+  const tradePick = pick(
+    state,
+    nation,
+    'trade',
+    tradeOptions(state, nation, content, rng, pcAfterTax),
+    content,
+  );
+  for (const picked of [budgetPick, taxPick, tradePick]) {
     out.decisions.push(picked.record);
     if (picked.action) out.actions.push(picked.action);
   }
@@ -246,6 +254,86 @@ function taxOptions(nation: Nation, content: Content, rng: Rng, pc: number): Opt
       reasons,
       action: { type: 'setTaxRate', nationId: nation.id, taxRate: round(next) },
     });
+  }
+  return options;
+}
+
+function meanDependence(nation: Nation): number {
+  const d = nation.lastTick.trade.dependence;
+  return (d.food + d.timber + d.ore + d.fuel) / 4;
+}
+
+/**
+ * Trade policy toward neighbours: propose a deal, impose an embargo, lift one of ours, or hold.
+ * Deals are wanted by import-dependent nations with a short-handed industry; embargoes by
+ * aggressive nations against tense, import-dependent rivals, at the cost of their own trade.
+ */
+function tradeOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
+  const m = content.balance.market;
+  const noise = content.balance.ai.noise;
+  const options: Option[] = [
+    { choice: 'hold trade policy', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  const own = meanDependence(nation);
+  const shortage = 1 - nation.lastTick.resources.civilianFactor;
+  for (const rel of state.relations) {
+    if (rel.a !== nation.id && rel.b !== nation.id) continue;
+    const otherId = rel.a === nation.id ? rel.b : rel.a;
+    const other = state.nations.find((n) => n.id === otherId);
+    if (!other) continue;
+    const jitter: Reason = { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise };
+
+    if (rel.embargo === nation.id) {
+      options.push({
+        choice: `lift embargo on ${otherId}`,
+        reasons: [
+          { factor: 'tension has eased', contribution: 1.5 * (0.5 - rel.tension) },
+          { factor: 'lost trade', contribution: 0.6 * own },
+          { factor: 'aggressive leader', contribution: -0.4 * (nation.traits.aggressive - 0.5) },
+          jitter,
+        ],
+        action: { type: 'setEmbargo', nationId: nation.id, target: otherId, on: false },
+      });
+    } else if (rel.embargo === null) {
+      if (!rel.deal && rel.tension <= m.dealMaxTension && pc >= m.dealCost) {
+        options.push({
+          choice: `propose trade deal to ${otherId}`,
+          reasons: [
+            { factor: 'import dependence', contribution: 1.2 * own },
+            { factor: 'input shortage', contribution: 0.8 * shortage },
+            {
+              factor: 'low tension with partner',
+              contribution: 0.6 * (m.dealMaxTension - rel.tension),
+            },
+            { factor: 'political cost', contribution: -0.02 * m.dealCost },
+            jitter,
+          ],
+          action: { type: 'proposeTradeDeal', nationId: nation.id, target: otherId },
+        });
+      }
+      if (pc >= m.embargoCost) {
+        options.push({
+          choice: `embargo ${otherId}`,
+          reasons: [
+            { factor: 'high tension with target', contribution: 1.5 * (rel.tension - 0.5) },
+            { factor: 'international disapproval', contribution: -0.3 },
+            { factor: 'target depends on imports', contribution: 0.5 * meanDependence(other) },
+            { factor: 'aggressive leader', contribution: 0.5 * (nation.traits.aggressive - 0.5) },
+            { factor: 'cautious leader', contribution: -0.4 * (nation.traits.cautious - 0.5) },
+            { factor: 'we depend on imports too', contribution: -1.5 * own },
+            { factor: 'political cost', contribution: -0.02 * m.embargoCost },
+            jitter,
+          ],
+          action: { type: 'setEmbargo', nationId: nation.id, target: otherId, on: true },
+        });
+      }
+    }
   }
   return options;
 }

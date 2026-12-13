@@ -55,8 +55,15 @@
     },
     "foodPerMillion": 9,
     "yieldGrowthPerYear": 0.015,
-    "civilianUse": { "timber": 3, "ore": 0.15, "fuel": 0.08 },
-    "militaryUse": { "ore": 0.8, "fuel": 0.8 },
+    "civilianUse": {
+      "timber": 3,
+      "ore": 0.15,
+      "fuel": 0.08
+    },
+    "militaryUse": {
+      "ore": 0.8,
+      "fuel": 0.8
+    },
     "stockDecayPerYear": {
       "food": 0.3,
       "timber": 0.05,
@@ -82,13 +89,38 @@
     "tensionReversion": 1,
     "tensionPerMilitaryRatio": 0.15,
     "tensionPerAggression": 0.1,
-    "tradeIntensity": 0.2,
-    "tradeGain": 0.25
+    "embargoTensionPerYear": 0.1,
+    "dealTensionReliefPerYear": 0.05,
+    "dealBreakTension": 0.8
   },
   "ai": {
     "budgetStep": 0.05,
     "taxStep": 0.02,
     "noise": 0.05,
     "recentDecisionsKept": 8
+  },
+  "market": {
+    "_comment": "PLACEHOLDER (Milestone 3b). One world price per traded resource, moved by unmet buying versus unsold supply and pulled back to the base price. Nations buy to refill a buffer and sell what is above it, only with neighbours (land border or sea link), at tradeSpeedPerYear of the gap per year. Shipping cost is paid by the buyer and vanishes.",
+    "basePrice": {
+      "food": 1,
+      "timber": 1,
+      "ore": 2,
+      "fuel": 2
+    },
+    "minPriceFactor": 0.4,
+    "maxPriceFactor": 4,
+    "priceSpeedPerYear": 2,
+    "priceReversionPerYear": 0.5,
+    "tradeSpeedPerYear": 12,
+    "bufferYears": 0.25,
+    "sellAboveBuffers": 2,
+    "noDealShare": 0.4,
+    "tensionPenalty": 0.8,
+    "landShipping": 0.05,
+    "seaShipping": 0.2,
+    "dealCost": 3,
+    "embargoCost": 6,
+    "dealMaxTension": 0.6,
+    "dependenceSmoothingPerYear": 1
   }
 }
