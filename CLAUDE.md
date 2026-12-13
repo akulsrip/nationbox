@@ -1,0 +1,442 @@
+# Nation Game — Project Brief
+
+Working title: none yet. This file is the project's source of truth for design intent.
+Update it when decisions change; keep the **Decided** / **Open** split honest.
+Everything in this file is decided unless it is listed under Open questions or explicitly
+marked as proposed/open. Details remain tunable through playtesting and headless runs.
+
+## Pitch
+
+A single-player, turn-based political / diplomacy / war / nation-management game
+against AI nations, on a procedurally generated world, with open-ended (endless) play.
+The game is split into two connected layers: **nation management** and **war management**.
+
+## Reference games (what to take, what to leave)
+
+| Game | Take | Leave |
+|---|---|---|
+| Polytopia | Turn-based flow, readable combat, small clear maps | Thin "unlock" tech tree |
+| Suzerain | Decisions through people (ministers, factions, rival leaders); delayed consequences | Linear authored story |
+| HOI4 | War tied to economy and logistics | Micromanagement, war-only focus, complexity |
+
+Other worth studying: Twilight Struggle (card-driven geopolitics), Democracy 4
+(policies rippling through voter groups), Diplomacy board game (negotiation core).
+
+## Decided
+
+- **Single-player vs AI nations.** Multiplayer is a maybe, much later. Don't build for it now,
+  but keep game state serialisable and logic separate from UI so it isn't ruled out.
+- **Procedurally generated world.** No authored scenarios as the core mode.
+- **Endless / open-ended play.** No fixed turn limit. Even total dominance (e.g. world conquest,
+  a totalitarian regime) must not end the pressure: internal threats, dissent, new or revived
+  rebellious factions, disasters etc. keep arising. If a game still goes stale, the answer is
+  to start a new world; no artificial end state is needed.
+- **Time model: pausable real-time** (Paradox-style): discrete internal ticks (e.g. days),
+  adjustable speed, pause any time; one shared clock for nation and war layers.
+- **Auto-pause:** on by default for major events (disasters, declarations of war, major
+  losses, etc.). Optional toggle to also pause on minor events (ministerial decisions, other
+  messages). Option to turn auto-pause off entirely.
+- **Customisable political titles (sandbox).** The player chooses what their country calls its
+  head of government, ministers, representatives, parliament etc., from presets based on
+  real-world equivalents (e.g. Westminster, US, German, Soviet-style, monarchy). Implement as a
+  data-driven naming table, not hard-coded strings; AI nations get one too.
+- **Design identity:** a strategic/political sandbox.
+- **Tech stack: TypeScript, web.** See Tech and work method.
+- **Two full layers:**
+  - **Nation management:** domestic politics, economy, factions, diplomacy.
+  - **War management:** its own complete layer, not a minigame. **Front-based** (managing fronts,
+    armies and operations), not direct unit-by-unit control.
+  - The layers are intertwined: war draws on and affects the nation; politics constrains war.
+
+## Core design principle
+
+Both layers spend and affect the **same scarce resources**, so every choice trades off between
+them. War costs support at home; diplomacy buys time; reforms weaken you short-term.
+Avoid two disconnected games sharing a screen.
+
+## Resource model (agreed in principle; numbers and details open)
+
+### Core national resources
+- **Treasury:** money; pays for armies, policies, bribes, everything.
+- **Industry:** production capacity, split civilian/military (more equipment = weaker economy).
+  Depends on raw resources (below).
+- **Manpower:** from population; conscription pulls workers out of industry.
+- **Political capital:** spent on laws, appointing/firing ministers, declaring war.
+  Regeneration depends on government type.
+- **Stability:** overall cohesion; low = unrest, strikes, rebellions.
+- **War support:** public tolerance for war; drops with casualties and long wars, drags stability.
+- **Factions:** several groups (military, business, workers, religious/ideological bloc,
+  regional groups), each with its own approval and power.
+
+### War <-> politics links
+- Casualties -> lower war support -> lower stability -> restless factions.
+- War empowers the military faction; a popular general with low loyalty = coup risk
+  (Suzerain-style character drama inside wars).
+- Internal threats become fronts: rebellions/insurgencies spawn fronts on own territory, so
+  endless-play internal pressure uses the war layer directly.
+- Conquest has costs: occupied land adds unrest and drains political capital.
+- Fronts need supply, which runs on industry and infrastructure.
+
+### Government type changes the rules
+- Democracies: political capital from elections/mandate; war support matters a lot.
+- Authoritarian: political capital via repression; repression hides dissent rather than
+  removing it, so pressure builds and erupts suddenly.
+
+### Raw resources (decided)
+- Industry and other systems depend on raw resources located on the map.
+- They regenerate naturally (forests, farmland, fisheries) or are finite and deplete (mines,
+  fuel deposits), or are obtained via international trade.
+- Small, era-neutral set: food, timber, ore/metals, fuel, plus 1-2 rare/strategic
+  resources. Overharvesting renewables depletes them; finite deposits run out; new deposits
+  can be discovered. Shifting scarcity is a long-game driver of trade, diplomacy and war.
+- Trade: an international market with supply/demand prices between nations;
+  trade deals, embargoes, sanctions; blockades and lost territory cut supply (war layer link);
+  import dependence = diplomatic leverage.
+
+### Ownership: nationalisation / privatisation (decided)
+- Sectors/enterprises can be state-owned, private, or mixed, and the player can nationalise
+  or privatise them.
+- Nationalisation : direct control of output, profits to treasury, easy
+  war-economy conversion; but business faction anger, lower efficiency/corruption risk,
+  compensation costs, diplomatic incidents if foreign-owned assets are seized.
+- Privatisation : efficiency, investment, tax revenue, business faction
+  happy, cash from sales; but workers faction anger, less control in wartime (requisitioning
+  costs money or political capital), monopolies, foreign buyers gaining leverage.
+
+## Diplomacy (decided)
+
+- Player <-> AI diplomacy is detailed; **AI <-> AI diplomacy also exists**, at a slightly less
+  detailed level (alliances, wars, trade, blocs form among AIs without the player).
+- **Relations per nation pair:** opinion (current liking: ideology, trade, incidents), trust
+  (long memory of kept/broken promises; breaking treaties is seen by everyone), threat
+  (perceived danger; fast growth/conquest pushes neighbours to coalitions).
+- **Agreements:** trade deals, resource contracts, non-aggression pacts, defensive pacts,
+  alliances, military access, guarantees of independence.
+- **Pressure:** sanctions, embargoes, ultimatums, (non-)recognition of governments,
+  conditional loans/aid.
+- **Blocs:** alliances, trade unions, UN-like bodies, founded procedurally during play.
+- **Client states:** puppets, spheres of influence.
+- **Negotiation:** deals are bundles (give X for Y); AI evaluates by interest, opinion, trust.
+  Diplomacy runs through people (foreign minister, ambassadors: skill, loyalty).
+- **Domestic links:** treaty ratification by parliament in democracies (factions can block);
+  allying with ideological enemies angers factions; agreements/ultimatums/breaking treaties
+  cost political capital.
+- **War links:** casus belli affects war support at home and threat abroad; peace terms
+  (territory, reparations, demilitarised zones, puppets, ceasefire); harsh peace breeds
+  revanchism.
+
+## Intelligence and covert operations (decided)
+
+- **Separate system that ties into diplomacy.** Affects relations and trade, war strategy and
+  technology, and gives the player knowledge of what enemies and allies are doing.
+- **Visibility model (decided):**
+  - The whole world map is always visible (geography, borders, cities), like a full world map.
+  - Always visible: rough strength and approximate army sizes of every nation.
+  - Hidden beyond borders/cities: details (exact armies, plans, intentions, tech, internal
+    state) must be discovered via intelligence gathering or **information sharing between
+    allies**.
+  - **Global "newspaper" feature** reveals bits of information about world events.
+- **Newspaper bias (decided):** reports carry the bias of their source nation (state press in
+  authoritarian states spins or hides things; free press is more reliable). Propaganda
+  operations can plant misleading stories.
+- **Domestic newspaper (decided):** a version about the player's own country, from the
+  perspective of a regular citizen: how people live and how they view the country/government.
+  Under censorship it turns into propaganda, while real (hidden) dissent leaks out
+  through rumours or underground pamphlets, as a hint of building pressure.
+- Intel-sharing as a diplomatic agreement; gathered intel ages and becomes
+  less reliable over time unless refreshed.
+- An agency with a budget; agent networks built up over time per target country.
+- Operations: gather intel (intentions, war plans, army strength, tech level);
+  steal technology (helps catch up; ties into the tech system); sabotage industry, supply or
+  infrastructure; fund rebels/opposition or back coups (feeds others' internal threats);
+  propaganda; counter-intelligence against foreign agents.
+- Risk: exposed operations cause diplomatic incidents and loss of trust.
+- Agency chief is a character (loyalty matters). In authoritarian states the agency
+  doubles as secret police, i.e. the tool of repression from the government-type rules.
+- AI nations run intelligence operations too, including against the player.
+
+## AI behaviour (goal: a living world; large part of the codebase)
+
+- **Layered AI:** strategic goals (years: expand, secure resources, survive, spread ideology),
+  operational plans (months: build alliance, prepare war, reform economy), and execution
+  (fronts, deals, budgets). Utility-based scoring, not scripts.
+- **Same rules as the player:** AI uses only the information it has (visibility/intel rules),
+  so it can misjudge, be bluffed, or be surprised.
+- **Difficulty (decided):** whether AI gets advantages depends on difficulty level.
+  Lower = AI handicaps/more forgiving; normal = same rules as player; higher =
+  sharper AI first (fewer mistakes, better coordination, faster reactions), then modest bonuses
+  (economy, intel). Bonuses listed openly in the difficulty settings.
+- **Personality via leaders:** generated traits (aggressive, cautious, ideological, pragmatic,
+  paranoid, opportunistic). Leaders change through elections, coups, deaths, revolutions, and
+  the nation's behaviour shifts with them.
+- **National memory:** grudges, debts, historical claims, past betrayals (feeds trust).
+- **AI nations have internal politics too** (factions, stability, coups, revolutions, simpler
+  than the player's), producing emergent world events and newspaper stories.
+- **Level of detail:** nations relevant to the player (neighbours, rivals, allies) simulated in
+  more detail; distant/minor nations more coarsely. Also a performance tool.
+- **Decision logging:** every AI decision stores its top reasons. Used for debugging (debug
+  inspector: "why did X declare war?") and in-game, filtered through intel and the newspaper
+  ("sources suggest X is preparing...").
+- **Tuning via headless AI-only runs:** track wars per decade, nation births/deaths,
+  snowballing, stability spread, so the world stays dynamic but not chaotic.
+
+## Nation management (decided)
+
+- **Government and constitution:** government type (democracy variants, monarchy, one-party
+  state, military junta, ...). Constitution = rules (term lengths, election system, split of
+  power between head of state, government, parliament); changeable by reform, coup, revolution.
+- **Cabinet:** one minister per ministry (finance, interior, foreign, defence, intelligence,
+  industry, ...), titles per the naming table. Ministers are characters: skill, ideology,
+  faction ties, loyalty, ambition. They bring proposals/decisions (Suzerain-style), can resign,
+  cause scandals, or plot.
+- **Changing ministers (decided):** firing normally costs political capital and angers their
+  faction, but can be **justified** if they are caught in a scandal or affair. Ministers can be
+  made **scapegoats**: when the player is involved in plots, or to shift blame for disasters.
+  Scapegoating carries **potential delayed negative consequences** (resentment, leaks,
+  revenge, the truth coming out later).
+- **Laws and policies:** categories (economy, labour, civil rights, press freedom, conscription,
+  welfare, education). Delayed effects: reforms hurt before they help.
+- **Parliament:** seats by party, parties based on factions. Democracy: laws need votes, so
+  coalitions, deals, concessions. Authoritarian: rubber-stamp parliament, but elite factions
+  take its place as the obstacle.
+- **Budget and economy:** income (taxes, state enterprises, tariffs), spending (military,
+  welfare, infrastructure, research, intelligence), debt. Construction per province (factories,
+  rail, power plants, mines). Research steered via funding priorities.
+- **Population:** groups by class, culture, region; needs, ideology, opinion of the government.
+  Living standard drives faction support and the domestic newspaper.
+- **Events:** data-driven event templates triggered by world state (strikes, scandals,
+  disasters, event chains).
+
+### Losing power (decided)
+- **Voted out:** optionally continue as the **opposition leader**; the rest of the world is
+  simulated meanwhile, likely at a faster pace, until the player can return to power.
+  (Opposition gameplay needs its own design: campaigning, parliamentary votes, coalitions,
+  exposing scandals...)
+- **Couped, ousted, killed or assassinated:** game over.
+- The player is effectively a **leader character**, not an abstract nation.
+- **The player is ageless** (gameplay choice) and has **no term limits**: survive and keep
+  getting re-elected and you can rule forever. Monarchy/dictatorship works the same, just
+  without the electoral "checkpoint" every few years. No succession system for the player.
+- AI leaders DO age, die, and face term limits, keeping leader turnover (and thus
+  AI personality shifts) going in the rest of the world.
+- "Incumbency fatigue": the longer the player rules, the more voters/elites tire of
+  them, adding long-game internal pressure.
+
+## War layer (decided)
+
+- **Armies and commanders:** armies of divisions by type (infantry, armour, artillery,
+  motorised; more modern types with tech). Generals are characters (skill, traits, loyalty),
+  linking to coup risk.
+- **Fronts:** formed automatically along borders with enemies. Player assigns armies and sets a
+  stance (hold, defend in depth, advance) and draws **offensive arrows** to objectives (city,
+  port, resource region). Simulation resolves combat province by province along the line.
+  Breakthroughs can **encircle** enemy armies in pockets.
+- **Combat factors:** strength, morale/organisation, equipment, terrain, season/weather,
+  supply, air support, commander skill, entrenchment.
+- **Supply and production:** supply flows from depots via rail, roads, ports; out of supply =
+  attrition. Industry produces equipment. **Mobilisation** takes time and pulls workers from the
+  economy.
+- **Air (simplified):** air superiority per region; support fronts or bomb enemy industry.
+- **Sea (simplified):** fleets control sea zones; blockades (trade link) and naval invasions.
+- **Occupation:** occupation policy (strict vs lenient) affects resistance; partisans cut supply.
+- **Insurgency at home:** not a normal front but an area-control map.
+- **Ending wars:** war score from achieved war goals feeds peace negotiations (see Diplomacy).
+  **Most extreme outcome: full annexation**, followed by dealing with leftover resistance.
+
+### Nuclear weapons (decided: full deterrence AND possible use)
+- Owning nukes changes how others treat you (deterrence); using them is possible.
+- Developing them is a long, expensive programme needing tech and resources
+  (e.g. uranium); others may detect it through intelligence.
+- Delivery systems advance with tech (bombers -> missiles).
+- Consequences of use: devastated provinces with long-lasting effects, worldwide
+  diplomatic outrage and collapsed trust, domestic factions split and stability shock,
+  retaliation from other nuclear powers and their allies (mutually assured destruction).
+- Nuclear umbrellas via alliances; non-proliferation treaties via blocs;
+  AI nations can pursue, threaten with and (rarely) use nukes too.
+
+## Interface (decided)
+
+- **Overall feel: fairly clean.**
+- **Full-screen map** with **map modes** (political, terrain, resources, economy, unrest/
+  factions, diplomatic relations, intelligence coverage, war). The war view is a map mode:
+  fronts as lines, drag to draw offensive arrows, side panel with army cards/battle reports.
+- **Top bar:** date, time controls (speed, pause) and core resources (treasury, political
+  capital, stability, war support, manpower).
+- **Bottom bar:** buttons for the major panels (Cabinet, Parliament, Laws, Budget,
+  Economy/Industry, Population, Research, Diplomacy, Intelligence, Military).
+- **Side:** newspaper, messages/inbox and other more minor things.
+- **Major panels open over the whole screen**, blurring the map behind them.
+- **Tooltips everywhere:** every number breaks down on hover into its causes.
+- Desktop-first: mouse, keyboard, hotkeys.
+
+### Newspaper
+- Lives in its **own tab** (side), with a **world / domestic switch**. No headline ticker.
+- **World paper:** one page, issued regularly, with a few stories from a couple of countries.
+- **Domestic paper:** same format, about the player's own country (citizen perspective).
+- **Volume varies with events:** sometimes lots of news, sometimes almost nothing happening.
+  Both papers keep a **typewritten look** throughout the game.
+
+### Visual style
+- **Map has a "paper" feel** (cartographic, printed-map look).
+- **Memos, pamphlets and notes from characters** change with the era: hand- or typewritten
+  early on, switching to computer messages around the 1980s-90s.
+- **Proper law proposals stay "official"** (formal document look) in every era.
+- Major events auto-pause and pop up; minor items wait in the inbox (see auto-pause settings).
+
+## Saving (decided)
+
+- **Regular mode:** normal save/load, multiple saves.
+- **Permanent mode** (ironman-style): saves automatically on quit and at an autosave interval;
+  saves cannot be loaded back to an earlier point. One save slot per permanent game,
+  always overwritten. Relies on fully serialisable game state (already a core principle).
+
+## World generation (decided pipeline)
+
+Each step feeds the next; all seeded and deterministic.
+1. **Terrain:** heightmap (noise, optionally plate-tectonics-like), continents/islands; settings
+   for world size, land ratio, continent count.
+2. **Climate:** temperature from latitude and elevation, rainfall, rivers flowing downhill.
+3. **Biomes** from climate.
+4. **Raw resources** placed by geology/biome (forests in wet temperate zones, ore in mountains,
+   oil in sedimentary basins, fertile farmland on river plains). Deliberately uneven so
+   trade and conflict over resources emerge.
+5. **Population and cities:** on coasts, river mouths, fertile land.
+6. **Provinces:** regions sized by population density; borders follow rivers and mountains.
+7. **Nations:** seed capitals and grow outward; mix of great powers, medium and minor states.
+8. **Cultures and languages:** procedural names from per-culture sound sets; cultures spread
+   across borders (minorities -> separatism, claims, internal threats).
+9. **Backstory simulation:** a few simplified decades run before the start, generating grudges,
+   claims, alliances, and borders that don't match cultures.
+10. **Era setup:** tech level, government types and ideologies fitting the chosen start year.
+- Settings: seed, map size, number of nations, start year; maybe world tension/chaos level.
+
+### New-game flow (decided)
+1. **Generate the world**, and regenerate until the player likes it.
+2. **Pick a spot on the map** for the player's country.
+3. **Customise the country** (name, government type, political titles, flag, etc.), with
+   **auto-generate options** for each item.
+- **Picking a spot = taking over a whole generated nation** (decided). Starting size and power
+  (great power vs small state) follow from the choice and act as a second difficulty lever.
+- Possible much-later expansion: starting as a breakaway/separated region of an existing nation.
+- Customising keeps the generated defaults unless changed; option to regenerate the
+  nation's city/province names in a different cultural style.
+- One shared nation generator (names, flags, governments) for AI and player nations;
+  procedural flag generator (layouts, colours, symbols) plus manual editing.
+- **Validation:** automated checks reject broken worlds (unplayable nations, isolated starts).
+
+## Era and technology (decided)
+
+- Technology **advances over time**; the player **chooses the starting point**.
+- Earliest start: **1920s/30s**. Earlier eras = possible later expansion.
+- **Default start** must let early computers be reached even in a shorter game.
+  Proposed: ~1945-1950 (early computers within roughly a decade); a 1930s start suits
+  players who want the full arc.
+- Tech affects resources: which raw resources matter changes over time (e.g. oil rising,
+  uranium and rare/strategic materials becoming relevant later). The raw-resource data must
+  support resources whose value or usefulness changes with tech.
+- Tech **loosely follows real history's order** (no computers in 1938 by rushing research).
+- **Soft ceiling** around the present day, plus a few speculative near-future techs (e.g.
+  fusion reactors) that are very expensive late-game options. No sci-fi beyond that.
+- The world is procedural, so "era" means technology level and setting, not real history.
+- Pacing link: tick length and game speed must allow decades of progress in a playable
+  session (proposed tick: 1 day with fast speeds, or 1 week; to be tested in headless runs).
+
+## Open questions
+
+- Map libraries: PixiJS (2D) vs Three.js; UI framework (React or other).
+- Map representation: hex grid, province/region graph, or both (regions for politics,
+  finer grid for war)?
+- Tick length (day? week?). Exact major/minor event lists for auto-pause.
+- Naming presets: final list; allow free-text custom names on top?
+- Shared resource model: which currencies link the layers.
+- AI nations: personalities, goals, how they do diplomacy and war.
+- Internal-pressure systems for endless play: how dissent, factions, rebellions and disasters
+  scale with size/dominance (bigger and more repressive = more internal strain?).
+- Lose conditions: losing power (coup, revolution, conquest, collapse)? No win condition planned.
+- Default start year (proposed ~1945-1950, see Era and technology).
+- How strictly tech is gated by year (e.g. research penalty for being ahead of time, as in
+  HOI4), and which speculative techs make the late-game list.
+- Content of nation management: policies, ministers/characters, factions, events.
+- Procedural generation scope: terrain, nations, cultures, borders, names, history?
+
+## Tech and work method (decided)
+
+All build work is done by Claude Code, so favour a stack that is fully text/code-driven and
+testable from the command line, with no reliance on a visual editor.
+
+- **Simulation core separate from presentation.** All game rules live in a pure, engine-free
+  module: game state in, player/AI actions in, new state out. No rendering code inside it.
+- **Deterministic and seeded.** One world seed + the exact same inputs reproduces a game
+  (bug repro, saves, path to multiplayer). This does NOT make games repeat: each new game
+  gets a new seed, and AI randomness and player choices make every game diverge.
+  Works with real-time too, since it runs on discrete ticks internally.
+- **Headless AI-vs-AI runs.** A CLI that plays N nations for hundreds of turns and logs stats.
+  Main tool for balancing and for checking that endless play doesn't go stale or snowball.
+- **Data-driven content.** Events, policies, factions, units etc. defined in data files
+  (JSON/YAML), not hard-coded, so content can be written and tuned in bulk.
+- **Tests** on simulation rules; **git** with small commits; one milestone at a time.
+- **Debug view**: overlays and an inspector for any nation's internal state.
+
+Target complexity: well below HOI4, but still deep (not a casual game).
+
+Stack:
+1. **TypeScript, web** (CHOSEN): sim core in plain TS; map in PixiJS (2D) or Three.js;
+   UI panels in React or similar. Strong for UI-heavy strategy games, runs anywhere, can be
+   packaged as a desktop app later (Tauri/Electron). Performance plan: simulation in a Web Worker;
+   compact typed arrays for hot data; schedule updates so not everything ticks every tick;
+   port hot spots (AI, pathfinding) to Rust→WASM only if profiling demands it.
+   Map rendering: province-ID texture + shader (Paradox-style) for borders, owners, fronts.
+   Claude Code can screenshot the browser (Playwright) to check its own visual work.
+Rejected alternatives:
+2. **Godot 4 with C#**: only worth it if the game later wants a rich 3D world (terrain, lighting,
+   animated units). With a front-based war layer, war visuals are map overlays, so little gain;
+   weaker for dense UI, harder for Claude Code to visually check.
+3. **Unity (C#)**: familiar from modding, but editor-heavy and awkward to drive purely from code.
+
+## Build order
+
+1. Rough prototype of the tick loop and the shared-resource loop (headless, no graphics).
+2. World generation: terrain + nations + borders on a simple map.
+3. Nation layer, minimal: a few resources, factions, actions per turn.
+4. AI nations taking basic turns.
+5. War layer, minimal: units/fronts, combat resolution, feeding back into the nation layer.
+6. Diplomacy between AI and the player.
+7. Long-game systems (events, crises, internal threats).
+8. Visual and UI polish.
+
+## Log
+
+- 2026-12-12: Project brief created from initial brainstorming. Decided: single-player vs AI,
+  procedural world, endless play, separate but connected nation and war layers.
+- 2026-12-12: Godus dropped as a reference. Endless play: internal threats keep coming even after
+  total dominance; a stale game means starting a new world. Tech/work method proposed.
+- 2026-12-12: Pure turn-based reconsidered; exploring a turn-based / real-time grand strategy blend.
+- 2026-12-12: War layer = front-based. TypeScript/web confirmed viable for target complexity.
+- 2026-12-12: DECIDED: TypeScript (web) stack; pausable real-time time model.
+- 2026-12-12: Auto-pause defaults decided; customisable political titles from real-world presets.
+- 2026-12-12: Core resource model agreed in principle. Added raw resources (renewable/finite/
+  traded) and nationalisation/privatisation.
+- 2026-12-13: Tech advances over time; player-chosen start, earliest 1920s/30s; default start
+  must reach early computers in a shorter game.
+- 2026-12-13: Tech loosely follows real history; soft ceiling at present day plus a few
+  expensive speculative near-future techs (e.g. fusion).
+- 2026-12-13: Diplomacy model agreed in principle, incl. simplified AI-AI diplomacy.
+  Intelligence/covert ops = own system linked to diplomacy, war, tech, knowledge.
+- 2026-12-13: Visibility model: full map always visible; rough strengths/army sizes always
+  visible; details via intelligence, ally sharing, and a global newspaper feature.
+- 2026-12-13: Newspaper bias decided; domestic citizen-perspective newspaper added.
+  AI behaviour brainstorm started (goal: living world).
+- 2026-12-13: AI advantages depend on difficulty level.
+- 2026-12-13: Save system: regular save/load + permanent (ironman) mode. World gen brainstorm.
+- 2026-12-13: New-game flow: generate/regenerate world -> pick a spot on the map -> customise
+  the country (auto-generate options).
+- 2026-12-13: Player takes over a whole nation; breakaway-region start = possible later expansion.
+- 2026-12-13: Nation management agreed in principle. Minister scandals/scapegoating decided.
+  Losing power: voted out -> optional opposition play; coup/ouster/assassination -> game over.
+- 2026-12-13: Player is ageless, no term limits; rule as long as you survive/get re-elected.
+- 2026-12-13: War layer agreed in principle; full annexation as extreme peace outcome.
+  Nukes: full deterrence + possible use.
+- 2026-12-13: User reviewed the brief: all earlier proposals accepted as decided (except
+  default start year and tick length, still to settle). Interface brainstorm next.
+- 2026-12-13: Interface decided: clean, full-screen paper-style map with modes, top/bottom bars,
+  side newspaper tab (world/domestic), full-screen panels with blurred map, era-changing memos.
