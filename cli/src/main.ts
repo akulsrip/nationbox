@@ -34,6 +34,13 @@ const TICK_COLUMNS = [
   'output',
   'revenue',
   'max_tension',
+  'coverage',
+  'food_sat',
+  'timber_sat',
+  'ore_sat',
+  'fuel_sat',
+  'civilian_factor',
+  'land_health',
   ...['military', 'business', 'workers', 'ideological', 'regional'].flatMap((f) => [
     `${f}_approval`,
     `${f}_power`,
@@ -64,6 +71,13 @@ function csvRows(state: GameState): string[] {
       num(n.lastTick.output),
       num(n.lastTick.revenue),
       num(n.lastTick.maxTension),
+      num(n.lastTick.resources.coverage),
+      num(n.lastTick.resources.satisfaction.food),
+      num(n.lastTick.resources.satisfaction.timber),
+      num(n.lastTick.resources.satisfaction.ore),
+      num(n.lastTick.resources.satisfaction.fuel),
+      num(n.lastTick.resources.civilianFactor),
+      num(n.lastTick.resources.health),
       ...n.factions.flatMap((f) => [num(f.approval), num(f.power)]),
     ];
     return cells.join(',');

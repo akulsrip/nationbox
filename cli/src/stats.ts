@@ -1,4 +1,4 @@
-import type { GameState } from '@nationbox/sim';
+import type { GameState, ProvinceState } from '@nationbox/sim';
 
 export interface NationSummary {
   id: string;
@@ -11,6 +11,9 @@ export interface NationSummary {
   stability: number;
   warSupport: number;
   politicalCapital: number;
+  coverage: number;
+  foodSatisfaction: number;
+  civilianFactor: number;
 }
 
 export interface Summary {
@@ -25,6 +28,8 @@ export interface Summary {
   meanTension: number;
   decisions: { total: number; changes: number; changeRate: number };
   rejectedActions: number;
+  /** Share of the initial finite reserves still in the ground, world-wide. */
+  reservesRemaining: Record<'ore' | 'fuel' | 'uranium' | 'rareMetals', number>;
   final: NationSummary[];
 }
 
@@ -41,6 +46,20 @@ export class StatsCollector {
         this.minStabilityEver = n.resources.stability;
     }
   }
+}
+
+function reservesRemaining(state: GameState): Summary['reservesRemaining'] {
+  const out = { ore: 0, fuel: 0, uranium: 0, rareMetals: 0 };
+  for (const r of ['ore', 'fuel', 'uranium', 'rareMetals'] as const) {
+    let initial = 0;
+    let left = 0;
+    state.map.provinces.forEach((p, i) => {
+      initial += p.resources[r];
+      left += (state.provinceState[i] as ProvinceState).reserves[r];
+    });
+    out[r] = initial > 0 ? left / initial : 0;
+  }
+  return out;
 }
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
@@ -74,6 +93,7 @@ export function summarise(
       changeRate: stats.decisions ? stats.changes / stats.decisions : 0,
     },
     rejectedActions: stats.rejected,
+    reservesRemaining: reservesRemaining(state),
     final: state.nations.map((n) => ({
       id: n.id,
       government: n.government,
@@ -85,6 +105,9 @@ export function summarise(
       stability: n.resources.stability,
       warSupport: n.resources.warSupport,
       politicalCapital: n.resources.politicalCapital,
+      coverage: n.lastTick.resources.coverage,
+      foodSatisfaction: n.lastTick.resources.satisfaction.food,
+      civilianFactor: n.lastTick.resources.civilianFactor,
     })),
   };
 }
@@ -96,12 +119,13 @@ export function formatSummary(s: Summary): string {
     `State hash ${s.stateHash}`,
     `Stability: min ${f(s.stability.min)}  mean ${f(s.stability.mean)}  max ${f(s.stability.max)}  (lowest ever ${f(s.stability.minEver)})`,
     `War support mean ${f(s.warSupport.mean)}  tension mean ${f(s.meanTension)}`,
+    `Reserves left: ${(['ore', 'fuel', 'uranium', 'rareMetals'] as const).map((r) => `${r} ${f(s.reservesRemaining[r] * 100, 0)}%`).join(', ')}`,
     `AI decisions ${s.decisions.total}, of which changes ${s.decisions.changes} (${f(s.decisions.changeRate * 100, 1)}%), rejected actions ${s.rejectedActions}`,
     '',
-    'id    gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap',
+    'id    gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap  cover  food  inputs',
     ...s.final.map(
       (n) =>
-        `${n.id}  ${n.government.padEnd(13)} ${String(n.provinces).padStart(4)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}`,
+        `${n.id}  ${n.government.padEnd(13)} ${String(n.provinces).padStart(4)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}  ${f(n.coverage)}  ${f(n.foodSatisfaction)}  ${f(n.civilianFactor)}`,
     ),
   ];
   return lines.join('\n');

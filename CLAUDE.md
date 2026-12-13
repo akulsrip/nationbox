@@ -462,3 +462,9 @@ Rejected alternatives:
   graph; GameState now holds the map; relations only between touching nations. Default 6 nations,
   about 75 provinces. Nation start values still come from population only (resources not wired
   into the economy yet).
+- 2026-12-13: Resource economy (M3a) built: provinces yield food/timber (renewable, degrade when
+  overworked) and ore/fuel/uranium/rare metals (finite, deplete); nations hold stockpiles and
+  extraction capacity paid from the infrastructure budget; industry output and military growth
+  depend on input satisfaction; food shortage lowers stability and population growth. Deferred:
+  harsher food-shortage effects, new deposit discovery, era-dependent resource value, trade and
+  prices (M3b). See docs/resources.md.

@@ -1,6 +1,6 @@
 import type { WorldMap } from '@nationbox/sim';
 
-export type ColourMode = 'biome' | 'province' | 'nation';
+export type ColourMode = 'biome' | 'province' | 'nation' | 'resources';
 
 /** Muted, printed-map palette (placeholder look; the real map style comes with the front end). */
 const BIOME_COLOURS: Record<string, string> = {
@@ -37,6 +37,41 @@ function nationColour(index: number): string {
     '#c47f9a',
   ];
   return palette[index % palette.length] as string;
+}
+
+const FINITE_COLOURS = {
+  ore: [120, 140, 170],
+  fuel: [70, 60, 60],
+  uranium: [110, 190, 60],
+  rareMetals: [170, 90, 190],
+} as const;
+
+/** Resource view: finite deposits colour by the richest type, shaded by richness; others by food. */
+function resourceColours(map: WorldMap): string[] {
+  const kinds = Object.keys(FINITE_COLOURS) as (keyof typeof FINITE_COLOURS)[];
+  const max = Object.fromEntries(
+    kinds.map((k) => [k, Math.max(1e-9, ...map.provinces.map((p) => p.resources[k]))]),
+  ) as Record<(typeof kinds)[number], number>;
+  const maxFood = Math.max(1e-9, ...map.provinces.map((p) => p.resources.food));
+  return map.provinces.map((p) => {
+    let best: (typeof kinds)[number] | undefined;
+    let bestScore = 0.12;
+    for (const k of kinds) {
+      const score = p.resources[k] / max[k];
+      if (score > bestScore) {
+        bestScore = score;
+        best = k;
+      }
+    }
+    if (!best) {
+      const g = Math.round(235 - 60 * (p.resources.food / maxFood));
+      return `rgb(${g + 5} ${g + 12} ${g - 20})`;
+    }
+    const [r, g, b] = FINITE_COLOURS[best];
+    const mix = 0.35 + 0.65 * Math.min(1, bestScore);
+    const lift = (c: number): number => Math.round(c * mix + 238 * (1 - mix));
+    return `rgb(${lift(r)} ${lift(g)} ${lift(b)})`;
+  });
 }
 
 const SCALE = 6;
@@ -238,10 +273,15 @@ export function renderSvg(map: WorldMap, mode: ColourMode, owner?: readonly numb
       .join(''),
   }));
 
-  if (mode === 'province' || mode === 'nation') {
+  const resourceFills = mode === 'resources' ? resourceColours(map) : [];
+  if (mode === 'province' || mode === 'nation' || mode === 'resources') {
     for (const s of shapes) {
       const fill =
-        mode === 'nation' && owner ? nationColour(owner[s.id] as number) : provinceColour(s.id);
+        mode === 'resources'
+          ? (resourceFills[s.id] as string)
+          : mode === 'nation' && owner
+            ? nationColour(owner[s.id] as number)
+            : provinceColour(s.id);
       out.push(`<path d="${s.d}" fill="${fill}" fill-rule="evenodd"/>`);
     }
   } else {
@@ -305,6 +345,25 @@ export function renderSvg(map: WorldMap, mode: ColourMode, owner?: readonly numb
   for (const p of provinces) {
     out.push(
       `<circle cx="${(p.city.x + 0.5) * SCALE}" cy="${(p.city.y + 0.5) * SCALE}" r="${(2 + Math.min(3, p.population / 2)).toFixed(1)}" fill="#3a2f26" stroke="#f4efe4" stroke-width="1"/>`,
+    );
+  }
+  if (mode === 'resources') {
+    const items = [
+      ['ore', 'Ore'],
+      ['fuel', 'Fuel'],
+      ['uranium', 'Uranium'],
+      ['rareMetals', 'Rare metals'],
+    ] as const;
+    items.forEach(([k, label], i) => {
+      const [r, g, b] = FINITE_COLOURS[k];
+      const y = 12 + i * 16;
+      out.push(
+        `<rect x="10" y="${y - 9}" width="12" height="12" fill="rgb(${r} ${g} ${b})"/>`,
+        `<text x="28" y="${y + 1}" font-family="monospace" font-size="11" fill="#3a2f26">${label}</text>`,
+      );
+    });
+    out.push(
+      `<text x="10" y="${12 + items.length * 16 + 1}" font-family="monospace" font-size="11" fill="#6b5f50">paler = poor in finite resources, greener = more food</text>`,
     );
   }
   out.push('</svg>');

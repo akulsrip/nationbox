@@ -28,8 +28,8 @@ Everything here is **placeholder** content built to exercise the architecture. N
 
 ## Tick
 
-Order inside `tick`: clone state, apply actions (validated; invalid ones become `actionRejected`
-events), nation-pair interactions (tension random walk, trade), then per nation economy, political
+Order inside `tick`: clone state (except the static map), apply actions (validated; invalid ones become `actionRejected`
+events), nation-pair interactions (tension random walk, trade), then per nation resources (`docs/resources.md`), economy, political
 capital and politics, record AI decisions, advance tick and date.
 
 Tick length is `config.tickLength` (`day` or `week`). Rates in the data files are per year and are
@@ -54,5 +54,5 @@ its score and the top five options are stored as a `DecisionRecord` in `nation.r
 - Relations exist only for nations that touch (land border or sea link). They still carry placeholder tension and trade; real diplomacy comes later.
 - Economy is a long-run drifting placeholder: civilian industry slowly shrinks, and AI rarely spends
   political capital once it reaches an equilibrium. Needs tuning once there are real systems.
-- Nations start with values derived from their provinces' population only. Raw resources on the map are not used by the economy yet.
+- Resource economy is in place (see `docs/resources.md`), but without trade a nation depends on its own deposits.
 - No war, diplomacy, ministers, events or intelligence yet.
