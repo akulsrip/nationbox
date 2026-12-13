@@ -2,6 +2,7 @@ import {
   applyActions,
   createWorld,
   defaultContent,
+  eventTemplate,
   formatDate,
   stepWithAi,
   takeControl,
@@ -53,6 +54,19 @@ function run(): void {
       state = result.state;
       const date = formatDate(state.date);
       for (const e of result.events) {
+        if (e.type === 'eventPending' && e.notice.nationId === playerId) {
+          const tpl = eventTemplate(defaultContent, e.notice.template);
+          inbox.push({ date, text: `Event: ${tpl.title}. ${tpl.text}`, major: e.notice.major });
+          if (e.notice.major) pauseReason = pauseReason ?? `Event: ${tpl.title}.`;
+        }
+        if (e.type === 'eventAuto' && e.notice.nationId === playerId) {
+          const tpl = eventTemplate(defaultContent, e.notice.template);
+          inbox.push({
+            date,
+            text: `${tpl.title}: no decision in time, so "${e.notice.option ?? 'the default'}" was taken.`,
+            major: false,
+          });
+        }
         if (e.type === 'election' && e.nationId === playerId) {
           const p = state.nations.find((n) => n.id === playerId)?.parliament;
           inbox.push({

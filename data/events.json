@@ -1,0 +1,540 @@
+{
+  "_comment": "PLACEHOLDER event templates. when: trigger conditions (all must hold); chancePerYear: base yearly chance when they do (scaled by pressure); target: pick a minister (ministry id or random); options: cost = political capital; effects are applied once. Chains via effects.schedule.",
+  "templates": [
+    {
+      "id": "strike",
+      "title": "Strike wave",
+      "text": "Workers walk out of the factories and demand better pay and conditions.",
+      "severity": "major",
+      "chancePerYear": 0.5,
+      "cooldownYears": 1.0,
+      "when": {
+        "workersApprovalBelow": 0.45
+      },
+      "options": [
+        {
+          "id": "concede",
+          "label": "Meet the demands",
+          "text": "Pay more and shorten hours.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.1,
+            "approval": {
+              "workers": 0.1,
+              "business": -0.05
+            }
+          }
+        },
+        {
+          "id": "repress",
+          "label": "Break the strike",
+          "text": "Send in the police.",
+          "cost": 3,
+          "effects": {
+            "stability": -0.02,
+            "approval": {
+              "workers": -0.1,
+              "business": 0.05
+            }
+          }
+        },
+        {
+          "id": "ignore",
+          "label": "Wait it out",
+          "text": "Let the strike run its course.",
+          "cost": 0,
+          "effects": {
+            "modifier": {
+              "label": "Strike",
+              "years": 0.5,
+              "output": -0.04,
+              "stability": -0.02
+            }
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "flood",
+      "title": "Great flood",
+      "text": "Rivers burst their banks and swamp farmland and towns.",
+      "severity": "major",
+      "chancePerYear": 0.06,
+      "cooldownYears": 1.0,
+      "when": {},
+      "options": [
+        {
+          "id": "relief",
+          "label": "Fund relief",
+          "text": "Pay for rescue and rebuilding.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.15,
+            "stability": 0.01
+          }
+        },
+        {
+          "id": "blame",
+          "label": "Blame the interior minister",
+          "text": "Dismiss the minister who failed to prepare.",
+          "cost": 3,
+          "effects": {
+            "fireMinister": true,
+            "approval": {
+              "minister": -0.1
+            },
+            "schedule": [
+              {
+                "event": "scapegoatBacklash",
+                "delayYears": 3,
+                "chance": 0.7
+              }
+            ]
+          }
+        },
+        {
+          "id": "nothing",
+          "label": "Do nothing",
+          "text": "Leave the regions to cope.",
+          "cost": 0,
+          "effects": {
+            "population": -0.01,
+            "stability": -0.03,
+            "modifier": {
+              "label": "Flood damage",
+              "years": 1,
+              "output": -0.03
+            }
+          },
+          "default": true
+        }
+      ],
+      "target": {
+        "ministry": "interior"
+      }
+    },
+    {
+      "id": "earthquake",
+      "title": "Earthquake",
+      "text": "A powerful earthquake wrecks a city and its factories.",
+      "severity": "major",
+      "chancePerYear": 0.03,
+      "cooldownYears": 1.0,
+      "when": {},
+      "options": [
+        {
+          "id": "relief",
+          "label": "Fund relief",
+          "text": "Pay for rescue and rebuilding.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.2,
+            "stability": 0.01,
+            "civilianIndustry": -0.02
+          }
+        },
+        {
+          "id": "blame",
+          "label": "Blame the industry minister",
+          "text": "Dismiss the minister for lax building rules.",
+          "cost": 3,
+          "effects": {
+            "fireMinister": true,
+            "civilianIndustry": -0.04,
+            "approval": {
+              "minister": -0.1
+            },
+            "schedule": [
+              {
+                "event": "scapegoatBacklash",
+                "delayYears": 3,
+                "chance": 0.7
+              }
+            ]
+          }
+        },
+        {
+          "id": "nothing",
+          "label": "Do nothing",
+          "text": "Leave the city to rebuild itself.",
+          "cost": 0,
+          "effects": {
+            "civilianIndustry": -0.06,
+            "population": -0.01,
+            "stability": -0.03
+          },
+          "default": true
+        }
+      ],
+      "target": {
+        "ministry": "industry"
+      }
+    },
+    {
+      "id": "famine",
+      "title": "Famine",
+      "text": "Food runs short and prices climb in the cities.",
+      "severity": "major",
+      "chancePerYear": 0.8,
+      "cooldownYears": 2,
+      "when": {
+        "foodBelow": 0.8
+      },
+      "options": [
+        {
+          "id": "aid",
+          "label": "Emergency food aid",
+          "text": "Buy and ration grain at once.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.2,
+            "stability": 0.02
+          }
+        },
+        {
+          "id": "ration",
+          "label": "Ration quietly",
+          "text": "Squeeze the cities and hope for harvest.",
+          "cost": 0,
+          "effects": {
+            "stability": -0.03,
+            "population": -0.01,
+            "approval": {
+              "workers": -0.05
+            }
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "ministerScandal",
+      "title": "Minister scandal",
+      "text": "A minister is caught taking bribes.",
+      "severity": "major",
+      "chancePerYear": 0.08,
+      "cooldownYears": 2,
+      "when": {},
+      "options": [
+        {
+          "id": "fire",
+          "label": "Dismiss them",
+          "text": "A justified dismissal, cheap in political capital.",
+          "cost": 1,
+          "effects": {
+            "fireMinister": true,
+            "approval": {
+              "minister": -0.03
+            },
+            "stability": 0.01
+          }
+        },
+        {
+          "id": "defend",
+          "label": "Defend them",
+          "text": "Stand by the minister and weather the storm.",
+          "cost": 0,
+          "effects": {
+            "stability": -0.02,
+            "schedule": [
+              {
+                "event": "corruptionLeak",
+                "delayYears": 1.5,
+                "chance": 0.5
+              }
+            ]
+          },
+          "default": true
+        },
+        {
+          "id": "coverup",
+          "label": "Cover it up",
+          "text": "Bury the story.",
+          "cost": 4,
+          "effects": {
+            "schedule": [
+              {
+                "event": "corruptionLeak",
+                "delayYears": 1,
+                "chance": 0.7
+              }
+            ]
+          }
+        }
+      ],
+      "target": {
+        "ministry": "random"
+      }
+    },
+    {
+      "id": "ministerAffair",
+      "title": "Minister affair",
+      "text": "A minister is found to be having an affair with a rival.",
+      "severity": "minor",
+      "chancePerYear": 0.06,
+      "cooldownYears": 2,
+      "when": {},
+      "options": [
+        {
+          "id": "fire",
+          "label": "Dismiss them",
+          "text": "A justified dismissal.",
+          "cost": 1,
+          "effects": {
+            "fireMinister": true,
+            "approval": {
+              "minister": -0.03
+            }
+          }
+        },
+        {
+          "id": "shrug",
+          "label": "Shrug it off",
+          "text": "It is a private matter.",
+          "cost": 0,
+          "effects": {
+            "stability": -0.01
+          },
+          "default": true
+        }
+      ],
+      "target": {
+        "ministry": "random"
+      }
+    },
+    {
+      "id": "corruptionLeak",
+      "title": "Corruption leak",
+      "text": "Documents about a hushed-up scandal reach the press.",
+      "severity": "major",
+      "chancePerYear": 0,
+      "cooldownYears": 1.0,
+      "when": {},
+      "options": [
+        {
+          "id": "investigate",
+          "label": "Open an inquiry",
+          "text": "Take the hit and clean house.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.03,
+            "stability": 0.0,
+            "approval": {
+              "ideological": 0.05
+            }
+          }
+        },
+        {
+          "id": "deny",
+          "label": "Deny everything",
+          "text": "Call the leak a smear.",
+          "cost": 0,
+          "effects": {
+            "stability": -0.03,
+            "approval": {
+              "ideological": -0.1
+            }
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "scapegoatBacklash",
+      "title": "The dismissed minister talks",
+      "text": "The minister you blamed gives interviews that tell a different story.",
+      "severity": "major",
+      "chancePerYear": 0,
+      "cooldownYears": 1.0,
+      "when": {},
+      "options": [
+        {
+          "id": "payoff",
+          "label": "Pay for silence",
+          "text": "A quiet settlement.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.1
+          }
+        },
+        {
+          "id": "ignore",
+          "label": "Ignore it",
+          "text": "Let them talk.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "minister": -0.1
+            },
+            "stability": -0.02
+          },
+          "default": true
+        }
+      ],
+      "target": {
+        "ministry": "random"
+      }
+    },
+    {
+      "id": "studentProtests",
+      "title": "Student protests",
+      "text": "Students march for more freedom.",
+      "severity": "minor",
+      "chancePerYear": 0.4,
+      "cooldownYears": 2,
+      "when": {
+        "lawAtMost": {
+          "civilRights": 0
+        }
+      },
+      "options": [
+        {
+          "id": "concede",
+          "label": "Hear them out",
+          "text": "Promise talks and tolerate the marches.",
+          "cost": 0,
+          "effects": {
+            "stability": 0.0,
+            "approval": {
+              "ideological": 0.08
+            }
+          }
+        },
+        {
+          "id": "crackdown",
+          "label": "Crack down",
+          "text": "Close the campuses.",
+          "cost": 3,
+          "effects": {
+            "stability": -0.02,
+            "approval": {
+              "ideological": -0.1
+            }
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "harvest",
+      "title": "Bumper harvest",
+      "text": "Good weather brings a record harvest.",
+      "severity": "minor",
+      "chancePerYear": 0.12,
+      "cooldownYears": 1.0,
+      "when": {
+        "foodAbove": 0.95
+      },
+      "options": [
+        {
+          "id": "people",
+          "label": "Share it",
+          "text": "Cheap bread for all.",
+          "cost": 0,
+          "effects": {
+            "stability": 0.03
+          }
+        },
+        {
+          "id": "treasury",
+          "label": "Sell the surplus",
+          "text": "Fill the treasury.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": 0.1
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "militaryGrumbling",
+      "title": "Officers grumble",
+      "text": "Officers complain about pay and the government.",
+      "severity": "major",
+      "chancePerYear": 0.5,
+      "cooldownYears": 2,
+      "when": {
+        "militaryApprovalBelow": 0.35
+      },
+      "options": [
+        {
+          "id": "pay",
+          "label": "Raise pay",
+          "text": "Buy the officers off.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.1,
+            "approval": {
+              "military": 0.15
+            }
+          }
+        },
+        {
+          "id": "purge",
+          "label": "Purge the defence ministry",
+          "text": "Replace the minister and warn the rest.",
+          "cost": 5,
+          "effects": {
+            "fireMinister": true,
+            "approval": {
+              "military": -0.1
+            }
+          }
+        },
+        {
+          "id": "ignore",
+          "label": "Ignore them",
+          "text": "They will get over it.",
+          "cost": 0,
+          "effects": {
+            "stability": -0.02
+          },
+          "default": true
+        }
+      ],
+      "target": {
+        "ministry": "defence"
+      }
+    },
+    {
+      "id": "regionalRally",
+      "title": "Regional rallies",
+      "text": "Crowds in the minority regions demand self-rule.",
+      "severity": "minor",
+      "chancePerYear": 0.5,
+      "cooldownYears": 2,
+      "when": {
+        "unrestAbove": 0.25
+      },
+      "options": [
+        {
+          "id": "autonomy",
+          "label": "Offer autonomy",
+          "text": "Promise a measure of self-rule.",
+          "cost": 2,
+          "effects": {
+            "approval": {
+              "regional": 0.1
+            },
+            "stability": 0.01
+          }
+        },
+        {
+          "id": "repress",
+          "label": "Disperse them",
+          "text": "Send in the police.",
+          "cost": 3,
+          "effects": {
+            "approval": {
+              "regional": -0.1
+            },
+            "stability": -0.01
+          },
+          "default": true
+        }
+      ]
+    }
+  ]
+}

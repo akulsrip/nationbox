@@ -38,6 +38,8 @@ export { yearsPerTick } from './systems/economy';
 export { evaluateLaw, ticksPerYear } from './systems/parliament';
 export type { LawVote, VoteParty, VotePosition } from './systems/parliament';
 export { yearsSinceLawChange } from './actions/apply';
+export { eventTemplate, eventPressure, conditionsHold } from './systems/events';
+export type { EventNotice } from './systems/events';
 export { MINISTRIES, skillBalance, skillEffect } from './systems/ministers';
 export { eraFor } from './state/create';
 export { runBackstory } from './state/backstory';

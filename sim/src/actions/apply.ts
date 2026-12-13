@@ -14,6 +14,7 @@ import {
   peaceAcceptable,
   startWar,
 } from '../systems/war';
+import { applyOption, eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
 import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
 import { yearsPerTick } from '../systems/economy';
@@ -109,6 +110,19 @@ export function applyAction(state: GameState, action: Action, content: Content):
         return { ok: false, reason: 'the enemy refuses peace' };
       }
       makePeace(state, war, content);
+      return { ok: true };
+    }
+    case 'resolveEvent': {
+      const pending = nation.events.pending.find((e) => e.uid === action.uid);
+      if (!pending) return { ok: false, reason: `no pending event ${action.uid}` };
+      const option = eventTemplate(content, pending.template).options.find(
+        (o) => o.id === action.option,
+      );
+      if (!option) return { ok: false, reason: `unknown option ${action.option}` };
+      if (nation.resources.politicalCapital < option.cost) {
+        return { ok: false, reason: `needs ${option.cost} political capital` };
+      }
+      applyOption(state, nation, pending, option, content, false);
       return { ok: true };
     }
     case 'proposeLaw':

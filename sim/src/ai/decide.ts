@@ -1,6 +1,6 @@
 import { clamp } from '../core/math';
 import { Rng } from '../core/rng';
-import type { BudgetCategory, GameState, Nation, NationId } from '../state/types';
+import type { BudgetCategory, GameState, Nation, NationId, PendingEvent } from '../state/types';
 import { BUDGET_CATEGORIES } from '../state/types';
 import type { Action } from '../actions/types';
 import type { BranchId, Content } from '../content/types';
@@ -8,6 +8,7 @@ import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
 import { yearsSinceLawChange } from '../actions/apply';
 import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
+import { eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
 import { conscriptionShare } from '../systems/economy';
 import { annualDemand } from '../systems/resources';
@@ -154,6 +155,29 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
   ]) {
     out.decisions.push(picked.record);
     if (picked.action) out.actions.push(picked.action);
+  }
+  // Pending events: one decision each, spending what political capital is left.
+  let pcForEvents =
+    pcAfterCabinet -
+    researchCost -
+    (lawPick.action && lawPick.action.type === 'proposeLaw'
+      ? (lawCategory(content, lawPick.action.category).levels[lawPick.action.level]?.cost ?? 0)
+      : 0);
+  for (const pending of nation.events.pending) {
+    const eventPick = pick(
+      state,
+      nation,
+      'event',
+      eventOptions(nation, pending, content, rng, pcForEvents),
+      content,
+    );
+    out.decisions.push(eventPick.record);
+    const act = eventPick.action;
+    if (act && act.type === 'resolveEvent') {
+      out.actions.push(act);
+      const tpl = eventTemplate(content, pending.template);
+      pcForEvents -= tpl.options.find((o) => o.id === act.option)?.cost ?? 0;
+    }
   }
   return out;
 }
@@ -385,6 +409,69 @@ function lawOptions(
         reasons,
         action: { type: 'proposeLaw', nationId: nation.id, category: id, level },
       });
+    });
+  }
+  return options;
+}
+
+/** PLACEHOLDER event decision: weigh each option's effects like a nation would. */
+function eventOptions(
+  nation: Nation,
+  pending: PendingEvent,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
+  const tpl = eventTemplate(content, pending.template);
+  const noise = content.balance.ai.noise;
+  const options: Option[] = [];
+  for (const o of tpl.options) {
+    if (o.cost > pc) continue;
+    const e = o.effects;
+    let approvalGain = 0;
+    for (const [key, delta] of Object.entries(e.approval ?? {})) {
+      if (key === 'all') approvalGain += delta ?? 0;
+      else {
+        const id = key === 'minister' ? pending.faction : key;
+        if (id) approvalGain += power(nation, id) * (delta ?? 0) * 5;
+      }
+    }
+    const minister = pending.ministry
+      ? nation.cabinet.find((m) => m.ministry === pending.ministry)
+      : undefined;
+    const reasons: Reason[] = [
+      { factor: 'stability', contribution: 3 * (e.stability ?? 0) },
+      { factor: 'treasury', contribution: 0.8 * (e.treasuryYears ?? 0) },
+      { factor: 'faction approval', contribution: 2 * approvalGain },
+      {
+        factor: 'temporary damage',
+        contribution:
+          (e.modifier?.years ?? 0) *
+          (5 * (e.modifier?.output ?? 0) + 3 * (e.modifier?.stability ?? 0)),
+      },
+      { factor: 'population', contribution: 3 * (e.population ?? 0) },
+      { factor: 'industry', contribution: 3 * (e.civilianIndustry ?? 0) },
+      {
+        factor: 'weak minister',
+        contribution: e.fireMinister && minister ? 0.4 * (0.5 - minister.skill) + 0.2 : 0,
+      },
+      {
+        factor: 'risk of a later blow',
+        contribution: -0.2 * (e.schedule ?? []).reduce((a, s) => a + s.chance, 0),
+      },
+      { factor: 'political cost', contribution: -0.03 * o.cost },
+      { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+    ];
+    options.push({
+      choice: o.label,
+      reasons,
+      action: { type: 'resolveEvent', nationId: nation.id, uid: pending.uid, option: o.id },
+    });
+  }
+  if (options.length === 0) {
+    options.push({
+      choice: 'let it ride',
+      reasons: [{ factor: 'cannot afford any option', contribution: 0 }],
     });
   }
   return options;

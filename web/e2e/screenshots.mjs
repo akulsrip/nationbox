@@ -99,14 +99,48 @@ for (const id of ['cabinet', 'parliament', 'laws', 'research', 'diplomacy', 'mil
 const date0 = await page.locator('[data-testid=date]').innerText();
 // Run fast; a war starting auto-pauses the clock, so dismiss the notice and carry on.
 let sawNotice = false;
-for (let i = 0; i < 6; i++) {
-  await page.click('[data-testid=speed-4]');
+async function decideEvents() {
+  for (let n = 0; n < 6 && (await page.locator('[data-testid=panel]').isVisible()); n++) {
+    // A major event opened the Events panel: decide it (the first affordable option).
+    const choose = page.locator('button[data-testid^=choose-]:not([disabled])').first();
+    if ((await choose.count()) > 0) {
+      await page.screenshot({ path: `${out}/panel-events.png` });
+      await choose.click();
+      await page.waitForSelector('[data-testid=feedback]');
+      const text = await page.locator('[data-testid=feedback]').innerText();
+      console.log('event decision:', text);
+      if (!text.startsWith('Done')) throw new Error('event decision was not applied: ' + text);
+    }
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.waitForTimeout(200);
+  }
+}
+
+for (let i = 0; i < 10; i++) {
+  for (let tries = 0; tries < 6; tries++) {
+    await decideEvents();
+    try {
+      await page.click('[data-testid=speed-4]', { timeout: 2000 });
+      break;
+    } catch {
+      // A new event opened the panel meanwhile: decide it and try again.
+    }
+  }
   await page.waitForTimeout(1500);
+  await decideEvents();
   const notice = page.locator('[data-testid=notice]');
   if (await notice.isVisible()) {
     sawNotice = true;
     await page.screenshot({ path: `${out}/autopause.png` });
-    await notice.getByText('OK').click();
+    for (let tries = 0; tries < 6; tries++) {
+      await decideEvents();
+      try {
+        await notice.getByText('OK').click({ timeout: 2000 });
+        break;
+      } catch {
+        // Another event opened the panel: decide it and try again.
+      }
+    }
   }
 }
 const date1 = await page.locator('[data-testid=date]').innerText();
