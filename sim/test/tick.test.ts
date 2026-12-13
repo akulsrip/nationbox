@@ -41,7 +41,7 @@ describe('tick', () => {
         {
           type: 'setBudget',
           nationId: nation.id,
-          budget: { military: 1, welfare: 1, infrastructure: 1 },
+          budget: { military: 1, welfare: 1, infrastructure: 1, research: 1 },
         },
         { type: 'setTaxRate', nationId: 'nope', taxRate: 0.3 },
       ],
@@ -67,7 +67,7 @@ describe('AI decisions', () => {
   it('log reasons and the options considered', () => {
     const state = makeWorld(4);
     const { decisions, actions } = decide(state, state.nations[0]!.id, defaultContent);
-    expect(decisions.map((d) => d.kind)).toEqual(['budget', 'tax', 'trade', 'cabinet']);
+    expect(decisions.map((d) => d.kind)).toEqual(['budget', 'tax', 'trade', 'cabinet', 'research']);
     for (const d of decisions) {
       expect(d.reasons.length).toBeGreaterThan(0);
       expect(d.reasons.length).toBeLessThanOrEqual(3);

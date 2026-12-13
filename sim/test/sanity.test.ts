@@ -34,7 +34,7 @@ function check(state: GameState): string[] {
       if (r[k] > 1) problems.push(`${where} ${k} > 1: ${r[k]}`);
     }
     const b = n.policy.budget;
-    if (Math.abs(b.military + b.welfare + b.infrastructure - 1) > 1e-6) {
+    if (Math.abs(b.military + b.welfare + b.infrastructure + b.research - 1) > 1e-6) {
       problems.push(`${where} budget does not sum to 1`);
     }
     const power = n.factions.reduce((a, f) => a + f.power, 0);

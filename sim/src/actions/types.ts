@@ -1,4 +1,4 @@
-import type { Ministry } from '../content/types';
+import type { BranchId, Ministry } from '../content/types';
 import type { BudgetShares, NationId } from '../state/types';
 
 /**
@@ -11,7 +11,8 @@ export type Action =
   | ProposeTradeDealAction
   | SetEmbargoAction
   | SetTitlePresetAction
-  | SetMinisterAction;
+  | SetMinisterAction
+  | SetResearchPrioritiesAction;
 
 export interface SetBudgetAction {
   type: 'setBudget';
@@ -55,4 +56,11 @@ export interface SetMinisterAction {
   type: 'setMinister';
   nationId: NationId;
   ministry: Ministry;
+}
+
+/** Split research points over the branches (values are normalised to sum to 1). Costs a little political capital. */
+export interface SetResearchPrioritiesAction {
+  type: 'setResearchPriorities';
+  nationId: NationId;
+  priorities: Record<BranchId, number>;
 }

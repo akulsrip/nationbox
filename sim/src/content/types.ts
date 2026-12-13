@@ -70,6 +70,22 @@ export interface EraDef {
   techBaseline: number;
 }
 
+export type BranchId = 'agriculture' | 'industry' | 'extraction' | 'science';
+
+export type TechEffectKind =
+  'foodYield' | 'timberYield' | 'civilianOutput' | 'extractionEfficiency' | 'researchSpeed';
+
+export interface TechDef {
+  id: string;
+  label: string;
+  branch: BranchId;
+  /** The year this tech naturally appears; researching it earlier costs more. */
+  historicalYear: number;
+  /** Research points for a reference-sized economy. */
+  cost: number;
+  effects: { kind: TechEffectKind; amount: number }[];
+}
+
 export interface Balance {
   economy: {
     outputPerCivilianIndustry: number;
@@ -119,7 +135,6 @@ export interface Balance {
     depletionRatePerYear: number;
     capacityPerUnit: Record<ResourceId, number>;
     foodPerMillion: number;
-    yieldGrowthPerYear: number;
     civilianUse: { timber: number; ore: number; fuel: number };
     militaryUse: { ore: number; fuel: number };
     stockDecayPerYear: Record<ResourceId, number>;
@@ -133,6 +148,26 @@ export interface Balance {
     extractionDepreciation: number;
     extractionGrowthPerMoney: number;
     extractionShareOfInfrastructure: number;
+  };
+  research: {
+    /** Research points per unit of money spent on research. */
+    pointsPerMoney: number;
+    /** Annual output of a reference-sized economy: tech costs scale with output / this. */
+    referenceOutput: number;
+    /** Extra cost per year a tech is researched ahead of its historical year (soft gating). */
+    aheadPenaltyPerYear: number;
+    /** Cost cut per related nation that already has the tech, up to the cap. */
+    catchupPerNation: number;
+    catchupCap: number;
+    /** Political capital for changing research priorities, and the AI's step size. */
+    priorityChangeCost: number;
+    priorityStep: number;
+    /** Years of tech progress per 1.0 of start tech level above or below the era baseline. */
+    techYearsPerLevel: number;
+    /** Start research budget share range. */
+    startShare: [number, number];
+    /** Reference share for the AI's "already large" penalty. */
+    shareReference: number;
   };
   backstory: {
     /** Years of history simulated before the start date (0 turns the backstory off). */
@@ -227,5 +262,7 @@ export interface Content {
   governments: Readonly<Record<GovernmentType, GovernmentDef>>;
   titles: readonly TitlePreset[];
   eras: readonly EraDef[];
+  /** Techs in file order; within a branch each tech needs the one before it. */
+  techs: readonly TechDef[];
   balance: Balance;
 }

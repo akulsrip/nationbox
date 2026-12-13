@@ -12,7 +12,7 @@ export interface DecisionRecord {
   tick: number;
   date: GameDate;
   nationId: NationId;
-  kind: 'budget' | 'tax' | 'trade' | 'cabinet';
+  kind: 'budget' | 'tax' | 'trade' | 'cabinet' | 'research';
   choice: string;
   score: number;
   /** Top reasons for the chosen option, largest contribution first. */

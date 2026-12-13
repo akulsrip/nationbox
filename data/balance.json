@@ -60,7 +60,6 @@
       "rareMetals": 5
     },
     "foodPerMillion": 9,
-    "yieldGrowthPerYear": 0.02,
     "civilianUse": {
       "timber": 3,
       "ore": 0.15,
@@ -88,6 +87,19 @@
     "extractionDepreciation": 0.02,
     "extractionGrowthPerMoney": 3,
     "extractionShareOfInfrastructure": 0.4
+  },
+  "research": {
+    "_comment": "PLACEHOLDER (research). Research spending becomes points (pointsPerMoney, times science techs) split over the four branches by the nation's priorities; the branch's next tech unlocks when progress reaches its cost. Cost = tech cost * (output / referenceOutput) * (1 + aheadPenaltyPerYear * years ahead of the historical year) * (1 - catch-up for related nations that have it).",
+    "pointsPerMoney": 1,
+    "referenceOutput": 50,
+    "aheadPenaltyPerYear": 0.2,
+    "catchupPerNation": 0.1,
+    "catchupCap": 0.3,
+    "priorityChangeCost": 1,
+    "priorityStep": 0.1,
+    "techYearsPerLevel": 100,
+    "startShare": [0.05, 0.15],
+    "shareReference": 0.12
   },
   "backstory": {
     "_comment": "PLACEHOLDER (backstory). Before the start date, history runs in stepYears steps: a nation at least minPowerRatio times a neighbour's population may take one of its border provinces (chance takeChance scaled by the power edge); never a capital, never leaving a nation under the minimum size or split. The loser's grudge against the taker grows by grudgePerLoss and shrinks by grudgeKeptPerStep each step, then fades by grudgeFadePerYear in play. Grudges raise start tension and the tension mean and lower the tension limit for trade deals.",

@@ -7,6 +7,7 @@ import { Rng } from './core/rng';
 import { defaultContent } from './content';
 import type { Content, Ministry } from './content/types';
 import { updateCabinet } from './systems/ministers';
+import { updateResearch } from './systems/research';
 import { updateEconomy, updatePoliticalCapital } from './systems/economy';
 import { consumeResources, produceResources } from './systems/resources';
 import { updateMarket } from './systems/market';
@@ -60,6 +61,7 @@ export function tick(
   for (const nation of state.nations) {
     consumeResources(state, nation, content);
     updateEconomy(state, nation, content);
+    updateResearch(state, nation, content);
     updatePoliticalCapital(state, nation, content);
     updateUnrest(state, nation, content);
     updatePolitics(state, nation, content);

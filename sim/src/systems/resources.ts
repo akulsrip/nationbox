@@ -1,4 +1,3 @@
-import { DAYS_PER_TICK } from '../core/calendar';
 import { clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation, ProvinceState } from '../state/types';
@@ -6,6 +5,7 @@ import { RESOURCE_IDS } from '../worldgen/types';
 import { TRADED } from '../state/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 import { yearsPerTick } from './economy';
+import { techMultiplier } from './research';
 
 type Finite = 'ore' | 'fuel' | 'uranium' | 'rareMetals';
 const FINITE: readonly Finite[] = ['ore', 'fuel', 'uranium', 'rareMetals'];
@@ -44,26 +44,35 @@ export function potentialOutput(
   content: Content,
 ): ResourceAmounts {
   const rate = content.balance.resources.depletionRatePerYear;
-  // PLACEHOLDER stand-in for agricultural and forestry technology: renewable yields grow
-  // linearly with time until the real tech system exists.
-  const years = (state.tick * DAYS_PER_TICK[state.config.tickLength]) / 365;
-  const yieldFactor = 1 + content.balance.resources.yieldGrowthPerYear * years;
+  // Farming and forestry techs (systems/research.ts) raise renewable yields.
+  const foodFactor = techMultiplier(nation, 'foodYield', content);
+  const timberFactor = techMultiplier(nation, 'timberYield', content);
   const total = emptyAmounts();
   for (const id of nation.provinces) {
     const map = state.map.provinces[id];
     const ps = state.provinceState[id];
     if (!map || !ps) throw new Error(`Province ${id} missing`);
-    total.food += map.resources.food * ps.health.food * yieldFactor;
-    total.timber += map.resources.timber * ps.health.timber * yieldFactor;
+    total.food += map.resources.food * ps.health.food * foodFactor;
+    total.timber += map.resources.timber * ps.health.timber * timberFactor;
     for (const r of FINITE) total[r] += Math.min(ps.reserves[r], map.resources[r] * rate);
   }
   return total;
 }
 
 /** Extraction capacity needed to work every resource at full potential. */
-export function capacityNeeded(potential: ResourceAmounts, content: Content): number {
+export function capacityNeeded(
+  potential: ResourceAmounts,
+  content: Content,
+  nation?: Nation,
+): number {
+  // Extraction techs (mining, drilling) make the finite resources cheaper to work; farmland and
+  // forests are unaffected.
+  const efficiency = nation ? techMultiplier(nation, 'extractionEfficiency', content) : 1;
   let need = 0;
-  for (const r of RESOURCE_IDS) need += potential[r] * content.balance.resources.capacityPerUnit[r];
+  for (const r of RESOURCE_IDS) {
+    const cost = potential[r] * content.balance.resources.capacityPerUnit[r];
+    need += FINITE.includes(r as (typeof FINITE)[number]) ? cost / efficiency : cost;
+  }
   return need;
 }
 
@@ -103,7 +112,7 @@ export function produceResources(state: GameState, nation: Nation, content: Cont
   const dt = yearsPerTick(state);
 
   const potential = potentialOutput(state, nation, content);
-  const need = capacityNeeded(potential, content);
+  const need = capacityNeeded(potential, content, nation);
   const coverage = need > 0 ? clamp01(nation.extraction / need) : 1;
 
   const production = emptyAmounts();
@@ -194,7 +203,9 @@ export function calibrateResources(
     for (const n of nations) {
       for (const id of n.provinces) {
         const v = (map.provinces[id] as WorldMap['provinces'][number]).resources[r];
-        potential += renewable ? v : v * rate;
+        potential += renewable
+          ? v * techMultiplier(n, r === 'food' ? 'foodYield' : 'timberYield', content)
+          : v * rate;
       }
     }
     if (potential > 0) factor[r] = (x.calibration[r] * demand[r]) / potential;
@@ -227,6 +238,6 @@ export function initialNationResources(
   for (const r of ['food', 'timber', 'ore', 'fuel'] as const) {
     stockpile[r] = demand[r] * x.startingStockYears;
   }
-  const need = capacityNeeded(potentialOutput(state, nation, content), content);
+  const need = capacityNeeded(potentialOutput(state, nation, content), content, nation);
   return { stockpile, extraction: need * startingCoverage };
 }

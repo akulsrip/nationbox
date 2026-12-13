@@ -18,6 +18,7 @@ export interface NationSummary {
   civilianFactor: number;
   tradeBalance: number;
   importDependence: number;
+  techs: number;
   minorityShare: number;
   unrest: number;
   claimsHeld: number;
@@ -144,6 +145,7 @@ export function summarise(
       civilianFactor: n.lastTick.resources.civilianFactor,
       tradeBalance: n.lastTick.trade.balance,
       importDependence: mean(Object.values(n.lastTick.trade.dependence)),
+      techs: n.research.techs.length,
       minorityShare: minorityShare(state, n),
       unrest: n.lastTick.unrest,
       claimsHeld: state.nations.reduce((a, o) => a + claimedShare(state, o, n), 0),
@@ -166,10 +168,10 @@ export function formatSummary(s: Summary): string {
       )}; deals ${s.market.deals}/${s.market.relations}, embargoes ${s.market.embargoes}; trade value over the run: neighbours ${f(s.market.tradeNeighbours, 0)}, sea routes ${f(s.market.tradeSeaRoutes, 0)}`,
     `AI decisions ${s.decisions.total}, of which changes ${s.decisions.changes} (${f(s.decisions.changeRate * 100, 1)}%), rejected actions ${s.rejectedActions}, minister resignations ${s.ministerResignations}`,
     '',
-    'id    name                                 gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap  cover  food  inputs  trade  imp.dep  minor  unrest  claims',
+    'id    name                                 gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap  cover  food  inputs  trade  imp.dep  minor  unrest  claims  techs',
     ...s.final.map(
       (n) =>
-        `${n.id}  ${n.name.padEnd(36)} ${n.government.padEnd(13)} ${String(n.provinces).padStart(4)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}  ${f(n.coverage)}  ${f(n.foodSatisfaction)}  ${f(n.civilianFactor)}   ${f(n.tradeBalance, 1).padStart(6)}  ${f(n.importDependence)}   ${f(n.minorityShare)}   ${f(n.unrest)}   ${f(n.claimsHeld)}`,
+        `${n.id}  ${n.name.padEnd(36)} ${n.government.padEnd(13)} ${String(n.provinces).padStart(4)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}  ${f(n.coverage)}  ${f(n.foodSatisfaction)}  ${f(n.civilianFactor)}   ${f(n.tradeBalance, 1).padStart(6)}  ${f(n.importDependence)}   ${f(n.minorityShare)}   ${f(n.unrest)}   ${f(n.claimsHeld)}   ${String(n.techs).padStart(3)}`,
     ),
   ];
   return lines.join('\n');

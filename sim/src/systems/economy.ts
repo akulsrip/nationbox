@@ -3,6 +3,7 @@ import { approach, clamp, clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { skillEffect } from './ministers';
+import { techMultiplier } from './research';
 
 /** Fraction of a year covered by one tick. */
 export function yearsPerTick(state: GameState): number {
@@ -24,6 +25,7 @@ export function annualOutput(nation: Nation, content: Content): number {
   const inputs = nation.lastTick.resources.civilianFactor;
   return (
     (1 + skillEffect(nation, 'industry', content)) *
+    techMultiplier(nation, 'civilianOutput', content) *
     nation.resources.industry.civilian *
     e.outputPerCivilianIndustry *
     labour *
@@ -70,6 +72,7 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
   const extractionSpend = infraTotal * xr.extractionShareOfInfrastructure;
   const infraSpend = infraTotal - extractionSpend;
   const welfareSpend = spending * budget.welfare;
+  const researchSpend = spending * budget.research;
 
   // Industry growth and depreciation.
   const civCap = nation.population * e.civilianCapPerMillionPeople;
@@ -114,6 +117,7 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
     revenue,
     upkeep,
     spending: spending / dt,
+    researchSpend: researchSpend / dt,
     welfareEffect,
   };
 }

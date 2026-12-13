@@ -12,7 +12,7 @@ nation lives on what its own provinces yield.
 
 ## Each tick (`systems/resources.ts`, split in two by the world market, see `docs/trade.md`)
 
-1. **Potential** output of the nation's provinces: renewables scale with land health (and a placeholder yield growth of 2% a year, roughly doubling yields over 50 years like the real Green Revolution, standing in for farming and forestry technology until a tech system exists); finite resources can yield up to 2% a year of the original reserve, never more than what is left.
+1. **Potential** output of the nation's provinces: renewables scale with land health (and the farming and forestry techs from `docs/tech.md`, which replaced the old flat 2% a year yield growth); finite resources can yield up to 2% a year of the original reserve, never more than what is left.
 2. **Coverage** = extraction capacity / capacity needed to work all of that potential (harder resources need more capacity per unit). Production = potential x coverage.
 3. **Depletion:** finite reserves shrink by what is taken. Renewable land regrows 15% of its gap per year, but loses ground while coverage stays above 0.6 (overharvesting).
 4. **Stockpile and demand:** production goes into the stockpile (food spoils 30% a year, timber 5%). People eat food; civilian industry uses timber, ore and fuel; military industry uses ore and fuel. Uranium and rare metals only accumulate for now.
@@ -24,7 +24,7 @@ Extraction capacity grows from the infrastructure budget (40% of it; the rest st
 
 - Harsher food shortage effects (population loss, unrest events).
 - Discovery of new deposits.
-- Real farming technology (mechanisation, fertiliser, irrigation) funded from the research budget, replacing the placeholder yield growth, for the tech milestone.
+- (Done: farming techs funded from the research budget replaced the placeholder yield growth; see `docs/tech.md`.)
 - Era-dependent resource value (oil rising, uranium becoming relevant) for the tech milestone.
 - (Trade, prices and import dependence arrived in M3b: see `docs/trade.md`.)
 

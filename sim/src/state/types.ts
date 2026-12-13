@@ -1,10 +1,10 @@
 import type { GameDate, TickLength } from '../core/calendar';
 import type { RngState } from '../core/rng';
-import type { FactionId, GovernmentType, Ministry } from '../content/types';
+import type { BranchId, FactionId, GovernmentType, Ministry } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 export type NationId = string;
 
@@ -73,7 +73,7 @@ export interface Nation {
   government: GovernmentType;
   /** Id of the title preset (data/titles.json) naming the state and its offices. */
   titlePreset: string;
-  /** Technology level 0..1 from the start era (no gameplay effect until the tech milestone). */
+  /** Share of all techs unlocked, 0..1 (kept up to date as techs unlock). */
   techLevel: number;
   /** Controlled by the AI (all nations in Milestone 1). */
   aiControlled: boolean;
@@ -92,6 +92,8 @@ export interface Nation {
    */
   extraction: number;
   policy: Policy;
+  /** Unlocked techs, research priorities and progress (see systems/research.ts). */
+  research: ResearchState;
   /** One minister per ministry, in the order of MINISTRIES. */
   cabinet: Minister[];
   factions: Faction[];
@@ -101,6 +103,15 @@ export interface Nation {
   recentDecisions: DecisionRecord[];
   /** Figures from the last tick, kept for AI context and stats. */
   lastTick: NationTickStats;
+}
+
+export interface ResearchState {
+  /** Ids of unlocked techs. */
+  techs: string[];
+  /** Share of research points per branch; sums to 1. */
+  priorities: Record<BranchId, number>;
+  /** Points collected toward the next tech of each branch. */
+  progress: Record<BranchId, number>;
 }
 
 /** A cabinet minister: a generated character. All traits 0..1. */
@@ -152,9 +163,10 @@ export interface BudgetShares {
   military: number;
   welfare: number;
   infrastructure: number;
+  research: number;
 }
 
-export const BUDGET_CATEGORIES = ['military', 'welfare', 'infrastructure'] as const;
+export const BUDGET_CATEGORIES = ['military', 'welfare', 'infrastructure', 'research'] as const;
 export type BudgetCategory = (typeof BUDGET_CATEGORIES)[number];
 
 export interface Faction {
@@ -196,6 +208,8 @@ export interface NationTickStats {
   upkeep: number;
   spending: number;
   welfareEffect: number;
+  /** Annualised money spent on research. */
+  researchSpend: number;
   maxTension: number;
   /** Population-weighted mean separatist unrest over the nation's provinces, 0..1 (real, not the visible part). */
   unrest: number;
