@@ -49,6 +49,18 @@ export {
 export type { JoinOption, TreatyEvaluation } from './systems/diplomacy';
 export { eventTemplate, eventPressure, conditionsHold } from './systems/events';
 export type { EventNotice } from './systems/events';
+export {
+  OPERATION_IDS,
+  cannotRun,
+  counterLevel,
+  knowledgeOf,
+  networkIn,
+  operationDef,
+  operationMoney,
+  secretPolice,
+  stealableTech,
+  successChance,
+} from './systems/intel';
 export { MINISTRIES, skillBalance, skillEffect } from './systems/ministers';
 export { eraFor } from './state/create';
 export { runBackstory } from './state/backstory';

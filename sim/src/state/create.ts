@@ -167,6 +167,16 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       lawEffects: emptyLawEffects(),
       events: emptyEvents(),
       diplomacy: { betrayal: 0, offers: [], nextOfferUid: 1 },
+      intel: {
+        share: content.balance.intel.defaultShare,
+        focus: null,
+        network: {},
+        fresh: {},
+        counter: 0,
+        nextOpAt: 0,
+        log: [],
+        incidents: [],
+      },
       parliament: {
         seats: {} as ParliamentState['seats'],
         nextElection: null,

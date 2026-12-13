@@ -70,6 +70,7 @@ for (const id of [
   'parliament',
   'laws',
   'treaties',
+  'intelligence',
   'research',
   'diplomacy',
   'military',
@@ -86,6 +87,21 @@ for (const id of [
       console.log('treaty proposal:', await page.locator('[data-testid=feedback]').innerText());
       await page.screenshot({ path: `${out}/panel-treaties-after.png` });
     } else console.log('no treaty proposal available to click');
+  }
+  if (id === 'intelligence') {
+    await page.selectOption('[data-testid=intel-share]', { index: 3 });
+    await page.click('[data-testid=intel-apply]');
+    await page.waitForSelector('[data-testid=feedback]');
+    const f1 = await page.locator('[data-testid=feedback]').innerText();
+    if (!f1.startsWith('Done')) throw new Error('intel funding was not applied: ' + f1);
+    const go = page.locator('button[data-testid^=op-gatherIntel-]:not([disabled])').first();
+    if ((await go.count()) > 0) {
+      await go.click();
+      await page.locator('[data-testid=feedback]', { hasText: /^Done/ }).waitFor();
+      console.log('intel operation:', await page.locator('[data-testid=feedback]').innerText());
+      await page.waitForSelector('[data-testid=intel-log] li');
+    } else console.log('no intelligence operation available to click');
+    await page.screenshot({ path: `${out}/panel-intelligence-after.png` });
   }
   if (id === 'parliament') await page.waitForSelector('[data-testid=seatbar]');
   if (id === 'laws') {
@@ -167,11 +183,25 @@ console.log('auto-pause seen:', sawNotice);
 console.log('date', date0, '->', date1);
 if (date0 === date1) throw new Error('clock did not advance');
 
-for (const mode of ['political', 'terrain', 'resources', 'culture', 'unrest', 'war']) {
+for (const mode of ['political', 'terrain', 'resources', 'culture', 'unrest', 'war', 'intel']) {
   await page.click(`[data-testid=mode-${mode}]`);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${out}/mode-${mode}.png` });
 }
+await page.click('[data-testid=mode-intel]');
+for (const [x, y] of [
+  [250, 250],
+  [500, 300],
+  [700, 400],
+  [400, 500],
+  [800, 250],
+]) {
+  await page.mouse.click(x, y);
+  await page.getByText('Nation', { exact: true }).click();
+  if ((await page.locator('[data-testid=fogged]').count()) > 0) break;
+}
+await page.screenshot({ path: `${out}/nation-fogged.png` });
+console.log('fogged nation panel seen:', (await page.locator('[data-testid=fogged]').count()) > 0);
 await page.click('[data-testid=mode-political]');
 await page.getByText(/^Inbox/).click();
 await page.screenshot({ path: `${out}/inbox.png` });

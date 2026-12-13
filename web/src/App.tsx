@@ -9,6 +9,7 @@ import { PanelShell } from './ui/PanelShell';
 import { BudgetPanel } from './ui/panels/BudgetPanel';
 import { CabinetPanel } from './ui/panels/CabinetPanel';
 import { DiplomacyPanel } from './ui/panels/DiplomacyPanel';
+import { IntelligencePanel } from './ui/panels/IntelligencePanel';
 import { TreatiesPanel } from './ui/panels/TreatiesPanel';
 import { EventsPanel } from './ui/panels/EventsPanel';
 import { LawsPanel } from './ui/panels/LawsPanel';
@@ -25,6 +26,7 @@ const PANEL_TITLES: Record<PanelId, string> = {
   cabinet: 'Cabinet',
   events: 'Events and decisions',
   treaties: 'Treaties and blocs',
+  intelligence: 'Intelligence',
   parliament: 'Parliament',
   laws: 'Laws and reforms',
   research: 'Research',
@@ -162,6 +164,8 @@ export function App() {
                 return <CabinetPanel {...props} />;
               case 'events':
                 return <EventsPanel {...props} />;
+              case 'intelligence':
+                return <IntelligencePanel {...props} />;
               case 'treaties':
                 return <TreatiesPanel {...props} />;
               case 'parliament':

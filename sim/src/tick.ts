@@ -18,6 +18,7 @@ import { updateUnrest } from './systems/cultures';
 import { updateDiplomacy } from './systems/diplomacy';
 import { updateEvents } from './systems/events';
 import type { EventNotice } from './systems/events';
+import { updateIntel } from './systems/intel';
 import { updateLaws } from './systems/laws';
 import { updateParliament } from './systems/parliament';
 import { updatePolitics } from './systems/politics';
@@ -81,6 +82,7 @@ export function tick(
     updateEconomy(state, nation, content);
     updateForces(state, nation, content);
     updateResearch(state, nation, content);
+    updateIntel(state, nation, content);
     updatePoliticalCapital(state, nation, content);
     updateUnrest(state, nation, content);
     updatePolitics(state, nation, content);

@@ -1,7 +1,9 @@
+import { defaultContent, knowledgeOf } from '@nationbox/sim';
 import type { WorldMap } from '@nationbox/sim';
 import type { Snapshot } from '../protocol';
 
-export type MapMode = 'political' | 'terrain' | 'resources' | 'culture' | 'unrest' | 'war';
+export type MapMode =
+  'political' | 'terrain' | 'resources' | 'culture' | 'unrest' | 'war' | 'intel';
 
 export const MAP_MODES: { id: MapMode; label: string }[] = [
   { id: 'political', label: 'Political' },
@@ -10,6 +12,7 @@ export const MAP_MODES: { id: MapMode; label: string }[] = [
   { id: 'culture', label: 'Culture' },
   { id: 'unrest', label: 'Unrest' },
   { id: 'war', label: 'War' },
+  { id: 'intel', label: 'Intel' },
 ];
 
 /** Paper-and-ink palette (placeholder look). Colours are 0xRRGGBB. */
@@ -104,8 +107,12 @@ export function provinceFills(map: WorldMap, snap: Snapshot, mode: MapMode): num
     ]),
   ) as Record<keyof typeof FINITE, number>;
   const maxFood = Math.max(1e-9, ...map.provinces.map((p) => p.resources.food));
+  const yours = snap.view ? snap.nations.find((n) => n.id === snap.view?.nationId) : undefined;
+  const know = snap.nations.map((n) => (yours ? knowledgeOf(snap, yours, n, defaultContent) : 1));
   return map.provinces.map((p) => {
     switch (mode) {
+      case 'intel':
+        return mix(0xe9e2d0, 0x3b6ea5, know[owner[p.id] as number] ?? 0);
       case 'political':
         return nationColour(owner[p.id] as number);
       case 'terrain':

@@ -1,0 +1,60 @@
+{
+  "_comment": "PLACEHOLDER (intelligence). Operations an agency can run against another nation. Cost is political capital plus a share of yearly revenue. Success = base + network weight x network + chief skill - target counter-intelligence.",
+  "operations": [
+    {
+      "id": "gatherIntel",
+      "name": "Gather intelligence",
+      "description": "Refresh what you know about the target: armies, tech, treasury, stability and plans.",
+      "hostile": false,
+      "needsTarget": true,
+      "cost": 2,
+      "money": 0.01,
+      "minNetwork": 0,
+      "base": 0.7
+    },
+    {
+      "id": "stealTech",
+      "name": "Steal technology",
+      "description": "Copy research the target has and you lack, adding progress to your own research.",
+      "hostile": true,
+      "needsTarget": true,
+      "cost": 4,
+      "money": 0.03,
+      "minNetwork": 0.3,
+      "base": 0.4
+    },
+    {
+      "id": "sabotage",
+      "name": "Sabotage industry",
+      "description": "Damage the target's civilian industry.",
+      "hostile": true,
+      "needsTarget": true,
+      "cost": 5,
+      "money": 0.02,
+      "minNetwork": 0.4,
+      "base": 0.45
+    },
+    {
+      "id": "fundRebels",
+      "name": "Fund opposition",
+      "description": "Back rebels and opposition groups to shake the target's stability.",
+      "hostile": true,
+      "needsTarget": true,
+      "cost": 6,
+      "money": 0.02,
+      "minNetwork": 0.5,
+      "base": 0.4
+    },
+    {
+      "id": "counterIntel",
+      "name": "Counter-intelligence",
+      "description": "Hunt foreign agents at home: lowers the success of operations against you for a while.",
+      "hostile": false,
+      "needsTarget": false,
+      "cost": 3,
+      "money": 0.01,
+      "minNetwork": 0,
+      "base": 1
+    }
+  ]
+}

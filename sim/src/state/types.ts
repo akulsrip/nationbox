@@ -9,11 +9,12 @@ import type {
   Stance,
   TreatyKind,
   UnitId,
+  OperationId,
 } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 export type NationId = string;
 
@@ -141,6 +142,7 @@ export interface Nation {
   parliament: ParliamentState;
   events: EventsState;
   diplomacy: DiplomacyState;
+  intel: IntelState;
   /** PLACEHOLDER leader traits (0..1), standing in for leader personality. */
   traits: { aggressive: number; cautious: number };
   /** Most recent AI decisions with their reasons, newest last. */
@@ -351,6 +353,36 @@ export interface DiplomacyState {
   /** Treaty offers from AI nations waiting for the player's answer. */
   offers: TreatyOffer[];
   nextOfferUid: number;
+}
+
+/** One operation the agency ran (or one run against the nation that was noticed). */
+export interface IntelRecord {
+  tick: number;
+  op: OperationId;
+  /** The nation that ran it (for incidents) or the target (for the agency's own log). */
+  other: NationId | null;
+  success: boolean;
+  exposed: boolean;
+  note: string;
+}
+
+export interface IntelState {
+  /** Share of yearly revenue spent on the agency, 0..maxShare. */
+  share: number;
+  /** The nation the agency concentrates on (AI nations pick their top rival). */
+  focus: NationId | null;
+  /** 0..1 agent network per target nation (missing = 0). */
+  network: Record<NationId, number>;
+  /** 0..1 freshness of gathered intel per target; fades within about a year. */
+  fresh: Record<NationId, number>;
+  /** 0..1 counter-intelligence boost from operations; fades. */
+  counter: number;
+  /** No new operation before this tick. */
+  nextOpAt: number;
+  /** Operations this agency ran, newest last. */
+  log: IntelRecord[];
+  /** Exposed foreign operations against this nation, newest last. */
+  incidents: IntelRecord[];
 }
 
 export interface Bloc {
