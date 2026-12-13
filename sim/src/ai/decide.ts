@@ -7,6 +7,7 @@ import type { BranchId, Content } from '../content/types';
 import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
 import { conscriptionShare } from '../systems/economy';
+import { annualDemand } from '../systems/resources';
 import { proximity } from '../systems/market';
 import type { DecisionRecord, Reason } from './types';
 
@@ -185,9 +186,19 @@ function needs(
     research: [
       {
         factor: 'already a large share of the budget',
-        contribution: -1.5 * (share.research - content.balance.research.shareReference),
+        contribution:
+          -content.balance.research.saturationSlope *
+          (share.research - content.balance.research.shareReference),
+      },
+      {
+        factor: 'long-term need for technology',
+        contribution: content.balance.research.baselineNeed,
       },
       { factor: 'behind related nations in technology', contribution: 1.5 * lag },
+      {
+        factor: 'food supply barely above demand',
+        contribution: 1.2 * foodTightness(nation, content),
+      },
       {
         factor: 'shortages that technology could ease',
         contribution:
@@ -348,6 +359,14 @@ function techLag(state: GameState, nation: Nation): number {
   if (others.length === 0) return 0;
   const mean = others.reduce((a, n) => a + n.research.techs.length, 0) / others.length;
   return clamp((mean - nation.research.techs.length) / 5, 0, 1);
+}
+
+/** 0..1: how close home food production is to (or below) what people eat; 1 = at or under demand. */
+function foodTightness(nation: Nation, content: Content): number {
+  const demand = annualDemand(nation, content).food;
+  if (demand <= 0) return 0;
+  const ratio = nation.lastTick.resources.production.food / demand;
+  return clamp((1.25 - ratio) / 0.25, 0, 1);
 }
 
 /** Shift research priority between branches, or hold. Wants follow what the nation is short of. */

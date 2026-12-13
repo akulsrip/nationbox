@@ -4,7 +4,7 @@ import type { BranchId, FactionId, GovernmentType, Ministry } from '../content/t
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 export type NationId = string;
 
@@ -132,6 +132,11 @@ export interface ProvinceState {
   health: { food: number; timber: number };
   /** Finite reserves left (same units as map.provinces[i].resources). */
   reserves: Record<'ore' | 'fuel' | 'uranium' | 'rareMetals', number>;
+  /**
+   * Deposit size discovered here since the start, in the same units as the map's resources. It
+   * adds to the reserves and to the yearly flow the province can yield (see systems/discovery.ts).
+   */
+  found: Record<'ore' | 'fuel' | 'uranium' | 'rareMetals', number>;
   /**
    * 0..1 separatist unrest. Only provinces whose culture differs from their owner's build it;
    * the real value keeps building under repression (see systems/cultures.ts).

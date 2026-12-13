@@ -133,6 +133,21 @@ export interface Balance {
     /** World supply / world demand at the start, per resource (see calibrateResources). */
     calibration: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
     depletionRatePerYear: number;
+    /** PLACEHOLDER deposit discovery (see systems/discovery.ts). */
+    discovery: {
+      /** Chance per nation per year of finding a new deposit, at the reference infrastructure share. */
+      chancePerYear: number;
+      /** Infrastructure budget share at which the chance is exactly chancePerYear. */
+      referenceInfrastructure: number;
+      /** Largest chance multiplier from spending. */
+      maxSpendFactor: number;
+      /** Relative odds of each resource being the one found. */
+      weights: Record<'ore' | 'fuel' | 'uranium' | 'rareMetals', number>;
+      /** Size of a find as a share of the world's initial total of that resource. */
+      sizeShare: Record<'ore' | 'fuel' | 'uranium' | 'rareMetals', number>;
+      /** Finds are scaled by a random factor in [1 - spread, 1 + spread]. */
+      sizeSpread: number;
+    };
     capacityPerUnit: Record<ResourceId, number>;
     foodPerMillion: number;
     civilianUse: { timber: number; ore: number; fuel: number };
@@ -168,6 +183,10 @@ export interface Balance {
     startShare: [number, number];
     /** Reference share for the AI's "already large" penalty. */
     shareReference: number;
+    /** PLACEHOLDER: standing AI wish for research spending, before the other reasons. */
+    baselineNeed: number;
+    /** How strongly the AI resists spending above shareReference on research. */
+    saturationSlope: number;
   };
   backstory: {
     /** Years of history simulated before the start date (0 turns the backstory off). */

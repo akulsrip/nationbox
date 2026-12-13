@@ -1,0 +1,140 @@
+import { DAYS_PER_TICK, createWorld, defaultContent, stepWithAi } from '@nationbox/sim';
+import type { Content, GameState, ProvinceState, TradedResource } from '@nationbox/sim';
+
+/** Metrics of one run, compared against the target bands in docs/balance.md. */
+export interface BalanceMetrics {
+  seed: number;
+  years: number;
+  stabilityMean: number;
+  stabilityMinEver: number;
+  /** Share of monthly samples (per resource and nation-free) with the world price at its cap. */
+  priceAtCap: Record<TradedResource, number>;
+  priceAtCapWorst: number;
+  /** Share of the initial finite reserves (ore, fuel, uranium, rare) left at the end. */
+  reservesLeft: number;
+  techsGained: number;
+  techsFinal: number;
+  researchShare: number;
+  /** Annualised value of goods traded divided by total output, averaged over the run. */
+  tradeShare: number;
+  zeroTreasuryShare: number;
+  /** Largest final-over-start output ratio of any nation. */
+  maxGrowth: number;
+  rejected: number;
+}
+
+export interface Band {
+  min?: number;
+  max?: number;
+}
+
+/** PLACEHOLDER target bands, agreed with Luka (see docs/balance.md). */
+export const TARGET_BANDS: Record<string, Band> = {
+  stabilityMean: { min: 0.4, max: 0.6 },
+  stabilityMinEver: { min: 0.25 },
+  priceAtCapWorst: { max: 0.05 },
+  reservesLeft: { min: 0.2, max: 0.5 },
+  techsFinal: { min: 7, max: 12 },
+  tradeShare: { min: 0.05, max: 0.15 },
+  zeroTreasuryShare: { max: 1 / 3 },
+  maxGrowth: { max: 3 },
+  rejected: { max: 0 },
+};
+
+export function inBand(value: number, band: Band | undefined): boolean {
+  if (!band) return true;
+  return (
+    (band.min === undefined || value >= band.min) && (band.max === undefined || value <= band.max)
+  );
+}
+
+const TRADED: TradedResource[] = ['food', 'timber', 'ore', 'fuel'];
+const FINITE = ['ore', 'fuel', 'uranium', 'rareMetals'] as const;
+
+function reservesFraction(state: GameState): number {
+  let initial = 0;
+  let left = 0;
+  for (const r of FINITE) {
+    state.map.provinces.forEach((p, i) => {
+      initial += p.resources[r];
+      left += (state.provinceState[i] as ProvinceState).reserves[r];
+    });
+  }
+  return initial > 0 ? left / initial : 0;
+}
+
+const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+
+export interface RunOptions {
+  seed: number;
+  years: number;
+  nations?: number;
+  content?: Content;
+}
+
+/** Run one headless AI-only game and collect balance metrics. */
+export function measure(opts: RunOptions): BalanceMetrics {
+  const content = opts.content ?? defaultContent;
+  let state = createWorld({ seed: opts.seed, nations: opts.nations ?? 6 }, content);
+  const dpt = DAYS_PER_TICK[state.config.tickLength];
+  const yearsPerTick = dpt / 365;
+  const ticks = Math.ceil((opts.years * 365) / dpt);
+  const sampleEvery = Math.max(1, Math.round(30 / dpt));
+  const startTechs = state.nations.map((n) => n.research.techs.length);
+  const startOutput = state.nations.map((n) => Math.max(1e-9, n.lastTick.output));
+  const caps = Object.fromEntries(
+    TRADED.map((r) => [
+      r,
+      content.balance.market.basePrice[r] * content.balance.market.maxPriceFactor * 0.999,
+    ]),
+  ) as Record<TradedResource, number>;
+  const atCap: Record<TradedResource, number> = { food: 0, timber: 0, ore: 0, fuel: 0 };
+  const stability: number[] = [];
+  const researchShares: number[] = [];
+  const tradeShares: number[] = [];
+  let samples = 0;
+  let minEver = 1;
+  let rejected = 0;
+  for (let t = 0; t < ticks; t++) {
+    const step = stepWithAi(state, content);
+    state = step.state;
+    rejected += step.events.filter((e) => e.type === 'actionRejected').length;
+    for (const n of state.nations) minEver = Math.min(minEver, n.resources.stability);
+    if (state.tick % sampleEvery !== 0) continue;
+    samples += 1;
+    for (const r of TRADED) if (state.market.price[r] >= caps[r]) atCap[r] += 1;
+    for (const n of state.nations) {
+      stability.push(n.resources.stability);
+      researchShares.push(n.policy.budget.research);
+    }
+    const output = state.nations.reduce((a, n) => a + n.lastTick.output, 0);
+    const traded = state.relations.reduce((a, r) => a + r.trade, 0) / yearsPerTick;
+    if (output > 0) tradeShares.push(traded / output);
+  }
+  const share = (r: TradedResource): number => atCap[r] / Math.max(1, samples);
+  const priceAtCap = {
+    food: share('food'),
+    timber: share('timber'),
+    ore: share('ore'),
+    fuel: share('fuel'),
+  };
+  const techs = state.nations.map((n) => n.research.techs.length);
+  return {
+    seed: opts.seed,
+    years: opts.years,
+    stabilityMean: mean(stability),
+    stabilityMinEver: minEver,
+    priceAtCap,
+    priceAtCapWorst: Math.max(...Object.values(priceAtCap)),
+    reservesLeft: reservesFraction(state),
+    techsGained: mean(techs.map((x, i) => x - (startTechs[i] ?? 0))),
+    techsFinal: mean(techs),
+    researchShare: mean(researchShares),
+    tradeShare: mean(tradeShares),
+    zeroTreasuryShare:
+      state.nations.filter((n) => n.resources.treasury <= 0.01 * n.lastTick.output).length /
+      state.nations.length,
+    maxGrowth: Math.max(...state.nations.map((n, i) => n.lastTick.output / (startOutput[i] ?? 1))),
+    rejected,
+  };
+}

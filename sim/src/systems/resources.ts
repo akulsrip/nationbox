@@ -30,6 +30,7 @@ export function initialProvinceState(map: WorldMap): ProvinceState[] {
       uranium: p.resources.uranium,
       rareMetals: p.resources.rareMetals,
     },
+    found: { ore: 0, fuel: 0, uranium: 0, rareMetals: 0 },
   }));
 }
 
@@ -54,7 +55,8 @@ export function potentialOutput(
     if (!map || !ps) throw new Error(`Province ${id} missing`);
     total.food += map.resources.food * ps.health.food * foodFactor;
     total.timber += map.resources.timber * ps.health.timber * timberFactor;
-    for (const r of FINITE) total[r] += Math.min(ps.reserves[r], map.resources[r] * rate);
+    for (const r of FINITE)
+      total[r] += Math.min(ps.reserves[r], (map.resources[r] + ps.found[r]) * rate);
   }
   return total;
 }
@@ -123,7 +125,9 @@ export function produceResources(state: GameState, nation: Nation, content: Cont
     if (!map) continue;
     for (const r of FINITE) {
       const take =
-        Math.min(ps.reserves[r], map.resources[r] * x.depletionRatePerYear) * coverage * dt;
+        Math.min(ps.reserves[r], (map.resources[r] + ps.found[r]) * x.depletionRatePerYear) *
+        coverage *
+        dt;
       ps.reserves[r] = Math.max(0, ps.reserves[r] - take);
     }
     for (const r of ['food', 'timber'] as const) {

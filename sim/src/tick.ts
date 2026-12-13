@@ -11,6 +11,7 @@ import { updateResearch } from './systems/research';
 import { updateEconomy, updatePoliticalCapital } from './systems/economy';
 import { consumeResources, produceResources } from './systems/resources';
 import { updateMarket } from './systems/market';
+import { updateDiscovery } from './systems/discovery';
 import { updateInteractions } from './systems/interactions';
 import { updateUnrest } from './systems/cultures';
 import { updatePolitics } from './systems/politics';
@@ -54,6 +55,7 @@ export function tick(
   updateInteractions(state, rng, content);
   for (const r of updateCabinet(state, rng, content))
     events.push({ type: 'ministerResigned', ...r });
+  updateDiscovery(state, rng, content);
   state.rng = rng.state();
 
   for (const nation of state.nations) produceResources(state, nation, content);
