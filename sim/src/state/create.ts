@@ -6,6 +6,7 @@ import { runBackstory } from './backstory';
 import type { Content, EraDef, GovernmentType } from '../content/types';
 import { generateCabinet } from '../systems/ministers';
 import { startingTechs } from '../systems/research';
+import { initialForces } from '../systems/war';
 import { emptyTrade, initialMarket, proximity } from '../systems/market';
 import {
   calibrateResources,
@@ -132,6 +133,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         priorities: { agriculture: 0.25, industry: 0.25, extraction: 0.25, science: 0.25 },
         progress: { agriculture: 0, industry: 0, extraction: 0, science: 0 },
       },
+      forces: initialForces(military, content),
       aiControlled: true,
       population,
       provinces: [...seed.provinces],
@@ -216,6 +218,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     history: backstory.history,
     nations,
     relations: relationsFromMap(map, layout.owner, nations, rng, content, backstory.grudge),
+    wars: [],
   };
 }
 
@@ -285,6 +288,7 @@ function relationsFromMap(
         trade: 0,
         deal: false,
         embargo: null,
+        truceUntil: 0,
         border: v.border,
         seaLinks: v.seaLinks,
         // Distance only matters for pairs without a land border.

@@ -73,7 +73,13 @@ export interface EraDef {
 export type BranchId = 'agriculture' | 'industry' | 'extraction' | 'science';
 
 export type TechEffectKind =
-  'foodYield' | 'timberYield' | 'civilianOutput' | 'extractionEfficiency' | 'researchSpeed';
+  | 'foodYield'
+  | 'timberYield'
+  | 'civilianOutput'
+  | 'extractionEfficiency'
+  | 'researchSpeed'
+  | 'attack'
+  | 'defence';
 
 export interface TechDef {
   id: string;
@@ -84,6 +90,113 @@ export interface TechDef {
   /** Research points for a reference-sized economy. */
   cost: number;
   effects: { kind: TechEffectKind; amount: number }[];
+}
+
+export type UnitId = 'infantry' | 'armour' | 'artillery';
+
+/** A division type (data/units.json). Strengths are per division, before stance, terrain and supply. */
+export interface UnitDef {
+  id: UnitId;
+  label: string;
+  attack: number;
+  defence: number;
+  /** Millions of people to raise one division. */
+  manpower: number;
+  ore: number;
+  fuel: number;
+  /** Share of newly built divisions that are of this type; shares sum to 1. */
+  buildShare: number;
+}
+
+export type Stance = 'hold' | 'defend' | 'advance';
+
+/** PLACEHOLDER war numbers (data/balance.json "war"); see docs/war.md. */
+export interface WarBalance {
+  /** Combat is resolved every this many days. */
+  combatEveryDays: number;
+  /** Divisions a nation keeps per unit of military industry. */
+  divisionsPerMilitaryIndustry: number;
+  /** Share of the gap between wanted and actual forces closed per year. */
+  buildRatePerYear: number;
+  declareCost: number;
+  /** Extra political capital for declaring war without a casus belli. */
+  noCasusBelliCost: number;
+  /** War support lost at once by declaring without a casus belli. */
+  noCasusBelliWarSupport: number;
+  peaceCost: number;
+  /** Ticks during which a pair that made peace cannot fight again, in years. */
+  truceYears: number;
+  /** Tension held at least this high between nations at war. */
+  warTension: number;
+  stance: Record<Stance, { attack: number; defence: number }>;
+  /** Border length counted for a strait crossing, and its attack factor. */
+  straitWeight: number;
+  straitAttackFactor: number;
+  /** Defence factor per unit of province elevation (0..1). */
+  terrainDefencePerElevation: number;
+  entrenchPerWeek: number;
+  /** Defence bonus at full entrenchment. */
+  maxEntrenchBonus: number;
+  /** Losses per week per unit of enemy strength engaged. */
+  lethality: number;
+  /** Most of the engaged forces that can be lost in one combat round. */
+  maxLossShare: number;
+  /** Attack over defence needed before a province starts to fall. */
+  breakthroughRatio: number;
+  advancePerWeek: number;
+  /** Most progress a province can make toward falling in one week, however lopsided the odds. */
+  maxAdvancePerWeek: number;
+  progressDecayPerWeek: number;
+  /** Extra weight for front pairs that lead to the objective province. */
+  objectiveWeight: number;
+  /** Supply: share lost per share of own provinces occupied, and the floor. */
+  occupiedSupplyPenalty: number;
+  minSupply: number;
+  /** War support lost per share of forces lost, and per year of war. */
+  warSupportPerLossShare: number;
+  warWearinessPerYear: number;
+  /** Stability target change per share of own provinces occupied, and when war support is low. */
+  stabilityPerOccupiedShare: number;
+  stabilityPerLowWarSupport: number;
+  /** Extra military faction power target while at war. */
+  militaryPowerAtWar: number;
+  /** Political capital the occupier loses per occupied province per year. */
+  occupationPoliticalCapitalPerYear: number;
+  /** Casus belli: grudge or claim at least this strong counts as one. */
+  casusBelliThreshold: number;
+  peace: {
+    /** War score (own view) at which a side can impose its terms. */
+    winScore: number;
+    /** Losing side accepts when its war support is below this. */
+    surrenderWarSupport: number;
+    /** A refusing winner accepts after this many years of war. */
+    stalemateYears: number;
+    /** Winner accepts a loser's request when its own war support is below this. */
+    winnerWarSupport: number;
+    /** Score at which the loser surrenders automatically. */
+    autoSurrenderScore: number;
+    /** A nation never gives up its capital, and keeps at least this many provinces. */
+    minProvincesLeft: number;
+    grudgePerLoss: number;
+    /** Tension after a peace. */
+    tensionAfterPeace: number;
+  };
+  ai: {
+    /** Base reluctance to start a war, subtracted from the desire. */
+    reluctance: number;
+    tension: number;
+    grudge: number;
+    claims: number;
+    strengthEdge: number;
+    warSupport: number;
+    aggressive: number;
+    cautious: number;
+    /** Ratio of own to enemy strength at which advance becomes attractive. */
+    advanceRatio: number;
+    /** Share of the war score deficit that makes the AI sue for peace. */
+    sueScore: number;
+    sueWarSupport: number;
+  };
 }
 
 export interface Balance {
@@ -268,6 +381,7 @@ export interface Balance {
     dealMaxTension: number;
     dependenceSmoothingPerYear: number;
   };
+  war: WarBalance;
   ai: {
     budgetStep: number;
     taxStep: number;
@@ -283,5 +397,6 @@ export interface Content {
   eras: readonly EraDef[];
   /** Techs in file order; within a branch each tech needs the one before it. */
   techs: readonly TechDef[];
+  units: readonly UnitDef[];
   balance: Balance;
 }

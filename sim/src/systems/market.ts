@@ -3,6 +3,7 @@ import type { Content } from '../content/types';
 import type { GameState, Nation, NationTickStats, TradedResource } from '../state/types';
 import { TRADED } from '../state/types';
 import { annualDemand } from './resources';
+import { atWar } from './war';
 import { yearsPerTick } from './economy';
 
 export const emptyTrade = (): NationTickStats['trade'] => ({
@@ -77,7 +78,7 @@ export function updateMarket(state: GameState, content: Content): void {
     });
 
     for (const rel of state.relations) {
-      if (rel.embargo !== null) continue;
+      if (rel.embargo !== null || atWar(state, rel.a, rel.b)) continue;
       const ai = index.get(rel.a);
       const bi = index.get(rel.b);
       if (ai === undefined || bi === undefined) continue;

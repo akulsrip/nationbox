@@ -8,6 +8,8 @@ import {
   saveState,
   stateHash,
   stepWithAi,
+  totalForces,
+  warsOf,
   DAYS_PER_TICK,
 } from '@nationbox/sim';
 import type { GameState } from '@nationbox/sim';
@@ -33,6 +35,8 @@ const TICK_COLUMNS = [
   'budget_infrastructure',
   'budget_research',
   'techs',
+  'divisions',
+  'wars',
   'output',
   'revenue',
   'max_tension',
@@ -81,6 +85,8 @@ function csvRows(state: GameState): string[] {
       num(n.policy.budget.infrastructure),
       num(n.policy.budget.research),
       n.research.techs.length,
+      num(totalForces(n)),
+      warsOf(state, n.id).length,
       num(n.lastTick.output),
       num(n.lastTick.revenue),
       num(n.lastTick.maxTension),

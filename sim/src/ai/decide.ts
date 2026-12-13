@@ -9,6 +9,18 @@ import { BRANCH_IDS, nextTech } from '../systems/research';
 import { conscriptionShare } from '../systems/economy';
 import { annualDemand } from '../systems/resources';
 import { proximity } from '../systems/market';
+import {
+  armyStrength,
+  cannotDeclare,
+  casusBelliAgainst,
+  declarationCost,
+  enemyOf,
+  objectiveCandidates,
+  peaceAcceptable,
+  warBetween,
+  warScore,
+  warsOf,
+} from '../systems/war';
 import type { DecisionRecord, Reason } from './types';
 
 export interface AiOutput {
@@ -20,6 +32,8 @@ interface Option {
   choice: string;
   reasons: Reason[];
   action?: Action;
+  /** The option wants political capital the nation does not have yet: other spending waits. */
+  saving?: boolean;
 }
 
 const HOLD_BIAS = 0.08;
@@ -49,17 +63,37 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
   const rng = Rng.fromSeed('ai', state.seed, state.tick, nationId);
   const out: AiOutput = { actions: [], decisions: [] };
 
+  // War comes first: it needs the most political capital, and a nation that wants one saves up.
+  const warPick = pick(
+    state,
+    nation,
+    'war',
+    warOptions(state, nation, content, rng, nation.resources.politicalCapital),
+    content,
+  );
+  const warCost =
+    warPick.action?.type === 'declareWar'
+      ? declarationCost(
+          state,
+          nation,
+          state.nations.find(
+            (n) => n.id === (warPick.action as { target: string }).target,
+          ) as Nation,
+          content,
+        )
+      : warPick.action?.type === 'proposePeace'
+        ? content.balance.war.peaceCost
+        : 0;
+  const pcStart = warPick.saving ? 0 : nation.resources.politicalCapital - warCost;
   const budgetPick = pick(
     state,
     nation,
     'budget',
-    budgetOptions(state, nation, content, rng, nation.resources.politicalCapital),
+    budgetOptions(state, nation, content, rng, pcStart),
     content,
   );
   // Political capital left for the tax decision after any budget change this turn.
-  const pcLeft =
-    nation.resources.politicalCapital -
-    (budgetPick.action ? content.balance.politics.budgetChangeCost : 0);
+  const pcLeft = pcStart - (budgetPick.action ? content.balance.politics.budgetChangeCost : 0);
   const taxPick = pick(state, nation, 'tax', taxOptions(nation, content, rng, pcLeft), content);
   const pcAfterTax = pcLeft - (taxPick.action ? content.balance.politics.taxChangeCost : 0);
   const tradePick = pick(
@@ -91,7 +125,7 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     researchOptions(nation, content, rng, pcAfterCabinet),
     content,
   );
-  for (const picked of [budgetPick, taxPick, tradePick, cabinetPick, researchPick]) {
+  for (const picked of [warPick, budgetPick, taxPick, tradePick, cabinetPick, researchPick]) {
     out.decisions.push(picked.record);
     if (picked.action) out.actions.push(picked.action);
   }
@@ -104,7 +138,7 @@ function pick(
   kind: DecisionRecord['kind'],
   options: Option[],
   content: Content,
-): { record: DecisionRecord; action: Action | undefined } {
+): { record: DecisionRecord; action: Action | undefined; saving: boolean } {
   const scored = options
     .map((o) => ({ ...o, score: score(o.reasons) }))
     .sort((a, b) => b.score - a.score || (a.choice < b.choice ? -1 : 1));
@@ -117,6 +151,7 @@ function pick(
   void content;
   return {
     action: best.action,
+    saving: best.saving === true,
     record: {
       tick: state.tick,
       date: state.date,
@@ -448,6 +483,7 @@ function tradeOptions(
   const shortage = 1 - nation.lastTick.resources.civilianFactor;
   for (const rel of state.relations) {
     if (rel.a !== nation.id && rel.b !== nation.id) continue;
+    if (warBetween(state, rel.a, rel.b)) continue; // no deals with an enemy
     const otherId = rel.a === nation.id ? rel.b : rel.a;
     const other = state.nations.find((n) => n.id === otherId);
     if (!other) continue;
@@ -514,6 +550,148 @@ function tradeOptions(
           action: { type: 'setEmbargo', nationId: nation.id, target: otherId, on: true },
         });
       }
+    }
+  }
+  return options;
+}
+
+/** This nation's side of a war, as the war's own orders key. */
+function sideKey(war: { attacker: string }, id: string): 'attacker' | 'defender' {
+  return war.attacker === id ? 'attacker' : 'defender';
+}
+
+/**
+ * War decisions, one per month: stay as things are, start a war on a neighbour (or save the
+ * political capital for one), change a war's stance and objective, or ask for peace.
+ */
+function warOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
+  const w = content.balance.war;
+  const a = w.ai;
+  const noise = content.balance.ai.noise;
+  const options: Option[] = [
+    {
+      choice: 'hold course on war and peace',
+      reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }],
+    },
+  ];
+  const mine = armyStrength(nation, content);
+  const atWarCount = warsOf(state, nation.id).length;
+
+  // Start a war on a neighbour.
+  for (const rel of state.relations) {
+    if (rel.a !== nation.id && rel.b !== nation.id) continue;
+    const other = state.nations.find(
+      (n) => n.id === (rel.a === nation.id ? rel.b : rel.a),
+    ) as Nation;
+    if (warBetween(state, nation.id, other.id) || state.tick < rel.truceUntil) continue;
+    if (rel.border <= 0 && rel.seaLinks <= 0) continue;
+    const grudge = rel.a === nation.id ? rel.grudge.a : rel.grudge.b;
+    const ratio = mine / Math.max(1e-6, armyStrength(other, content));
+    const cb = casusBelliAgainst(state, nation, other, content);
+    const reasons: Reason[] = [
+      { factor: 'reluctance to fight', contribution: -a.reluctance },
+      { factor: 'tension with them', contribution: a.tension * rel.tension },
+      { factor: 'old grudge', contribution: a.grudge * grudge },
+      {
+        factor: 'claims on their land',
+        contribution: a.claims * claimedShare(state, nation, other),
+      },
+      { factor: 'stronger army', contribution: a.strengthEdge * clamp((ratio - 1) / 2, -1, 1) },
+      {
+        factor: 'public backs war',
+        contribution: a.warSupport * (nation.resources.warSupport - 0.4),
+      },
+      {
+        factor: 'aggressive leader',
+        contribution: a.aggressive * (nation.traits.aggressive - 0.5),
+      },
+      { factor: 'cautious leader', contribution: a.cautious * (nation.traits.cautious - 0.5) },
+      { factor: 'already at war', contribution: -1.5 * atWarCount },
+      { factor: 'stable at home', contribution: 0.6 * (nation.resources.stability - 0.5) },
+      {
+        factor: cb === 'none' ? 'no casus belli' : `casus belli: ${cb}`,
+        contribution: cb === 'none' ? -0.4 : 0.2,
+      },
+      { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+    ];
+    const label = `declare war on ${other.id}`;
+    if (cannotDeclare(state, nation, other, content) === null) {
+      options.push({
+        choice: label,
+        reasons,
+        action: { type: 'declareWar', nationId: nation.id, target: other.id },
+      });
+    } else if (pc < declarationCost(state, nation, other, content)) {
+      options.push({
+        choice: `save political capital for war on ${other.id}`,
+        reasons: [...reasons, { factor: 'not enough political capital yet', contribution: -0.05 }],
+        saving: true,
+      });
+    }
+  }
+
+  // Orders and peace in the wars already under way.
+  for (const war of warsOf(state, nation.id)) {
+    const enemy = state.nations.find((n) => n.id === enemyOf(war, nation.id)) as Nation;
+    const side = sideKey(war, nation.id);
+    const current = war.orders[side];
+    const ratio = mine / Math.max(1e-6, armyStrength(enemy, content));
+    const score = warScore(state, war, nation.id);
+    const stance = ratio >= a.advanceRatio ? 'advance' : ratio >= 0.8 ? 'hold' : 'defend';
+    const candidates = objectiveCandidates(state, war, nation.id, content);
+    const best = candidates.reduce<number | null>((b, id) => {
+      const pop = (state.map.provinces[id] as { population: number }).population;
+      const bonus = enemy.capital === id ? 10 : 0;
+      const bestPop =
+        b === null
+          ? -1
+          : (state.map.provinces[b] as { population: number }).population +
+            (enemy.capital === b ? 10 : 0);
+      return pop + bonus > bestPop ? id : b;
+    }, null);
+    const objective = stance === 'advance' ? best : null;
+    if (stance !== current.stance || (stance === 'advance' && current.objective !== objective)) {
+      options.push({
+        choice: `orders for ${war.id}: ${stance}${objective === null ? '' : ` toward province ${objective}`}`,
+        reasons: [
+          {
+            factor: `army ratio ${Math.round(ratio * 100) / 100} calls for ${stance}`,
+            contribution: 0.2 + 0.1 * Math.abs(ratio - 1),
+          },
+          { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+        ],
+        action: {
+          type: 'setFrontOrders',
+          nationId: nation.id,
+          warId: war.id,
+          stance,
+          objective,
+        },
+      });
+    }
+    if (pc >= w.peaceCost && peaceAcceptable(state, war, nation.id, content)) {
+      options.push({
+        choice: `ask for peace in ${war.id}`,
+        reasons: [
+          { factor: 'losing the war', contribution: 2 * Math.max(0, -score - a.sueScore) },
+          {
+            factor: 'war support is low',
+            contribution: 1.5 * Math.max(0, 0.45 - nation.resources.warSupport),
+          },
+          {
+            factor: 'winning: impose terms',
+            contribution: score >= w.peace.winScore ? 0.3 + score : 0,
+          },
+          { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+        ],
+        action: { type: 'proposePeace', nationId: nation.id, warId: war.id },
+      });
     }
   }
   return options;

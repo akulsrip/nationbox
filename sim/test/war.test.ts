@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import {
+  cloneData,
+  defaultContent,
+  frontPairs,
+  stateHash,
+  tick,
+  totalForces,
+  warScore,
+  warsOf,
+} from '../src';
+import type { GameState, Nation } from '../src';
+import { makeWorld, rejections, run } from './helpers';
+
+/** The first pair of nations that share a land border or strait. */
+function neighbours(state: GameState): [string, string] {
+  const rel = state.relations.find((r) => r.border > 0 || r.seaLinks > 0);
+  if (!rel) throw new Error('no neighbours');
+  return [rel.a, rel.b];
+}
+
+/** A copy of the state with plenty of political capital, so declarations are affordable. */
+function funded(state: GameState): GameState {
+  const s = { ...state, nations: cloneData(state.nations) };
+  for (const n of s.nations) n.resources.politicalCapital = 100;
+  return s;
+}
+
+function declare(state: GameState, a: string, b: string): GameState {
+  const result = tick(funded(state), { actions: [{ type: 'declareWar', nationId: a, target: b }] });
+  expect(rejections(result.events)).toEqual([]);
+  return result.state;
+}
+
+const nationOf = (s: GameState, id: string): Nation => s.nations.find((n) => n.id === id) as Nation;
+
+describe('forces', () => {
+  it('exist, follow military industry and stay finite and non-negative', () => {
+    const state = run(makeWorld(42, 6), 365);
+    for (const n of state.nations) {
+      expect(totalForces(n)).toBeGreaterThan(0);
+      for (const v of Object.values(n.forces)) {
+        expect(Number.isFinite(v)).toBe(true);
+        expect(v).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+});
+
+describe('declaring war', () => {
+  it('starts a war, costs political capital and refuses a second war on the same pair', () => {
+    const state = makeWorld(42, 6);
+    const [a, b] = neighbours(state);
+    const s = declare(state, a, b);
+    expect(s.wars.length).toBe(1);
+    expect(warsOf(s, a).length).toBe(1);
+    expect(nationOf(s, a).resources.politicalCapital).toBeLessThan(100);
+    const again = tick(s, { actions: [{ type: 'declareWar', nationId: a, target: b }] });
+    expect(rejections(again.events)[0]?.reason).toBe('already at war');
+  });
+
+  it('needs the political capital', () => {
+    const state = makeWorld(42, 6);
+    const [a, b] = neighbours(state);
+    const poor = { ...state, nations: cloneData(state.nations) };
+    nationOf(poor, a).resources.politicalCapital = 1;
+    const r = tick(poor, { actions: [{ type: 'declareWar', nationId: a, target: b }] });
+    expect(rejections(r.events)[0]?.reason).toMatch(/political capital/);
+  });
+
+  it('is only possible against a neighbour', () => {
+    const state = makeWorld(42, 6);
+    const first = state.nations[0] as Nation;
+    const far = state.nations.find(
+      (n) =>
+        n.id !== first.id &&
+        !state.relations.some(
+          (r) =>
+            (r.border > 0 || r.seaLinks > 0) &&
+            ((r.a === first.id && r.b === n.id) || (r.b === first.id && r.a === n.id)),
+        ),
+    );
+    if (!far) return; // every pair touches in this world
+    const r = tick(funded(state), {
+      actions: [{ type: 'declareWar', nationId: first.id, target: far.id }],
+    });
+    expect(rejections(r.events)[0]?.reason).toBe('no land or strait border');
+  });
+});
+
+describe('fighting', () => {
+  it('forms fronts along the border', () => {
+    const state = makeWorld(42, 6);
+    const [a, b] = neighbours(state);
+    const s = declare(state, a, b);
+    expect(frontPairs(s, s.wars[0] as never, defaultContent).length).toBeGreaterThan(0);
+  });
+
+  it('a lopsided war takes provinces, scores one way, and ends with a truce', () => {
+    const state = makeWorld(42, 6);
+    const [a, b] = neighbours(state);
+    const start = funded(declare(state, a, b));
+    const att = nationOf(start, a);
+    const def = nationOf(start, b);
+    for (const k of Object.keys(att.forces) as (keyof typeof att.forces)[]) {
+      att.forces[k] *= 20;
+      def.forces[k] *= 0.05;
+    }
+    const before = att.provinces.length;
+    let s = start;
+    let maxScore = -1;
+    for (let t = 0; t < 365 * 6 && s.wars.length > 0; t++) {
+      s = tick(s, { actions: [] }).state;
+      const war = s.wars[0];
+      if (war) maxScore = Math.max(maxScore, warScore(s, war, a));
+    }
+    expect(maxScore).toBeGreaterThan(0);
+    expect(s.wars.length).toBe(0);
+    expect(nationOf(s, a).provinces.length).toBeGreaterThanOrEqual(before);
+    expect(nationOf(s, b).provinces.length).toBeGreaterThanOrEqual(1);
+    expect(s.provinceState.every((p) => p.occupier === null)).toBe(true);
+    const rel = s.relations.find((r) => r.a === a && r.b === b);
+    expect(rel!.truceUntil).toBeGreaterThan(s.tick);
+    // A truce blocks a new war.
+    const again = tick(funded(s), { actions: [{ type: 'declareWar', nationId: a, target: b }] });
+    expect(rejections(again.events)[0]?.reason).toBe('truce in force');
+    // Provinces are still owned exactly once.
+    const owned = s.nations.flatMap((n) => n.provinces);
+    expect(new Set(owned).size).toBe(owned.length);
+  });
+
+  it('war scores of the two sides are opposite', () => {
+    const state = makeWorld(42, 6);
+    const [a, b] = neighbours(state);
+    let s = declare(state, a, b);
+    for (let t = 0; t < 200 && s.wars.length > 0; t++) s = tick(s, { actions: [] }).state;
+    const war = s.wars[0];
+    if (!war) return;
+    expect(warScore(s, war, a) + warScore(s, war, b)).toBeCloseTo(0, 9);
+  });
+
+  it('stops trade between nations at war', () => {
+    const state = makeWorld(42, 6);
+    const [a, b] = neighbours(state);
+    let s = declare(state, a, b);
+    for (let t = 0; t < 60 && s.wars.length > 0; t++) {
+      s = tick(s, { actions: [] }).state;
+      expect(s.relations.find((r) => r.a === a && r.b === b)?.trade).toBe(0);
+    }
+  });
+
+  it('orders can be set, and an unknown objective is rejected', () => {
+    const state = makeWorld(42, 6);
+    const [a, b] = neighbours(state);
+    const s = declare(state, a, b);
+    const war = s.wars[0]!;
+    const ok = tick(s, {
+      actions: [
+        { type: 'setFrontOrders', nationId: a, warId: war.id, stance: 'hold', objective: null },
+      ],
+    });
+    expect(rejections(ok.events)).toEqual([]);
+    expect(ok.state.wars[0]!.orders.attacker.stance).toBe('hold');
+    const bad = tick(s, {
+      actions: [
+        { type: 'setFrontOrders', nationId: a, warId: war.id, stance: 'advance', objective: 9999 },
+      ],
+    });
+    expect(rejections(bad.events).length).toBe(1);
+  });
+
+  it('is deterministic', () => {
+    const state = makeWorld(42, 6);
+    const [a, b] = neighbours(state);
+    const run1 = (): string => {
+      let s = declare(state, a, b);
+      for (let t = 0; t < 400; t++) s = tick(s, { actions: [] }).state;
+      return stateHash(s);
+    };
+    expect(run1()).toBe(run1());
+  });
+});
+
+describe('war in an AI run', () => {
+  it('keeps every province owned exactly once and every nation valid', () => {
+    const s = run(makeWorld(6, 6), 365 * 20);
+    for (const n of s.nations) {
+      expect(n.provinces.length).toBeGreaterThan(0);
+      expect(n.provinces[0]).toBe(n.capital);
+    }
+    const owned = s.nations.flatMap((n) => n.provinces);
+    expect(new Set(owned).size).toBe(owned.length);
+  });
+});

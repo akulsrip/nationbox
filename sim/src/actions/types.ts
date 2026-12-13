@@ -1,4 +1,4 @@
-import type { BranchId, Ministry } from '../content/types';
+import type { BranchId, Ministry, Stance } from '../content/types';
 import type { BudgetShares, NationId } from '../state/types';
 
 /**
@@ -12,7 +12,10 @@ export type Action =
   | SetEmbargoAction
   | SetTitlePresetAction
   | SetMinisterAction
-  | SetResearchPrioritiesAction;
+  | SetResearchPrioritiesAction
+  | DeclareWarAction
+  | SetFrontOrdersAction
+  | ProposePeaceAction;
 
 export interface SetBudgetAction {
   type: 'setBudget';
@@ -63,4 +66,31 @@ export interface SetResearchPrioritiesAction {
   type: 'setResearchPriorities';
   nationId: NationId;
   priorities: Record<BranchId, number>;
+}
+
+/**
+ * Declare war on a neighbour (shared border or strait). Costs political capital, more without a
+ * casus belli (a grudge or a claim), which also costs war support. Not possible during a truce.
+ */
+export interface DeclareWarAction {
+  type: 'declareWar';
+  nationId: NationId;
+  target: NationId;
+}
+
+/** Set the stance and objective of the nation's forces in one war. */
+export interface SetFrontOrdersAction {
+  type: 'setFrontOrders';
+  nationId: NationId;
+  warId: string;
+  stance: Stance;
+  /** Enemy-held province to aim the advance at, or null for none. */
+  objective: number | null;
+}
+
+/** Ask for peace. Fails unless the other side would accept (see peaceAcceptable). */
+export interface ProposePeaceAction {
+  type: 'proposePeace';
+  nationId: NationId;
+  warId: string;
 }

@@ -1,10 +1,17 @@
 import type { GameDate, TickLength } from '../core/calendar';
 import type { RngState } from '../core/rng';
-import type { BranchId, FactionId, GovernmentType, Ministry } from '../content/types';
+import type {
+  BranchId,
+  FactionId,
+  GovernmentType,
+  Ministry,
+  Stance,
+  UnitId,
+} from '../content/types';
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 export type NationId = string;
 
@@ -38,6 +45,30 @@ export interface GameState {
    * PLACEHOLDER until diplomacy exists.
    */
   relations: Relation[];
+  /** Wars in progress, oldest first. A pair of nations has at most one war at a time. */
+  wars: War[];
+}
+
+/** Orders for one side of a war: what its forces do along the fronts. */
+export interface WarOrders {
+  stance: Stance;
+  /** Enemy-held province the advance is aimed at, or null. */
+  objective: number | null;
+}
+
+/** How a war began, which sets its effect on war support and tension. */
+export type CasusBelli = 'grudge' | 'claim' | 'none';
+
+export interface War {
+  /** `attacker>defender@tick`. */
+  id: string;
+  attacker: NationId;
+  defender: NationId;
+  startTick: number;
+  casusBelli: CasusBelli;
+  orders: { attacker: WarOrders; defender: WarOrders };
+  /** Divisions lost so far by each side. */
+  losses: { attacker: number; defender: number };
 }
 
 /** A province changing hands during the backstory. */
@@ -94,6 +125,8 @@ export interface Nation {
   policy: Policy;
   /** Unlocked techs, research priorities and progress (see systems/research.ts). */
   research: ResearchState;
+  /** Divisions by type (fractions allowed: a division can be worn down). Follows military industry. */
+  forces: Record<UnitId, number>;
   /** One minister per ministry, in the order of MINISTRIES. */
   cabinet: Minister[];
   factions: Faction[];
@@ -142,6 +175,12 @@ export interface ProvinceState {
    * the real value keeps building under repression (see systems/cultures.ts).
    */
   unrest: number;
+  /** The nation holding this province by force, or null when its owner holds it. */
+  occupier: NationId | null;
+  /** 0..1 entrenchment of whoever holds the province, building while it is not attacked. */
+  entrench: number;
+  /** 0..1 progress of the current attack on this province; at 1 it falls. */
+  progress: number;
 }
 
 export interface Resources {
@@ -193,6 +232,8 @@ export interface Relation {
   deal: boolean;
   /** The nation that imposed an embargo (all trade blocked), or null. */
   embargo: NationId | null;
+  /** No war can start between the pair before this tick (set by a peace). */
+  truceUntil: number;
   /** Length of shared land border, in map cell edges. */
   border: number;
   /** Number of sea links between the two nations' provinces. */
