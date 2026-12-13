@@ -4,6 +4,7 @@ import type { BudgetCategory, GameState, Nation, NationId } from '../state/types
 import { BUDGET_CATEGORIES } from '../state/types';
 import type { Action } from '../actions/types';
 import type { Content } from '../content/types';
+import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { conscriptionShare } from '../systems/economy';
 import { proximity } from '../systems/market';
 import type { DecisionRecord, Reason } from './types';
@@ -155,6 +156,7 @@ function needs(nation: Nation, content: Content): Record<BudgetCategory, Reason[
     ],
     infrastructure: [
       saturation('infrastructure'),
+      { factor: 'separatist unrest', contribution: 0.8 * nation.lastTick.unrest },
       {
         factor: 'low extraction coverage',
         contribution: 1.2 * (1 - nation.lastTick.resources.coverage),
@@ -293,6 +295,12 @@ function tradeOptions(
       factor: 'distant partner',
       contribution: touching ? 0 : -0.5 * (1 - proximity(rel.distance, m.farDistance)),
     };
+    const maxTension = dealMaxTension(nation, other, content);
+    const sameCulture: Reason = {
+      factor: 'shared culture eases the deal',
+      contribution: nation.culture === other.culture ? 0.3 : 0,
+    };
+    const claimPressure = claimedShare(state, nation, other) + claimedShare(state, other, nation);
     const jitter: Reason = { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise };
 
     if (rel.embargo === nation.id) {
@@ -307,7 +315,7 @@ function tradeOptions(
         action: { type: 'setEmbargo', nationId: nation.id, target: otherId, on: false },
       });
     } else if (rel.embargo === null) {
-      if (!rel.deal && rel.tension <= m.dealMaxTension && pc >= m.dealCost) {
+      if (!rel.deal && rel.tension <= maxTension && pc >= m.dealCost) {
         options.push({
           choice: `propose trade deal to ${otherId}`,
           reasons: [
@@ -315,9 +323,10 @@ function tradeOptions(
             { factor: 'input shortage', contribution: 0.8 * shortage },
             {
               factor: 'low tension with partner',
-              contribution: 0.6 * (m.dealMaxTension - rel.tension),
+              contribution: 0.6 * (maxTension - rel.tension),
             },
             { factor: 'political cost', contribution: -0.02 * m.dealCost },
+            sameCulture,
             distant,
             jitter,
           ],
@@ -330,6 +339,7 @@ function tradeOptions(
           reasons: [
             { factor: 'high tension with target', contribution: 1.5 * (rel.tension - 0.5) },
             { factor: 'international disapproval', contribution: -0.3 },
+            { factor: 'claims between the two nations', contribution: 1.0 * claimPressure },
             { factor: 'target depends on imports', contribution: 0.5 * meanDependence(other) },
             { factor: 'aggressive leader', contribution: 0.5 * (nation.traits.aggressive - 0.5) },
             { factor: 'cautious leader', contribution: -0.4 * (nation.traits.cautious - 0.5) },

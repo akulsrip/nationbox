@@ -125,6 +125,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         spending: 0,
         welfareEffect: 0.5,
         maxTension: content.balance.interactions.tensionMean,
+        unrest: 0,
         resources: {
           coverage: 1,
           production: emptyAmounts(),

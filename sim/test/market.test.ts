@@ -7,6 +7,7 @@ import {
   cloneData,
   potentialOutput,
   defaultContent,
+  dealMaxTension,
   loadState,
   saveState,
   tick,
@@ -119,7 +120,8 @@ describe('trade actions', () => {
       actions: [{ type: 'proposeTradeDeal', nationId: rel.a, target: rel.b }],
     });
     // Tension is random at start; accept either outcome but check it matches the rule.
-    expect(ok.events.length === 0).toBe(rel.tension <= m.dealMaxTension);
+    const [na, nb] = [rel.a, rel.b].map((id) => state.nations.find((n) => n.id === id)!);
+    expect(ok.events.length === 0).toBe(rel.tension <= dealMaxTension(na!, nb!, defaultContent));
 
     const noRel = state.nations.find(
       (n) =>

@@ -23,6 +23,7 @@ export const emptyAmounts = (): ResourceAmounts => ({
 export function initialProvinceState(map: WorldMap): ProvinceState[] {
   return map.provinces.map((p) => ({
     health: { food: 1, timber: 1 },
+    unrest: 0,
     reserves: {
       ore: p.resources.ore,
       fuel: p.resources.fuel,

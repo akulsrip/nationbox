@@ -10,6 +10,7 @@ import { updateEconomy, updatePoliticalCapital } from './systems/economy';
 import { consumeResources, produceResources } from './systems/resources';
 import { updateMarket } from './systems/market';
 import { updateInteractions } from './systems/interactions';
+import { updateUnrest } from './systems/cultures';
 import { updatePolitics } from './systems/politics';
 import type { GameState } from './state/types';
 
@@ -55,6 +56,7 @@ export function tick(
     consumeResources(state, nation, content);
     updateEconomy(state, nation, content);
     updatePoliticalCapital(state, nation, content);
+    updateUnrest(state, nation, content);
     updatePolitics(state, nation, content);
   }
 

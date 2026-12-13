@@ -1,6 +1,7 @@
 import type { Content } from '../content/types';
 import type { BudgetShares, GameState, Nation, NationId, Relation } from '../state/types';
 import { BUDGET_CATEGORIES } from '../state/types';
+import { dealMaxTension } from '../systems/cultures';
 import type { Action } from './types';
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
@@ -80,7 +81,9 @@ function proposeTradeDeal(
   if (rel.embargo !== null) return { ok: false, reason: 'embargo in force' };
   if (rel.deal) return { ok: false, reason: 'deal already in force' };
   const m = content.balance.market;
-  if (rel.tension > m.dealMaxTension) {
+  const other = state.nations.find((n) => n.id === target);
+  const maxTension = other ? dealMaxTension(nation, other, content) : m.dealMaxTension;
+  if (rel.tension > maxTension) {
     return { ok: false, reason: `tension ${rel.tension.toFixed(2)} too high for a deal` };
   }
   const paid = spendPoliticalCapital(nation, m.dealCost);
