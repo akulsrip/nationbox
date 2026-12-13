@@ -3,8 +3,9 @@ import { Rng } from '../core/rng';
 import type { BudgetCategory, GameState, Nation, NationId } from '../state/types';
 import { BUDGET_CATEGORIES } from '../state/types';
 import type { Action } from '../actions/types';
-import type { Content } from '../content/types';
+import type { BranchId, Content } from '../content/types';
 import { claimedShare, dealMaxTension } from '../systems/cultures';
+import { BRANCH_IDS, nextTech } from '../systems/research';
 import { conscriptionShare } from '../systems/economy';
 import { proximity } from '../systems/market';
 import type { DecisionRecord, Reason } from './types';
@@ -51,7 +52,7 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     state,
     nation,
     'budget',
-    budgetOptions(nation, content, rng, nation.resources.politicalCapital),
+    budgetOptions(state, nation, content, rng, nation.resources.politicalCapital),
     content,
   );
   // Political capital left for the tax decision after any budget change this turn.
@@ -80,7 +81,16 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     cabinetOptions(nation, content, rng, pcAfterTax - tradeCost),
     content,
   );
-  for (const picked of [budgetPick, taxPick, tradePick, cabinetPick]) {
+  const pcAfterCabinet =
+    pcAfterTax - tradeCost - (cabinetPick.action ? content.balance.ministers.changeCost : 0);
+  const researchPick = pick(
+    state,
+    nation,
+    'research',
+    researchOptions(nation, content, rng, pcAfterCabinet),
+    content,
+  );
+  for (const picked of [budgetPick, taxPick, tradePick, cabinetPick, researchPick]) {
     out.decisions.push(picked.record);
     if (picked.action) out.actions.push(picked.action);
   }
@@ -131,11 +141,16 @@ function approval(nation: Nation, id: string): number {
 }
 
 /** Why each budget category is wanted right now: named, signed components. */
-function needs(nation: Nation, content: Content): Record<BudgetCategory, Reason[]> {
+function needs(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+): Record<BudgetCategory, Reason[]> {
   const e = content.balance.economy;
   const r = nation.resources;
   const civCap = nation.population * e.civilianCapPerMillionPeople;
   const share = nation.policy.budget;
+  const lag = techLag(state, nation);
   const saturation = (category: BudgetCategory): Reason => ({
     factor: 'already a large share of the budget',
     contribution: -1.5 * (share[category] - 1 / 3),
@@ -166,6 +181,23 @@ function needs(nation: Nation, content: Content): Record<BudgetCategory, Reason[
         factor: 'welfare effect lacking',
         contribution: 0.4 * (0.7 - nation.lastTick.welfareEffect),
       },
+    ],
+    research: [
+      {
+        factor: 'already a large share of the budget',
+        contribution: -1.5 * (share.research - content.balance.research.shareReference),
+      },
+      { factor: 'behind related nations in technology', contribution: 1.5 * lag },
+      {
+        factor: 'shortages that technology could ease',
+        contribution:
+          2 *
+          (1 -
+            (nation.lastTick.resources.satisfaction.food +
+              nation.lastTick.resources.civilianFactor) /
+              2),
+      },
+      { factor: 'tension favours arms over labs', contribution: -0.5 * nation.lastTick.maxTension },
     ],
     infrastructure: [
       saturation('infrastructure'),
@@ -199,10 +231,16 @@ function needs(nation: Nation, content: Content): Record<BudgetCategory, Reason[
   };
 }
 
-function budgetOptions(nation: Nation, content: Content, rng: Rng, pc: number): Option[] {
+function budgetOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
   const step = content.balance.ai.budgetStep;
   const noise = content.balance.ai.noise;
-  const need = needs(nation, content);
+  const need = needs(state, nation, content);
   const cost = content.balance.politics.budgetChangeCost;
   const options: Option[] = [
     { choice: 'hold budget', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
@@ -297,6 +335,70 @@ function cabinetOptions(nation: Nation, content: Content, rng: Rng, pc: number):
       ],
       action: { type: 'setMinister', nationId: nation.id, ministry: m.ministry },
     });
+  }
+  return options;
+}
+
+/** How far the nation is behind the mean tech count of its related nations, 0..1. */
+function techLag(state: GameState, nation: Nation): number {
+  const others = state.relations
+    .filter((r) => r.a === nation.id || r.b === nation.id)
+    .map((r) => state.nations.find((n) => n.id === (r.a === nation.id ? r.b : r.a)))
+    .filter((n): n is Nation => n !== undefined);
+  if (others.length === 0) return 0;
+  const mean = others.reduce((a, n) => a + n.research.techs.length, 0) / others.length;
+  return clamp((mean - nation.research.techs.length) / 5, 0, 1);
+}
+
+/** Shift research priority between branches, or hold. Wants follow what the nation is short of. */
+function researchOptions(nation: Nation, content: Content, rng: Rng, pc: number): Option[] {
+  const r = content.balance.research;
+  const noise = content.balance.ai.noise;
+  const options: Option[] = [
+    {
+      choice: 'hold research priorities',
+      reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }],
+    },
+  ];
+  if (pc < r.priorityChangeCost) return options;
+  const last = nation.lastTick.resources;
+  const share = nation.research.priorities;
+  const want: Record<BranchId, Reason[]> = {
+    agriculture: [
+      { factor: 'food shortage', contribution: 2 * (1 - last.satisfaction.food) },
+      { factor: 'overworked land', contribution: 0.6 * (1 - last.health) },
+    ],
+    industry: [
+      { factor: 'input shortage', contribution: 1.0 * (1 - last.civilianFactor) },
+      { factor: 'growing economy', contribution: 0.3 },
+    ],
+    extraction: [{ factor: 'low extraction coverage', contribution: 1.5 * (1 - last.coverage) }],
+    science: [{ factor: 'research is slow', contribution: 0.4 }],
+  };
+  for (const to of BRANCH_IDS) {
+    const finished = nextTech(nation, to, content) === undefined;
+    for (const from of BRANCH_IDS) {
+      if (from === to || share[from] < r.priorityStep) continue;
+      const reasons: Reason[] = [
+        ...want[to].map((x) => ({ factor: `${to}: ${x.factor}`, contribution: x.contribution })),
+        ...want[from].map((x) => ({
+          factor: `${from}: ${x.factor}`,
+          contribution: -x.contribution,
+        })),
+        { factor: `${to} already well funded`, contribution: -1.5 * (share[to] - 0.25) },
+        { factor: `${to} has nothing left to research`, contribution: finished ? -2 : 0 },
+        { factor: 'political cost', contribution: -0.02 * r.priorityChangeCost },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ];
+      const priorities = { ...share };
+      priorities[from] -= r.priorityStep;
+      priorities[to] += r.priorityStep;
+      options.push({
+        choice: `shift ${Math.round(r.priorityStep * 100)}% research ${from} -> ${to}`,
+        reasons,
+        action: { type: 'setResearchPriorities', nationId: nation.id, priorities },
+      });
+    }
   }
   return options;
 }

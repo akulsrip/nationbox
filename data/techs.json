@@ -1,0 +1,261 @@
+{
+  "_comment": "PLACEHOLDER tech tree: four branches, each a chain (a tech needs the one before it). historicalYear is when the tech naturally appears in a world like ours; researching it earlier costs more (soft gating). cost is in research points for a reference-sized economy. Effects are small multipliers. Military and nuclear techs wait for the war layer. Techs with historicalYear 2040 or later are the speculative near-future options (very expensive).",
+  "branches": ["agriculture", "industry", "extraction", "science"],
+  "techs": [
+    {
+      "id": "mechanised_farming",
+      "label": "Mechanised farming",
+      "branch": "agriculture",
+      "historicalYear": 1930,
+      "cost": 3,
+      "effects": [
+        {
+          "kind": "foodYield",
+          "amount": 0.3
+        }
+      ]
+    },
+    {
+      "id": "chemical_fertiliser",
+      "label": "Chemical fertiliser",
+      "branch": "agriculture",
+      "historicalYear": 1950,
+      "cost": 4,
+      "effects": [
+        {
+          "kind": "foodYield",
+          "amount": 0.4
+        },
+        {
+          "kind": "timberYield",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "irrigation_hybrid_crops",
+      "label": "Irrigation and high-yield crops",
+      "branch": "agriculture",
+      "historicalYear": 1968,
+      "cost": 5,
+      "effects": [
+        {
+          "kind": "foodYield",
+          "amount": 0.45
+        },
+        {
+          "kind": "timberYield",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "precision_farming",
+      "label": "Precision farming",
+      "branch": "agriculture",
+      "historicalYear": 1995,
+      "cost": 6,
+      "effects": [
+        {
+          "kind": "foodYield",
+          "amount": 0.3
+        }
+      ]
+    },
+    {
+      "id": "vertical_farming",
+      "label": "Vertical farming (speculative)",
+      "branch": "agriculture",
+      "historicalYear": 2040,
+      "cost": 30,
+      "effects": [
+        {
+          "kind": "foodYield",
+          "amount": 0.3
+        }
+      ]
+    },
+    {
+      "id": "electrification",
+      "label": "Electrification",
+      "branch": "industry",
+      "historicalYear": 1930,
+      "cost": 3,
+      "effects": [
+        {
+          "kind": "civilianOutput",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "assembly_automation",
+      "label": "Assembly-line automation",
+      "branch": "industry",
+      "historicalYear": 1948,
+      "cost": 4,
+      "effects": [
+        {
+          "kind": "civilianOutput",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "early_computers",
+      "label": "Early computers",
+      "branch": "industry",
+      "historicalYear": 1955,
+      "cost": 5,
+      "effects": [
+        {
+          "kind": "civilianOutput",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "industrial_robots",
+      "label": "Industrial robots",
+      "branch": "industry",
+      "historicalYear": 1978,
+      "cost": 7,
+      "effects": [
+        {
+          "kind": "civilianOutput",
+          "amount": 0.12
+        }
+      ]
+    },
+    {
+      "id": "pervasive_automation",
+      "label": "Pervasive automation",
+      "branch": "industry",
+      "historicalYear": 1998,
+      "cost": 8,
+      "effects": [
+        {
+          "kind": "civilianOutput",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "fusion_power",
+      "label": "Fusion power (speculative)",
+      "branch": "industry",
+      "historicalYear": 2045,
+      "cost": 40,
+      "effects": [
+        {
+          "kind": "civilianOutput",
+          "amount": 0.25
+        }
+      ]
+    },
+    {
+      "id": "mechanised_mining",
+      "label": "Mechanised mining",
+      "branch": "extraction",
+      "historicalYear": 1930,
+      "cost": 3,
+      "effects": [
+        {
+          "kind": "extractionEfficiency",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "deep_drilling",
+      "label": "Deep drilling",
+      "branch": "extraction",
+      "historicalYear": 1955,
+      "cost": 4,
+      "effects": [
+        {
+          "kind": "extractionEfficiency",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "geophysical_surveying",
+      "label": "Geophysical surveying",
+      "branch": "extraction",
+      "historicalYear": 1978,
+      "cost": 5,
+      "effects": [
+        {
+          "kind": "extractionEfficiency",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "deep_sea_extraction",
+      "label": "Deep-sea and shale extraction",
+      "branch": "extraction",
+      "historicalYear": 2000,
+      "cost": 6,
+      "effects": [
+        {
+          "kind": "extractionEfficiency",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "research_laboratories",
+      "label": "Research laboratories",
+      "branch": "science",
+      "historicalYear": 1930,
+      "cost": 3,
+      "effects": [
+        {
+          "kind": "researchSpeed",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "university_expansion",
+      "label": "University expansion",
+      "branch": "science",
+      "historicalYear": 1955,
+      "cost": 4,
+      "effects": [
+        {
+          "kind": "researchSpeed",
+          "amount": 0.15
+        }
+      ]
+    },
+    {
+      "id": "computer_aided_research",
+      "label": "Computer-aided research",
+      "branch": "science",
+      "historicalYear": 1968,
+      "cost": 5,
+      "effects": [
+        {
+          "kind": "researchSpeed",
+          "amount": 0.15
+        }
+      ]
+    },
+    {
+      "id": "research_networks",
+      "label": "Global research networks",
+      "branch": "science",
+      "historicalYear": 1990,
+      "cost": 6,
+      "effects": [
+        {
+          "kind": "researchSpeed",
+          "amount": 0.15
+        }
+      ]
+    }
+  ]
+}

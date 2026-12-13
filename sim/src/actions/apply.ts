@@ -4,6 +4,8 @@ import { BUDGET_CATEGORIES } from '../state/types';
 import { Rng } from '../core/rng';
 import { dealMaxTension } from '../systems/cultures';
 import { MINISTRIES, replaceMinister } from '../systems/ministers';
+import { BRANCH_IDS } from '../systems/research';
+import type { BranchId } from '../content/types';
 import type { Action } from './types';
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
@@ -24,6 +26,22 @@ export function applyAction(state: GameState, action: Action, content: Content):
         return { ok: false, reason: `unknown title preset ${action.preset}` };
       }
       nation.titlePreset = action.preset;
+      return { ok: true };
+    }
+    case 'setResearchPriorities': {
+      const next = {} as Record<BranchId, number>;
+      let total = 0;
+      for (const b of BRANCH_IDS) {
+        const v = action.priorities[b];
+        if (!Number.isFinite(v) || v < 0)
+          return { ok: false, reason: `invalid ${b} priority ${v}` };
+        next[b] = v;
+        total += v;
+      }
+      if (total <= 0) return { ok: false, reason: 'priorities sum to zero' };
+      const paid = spendPoliticalCapital(nation, content.balance.research.priorityChangeCost);
+      if (!paid.ok) return paid;
+      for (const b of BRANCH_IDS) nation.research.priorities[b] = next[b] / total;
       return { ok: true };
     }
     case 'setMinister': {
@@ -66,6 +84,7 @@ function setBudget(nation: Nation, budget: BudgetShares, content: Content): Acti
     military: budget.military / total,
     welfare: budget.welfare / total,
     infrastructure: budget.infrastructure / total,
+    research: budget.research / total,
   };
   return { ok: true };
 }

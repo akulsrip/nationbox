@@ -5,6 +5,7 @@ import { clamp, clamp01 } from '../core/math';
 import { runBackstory } from './backstory';
 import type { Content, EraDef, GovernmentType } from '../content/types';
 import { generateCabinet } from '../systems/ministers';
+import { startingTechs } from '../systems/research';
 import { emptyTrade, initialMarket, proximity } from '../systems/market';
 import {
   calibrateResources,
@@ -110,7 +111,14 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     const civilian = population * e.civilianCapPerMillionPeople * rng.range(0.5, 0.8);
     const military = civilian * rng.range(0.03, 0.12);
     const revenue = civilian * e.outputPerCivilianIndustry * taxRate;
-    const budget = randomBudget(rng);
+    const budget = randomBudget(rng, content);
+    // Start techs: the era's, shifted by the nation's size and a little noise (years of progress).
+    const rawLevel = clamp01(
+      era.techBaseline +
+        content.balance.backstory.techSizeSpread * clamp(population / meanPopulation - 1, -1, 1) +
+        techRng.range(-1, 1) * content.balance.backstory.techNoise,
+    );
+    const startTechs = startingTechs(era, startDate.year, rawLevel, content);
 
     return {
       id,
@@ -118,11 +126,12 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       culture: (baseMap.provinces[seed.capital] as Province).culture,
       government,
       titlePreset: pickPreset(government, titleRng, era, content),
-      techLevel: clamp01(
-        era.techBaseline +
-          content.balance.backstory.techSizeSpread * clamp(population / meanPopulation - 1, -1, 1) +
-          techRng.range(-1, 1) * content.balance.backstory.techNoise,
-      ),
+      techLevel: startTechs.length / Math.max(1, content.techs.length),
+      research: {
+        techs: startTechs,
+        priorities: { agriculture: 0.25, industry: 0.25, extraction: 0.25, science: 0.25 },
+        progress: { agriculture: 0, industry: 0, extraction: 0, science: 0 },
+      },
       aiControlled: true,
       population,
       provinces: [...seed.provinces],
@@ -156,6 +165,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         revenue,
         upkeep: military * e.militaryUpkeep,
         spending: 0,
+        researchSpend: 0,
         welfareEffect: 0.5,
         maxTension: content.balance.interactions.tensionMean,
         unrest: 0,
@@ -317,12 +327,19 @@ export function eraFor(year: number, content: Content): EraDef {
   return year < first.fromYear ? first : (content.eras[content.eras.length - 1] as EraDef);
 }
 
-function randomBudget(rng: Rng): BudgetShares {
+function randomBudget(rng: Rng, content: Content): BudgetShares {
+  const [lo, hi] = content.balance.research.startShare;
+  const research = rng.range(lo, hi);
   const m = rng.range(0.2, 0.5);
   const w = rng.range(0.2, 0.5);
   const i = rng.range(0.2, 0.5);
-  const total = m + w + i;
-  return { military: m / total, welfare: w / total, infrastructure: i / total };
+  const total = (m + w + i) / (1 - research);
+  return {
+    military: m / total,
+    welfare: w / total,
+    infrastructure: i / total,
+    research,
+  };
 }
 
 function normalisePower(nations: Nation[]): void {
