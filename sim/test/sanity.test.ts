@@ -21,6 +21,11 @@ function check(state: GameState): string[] {
       stability: r.stability,
       warSupport: r.warSupport,
       tax: n.policy.taxRate,
+      extraction: n.extraction,
+      food: n.stockpile.food,
+      ore: n.stockpile.ore,
+      fuel: n.stockpile.fuel,
+      timber: n.stockpile.timber,
     })) {
       finite(`${where} ${k}`, v);
       if (v < 0) problems.push(`${where} ${k} negative: ${v}`);
