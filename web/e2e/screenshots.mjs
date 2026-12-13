@@ -203,6 +203,13 @@ for (const [x, y] of [
 await page.screenshot({ path: `${out}/nation-fogged.png` });
 console.log('fogged nation panel seen:', (await page.locator('[data-testid=fogged]').count()) > 0);
 await page.click('[data-testid=mode-political]');
+await page.getByText('News', { exact: true }).click();
+await page.waitForSelector('[data-testid=news] .story');
+await page.screenshot({ path: `${out}/news-world.png` });
+await page.click('[data-testid=news-domestic]');
+await page.waitForSelector('[data-testid=news] .story');
+await page.screenshot({ path: `${out}/news-domestic.png` });
+console.log('domestic stories:', await page.locator('[data-testid=news] .story').count());
 await page.getByText(/^Inbox/).click();
 await page.screenshot({ path: `${out}/inbox.png` });
 await page.click('[data-testid=open-military]');

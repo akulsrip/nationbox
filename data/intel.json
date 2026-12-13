@@ -46,6 +46,17 @@
       "base": 0.4
     },
     {
+      "id": "propaganda",
+      "name": "Plant a false story",
+      "description": "Plant a damaging false story about the target in the world press (a rumour in the next paper).",
+      "hostile": true,
+      "needsTarget": true,
+      "cost": 3,
+      "money": 0.01,
+      "minNetwork": 0.2,
+      "base": 0.55
+    },
+    {
       "id": "counterIntel",
       "name": "Counter-intelligence",
       "description": "Hunt foreign agents at home: lowers the success of operations against you for a while.",

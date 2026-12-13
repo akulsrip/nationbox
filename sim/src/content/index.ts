@@ -1,5 +1,6 @@
 import factionsJson from '../../../data/factions.json' with { type: 'json' };
 import eventsJson from '../../../data/events.json' with { type: 'json' };
+import newspaperJson from '../../../data/newspaper.json' with { type: 'json' };
 import intelJson from '../../../data/intel.json' with { type: 'json' };
 import treatiesJson from '../../../data/treaties.json' with { type: 'json' };
 import lawsJson from '../../../data/laws.json' with { type: 'json' };
@@ -17,6 +18,7 @@ import type {
   GovernmentDef,
   GovernmentType,
   IntelContent,
+  NewspaperContent,
   EventsContent,
   LawsContent,
   TreatiesContent,
@@ -39,6 +41,7 @@ function buildContent(): Content {
   return {
     laws,
     intel: intelJson as unknown as IntelContent,
+    newspaper: newspaperJson as unknown as NewspaperContent,
     treaties: treatiesJson as unknown as TreatiesContent,
     events: eventsJson as unknown as EventsContent,
     factions,

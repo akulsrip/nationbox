@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 18;
+export const SCHEMA_VERSION = 19;
 
 export type NationId = string;
 
@@ -41,6 +41,8 @@ export interface GameState {
   /** World market prices. */
   market: Market;
   nations: Nation[];
+  /** The world's news record, the raw material of the papers (see systems/news.ts). */
+  news: NewsState;
   /** Backstory events, oldest first (see state/backstory.ts). */
   history: HistoryEvent[];
   /**
@@ -383,6 +385,41 @@ export interface IntelState {
   log: IntelRecord[];
   /** Exposed foreign operations against this nation, newest last. */
   incidents: IntelRecord[];
+}
+
+export type NewsKind =
+  | 'warDeclared'
+  | 'peace'
+  | 'treatySigned'
+  | 'treatyBroken'
+  | 'election'
+  | 'event'
+  | 'tech'
+  | 'incident'
+  | 'resignation'
+  | 'rumour';
+
+/** One notable thing that happened (or, for a planted rumour, was claimed to happen). */
+export interface NewsEntry {
+  id: number;
+  tick: number;
+  kind: NewsKind;
+  /** The nations involved; the first is `a` in the story text, the second `b`. */
+  nations: NationId[];
+  /** The nation whose press frames the story (and who looks bad in bad news). */
+  subject: NationId;
+  polarity: 'good' | 'bad' | 'neutral';
+  /** Template id, tech label, treaty kind, ministry, operation or rumour line. */
+  detail: string | null;
+  importance: number;
+  /** Set when a foreign agency planted this false story. */
+  planted: NationId | null;
+  debunked: boolean;
+}
+
+export interface NewsState {
+  nextId: number;
+  log: NewsEntry[];
 }
 
 export interface Bloc {

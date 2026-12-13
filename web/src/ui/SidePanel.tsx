@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { WorldMap } from '@nationbox/sim';
 import type { InboxItem, Snapshot } from '../protocol';
 import { FINITE_LABELS, ownersOf } from '../map/palette';
+import { NewsTab } from './NewsTab';
 import { money, num, pct } from './format';
 import { fogNumber, knowledge, knowledgeLabel } from './fog';
 
@@ -14,7 +15,7 @@ interface Props {
   inbox: InboxItem[];
 }
 
-type Tab = 'province' | 'nation' | 'decisions' | 'inbox';
+type Tab = 'province' | 'nation' | 'decisions' | 'news' | 'inbox';
 
 export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
   const [tab, setTab] = useState<Tab>('province');
@@ -31,7 +32,7 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
   return (
     <aside className="side" data-testid="side">
       <div className="tabs">
-        {(['province', 'nation', 'decisions', 'inbox'] as Tab[]).map((t) => (
+        {(['province', 'nation', 'decisions', 'news', 'inbox'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
             {t === 'decisions'
               ? 'AI'
@@ -41,6 +42,7 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
           </button>
         ))}
       </div>
+      {tab === 'news' && <NewsTab state={{ ...snap, map }} mine={mine} />}
       {tab === 'inbox' && (
         <div className="card" data-testid="inbox">
           <h2>Inbox</h2>

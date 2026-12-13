@@ -18,6 +18,7 @@ import { updateUnrest } from './systems/cultures';
 import { updateDiplomacy } from './systems/diplomacy';
 import { updateEvents } from './systems/events';
 import type { EventNotice } from './systems/events';
+import { recordNews } from './systems/news';
 import { updateIntel } from './systems/intel';
 import { updateLaws } from './systems/laws';
 import { updateParliament } from './systems/parliament';
@@ -104,6 +105,7 @@ export function tick(
     }
   }
 
+  recordNews(prev, state, events, content);
   state.tick += 1;
   state.date = dateAtTick(state.config.startDate, state.config.tickLength, state.tick);
   return { state, events };
