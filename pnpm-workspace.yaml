@@ -1,0 +1,7 @@
+packages:
+  - sim
+  - cli
+  - web
+
+onlyBuiltDependencies:
+  - esbuild

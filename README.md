@@ -1,0 +1,23 @@
+# NationBox
+
+Single-player grand-strategy sandbox (working title). The design brief and source of truth is
+[CLAUDE.md](CLAUDE.md).
+
+## Layout
+
+| Folder  | What                                                                        |
+| ------- | --------------------------------------------------------------------------- |
+| `sim/`  | `@nationbox/sim`: pure, deterministic game logic. No DOM, no Node, no deps. |
+| `cli/`  | `@nationbox/cli`: headless runner for AI-only simulations.                  |
+| `web/`  | `@nationbox/web`: browser front end (Vite placeholder for now).             |
+| `data/` | Data-driven content (JSON).                                                 |
+| `docs/` | Per-system design docs.                                                     |
+
+## Setup
+
+Requires Node 26 (LTS) and pnpm 10 (`corepack enable` picks up the pinned version).
+
+```sh
+pnpm install
+pnpm check        # typecheck + lint + format check + tests
+```

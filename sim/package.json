@@ -1,0 +1,10 @@
+{
+  "name": "@nationbox/sim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure, deterministic simulation core. No DOM, no Node APIs, no runtime dependencies.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

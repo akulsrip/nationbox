@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // Purity: ECMAScript only. No DOM lib and no @types/node, so browser and Node
+    // globals (window, document, process, setTimeout, structuredClone...) do not type-check.
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src", "test", "../data/**/*.json"]
+}
