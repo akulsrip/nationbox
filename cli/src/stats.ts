@@ -3,6 +3,7 @@ import type { GameState } from '@nationbox/sim';
 export interface NationSummary {
   id: string;
   government: string;
+  provinces: number;
   population: number;
   treasury: number;
   industryCivilian: number;
@@ -76,6 +77,7 @@ export function summarise(
     final: state.nations.map((n) => ({
       id: n.id,
       government: n.government,
+      provinces: n.provinces.length,
       population: n.population,
       treasury: n.resources.treasury,
       industryCivilian: n.resources.industry.civilian,
@@ -96,10 +98,10 @@ export function formatSummary(s: Summary): string {
     `War support mean ${f(s.warSupport.mean)}  tension mean ${f(s.meanTension)}`,
     `AI decisions ${s.decisions.total}, of which changes ${s.decisions.changes} (${f(s.decisions.changeRate * 100, 1)}%), rejected actions ${s.rejectedActions}`,
     '',
-    'id    gov            pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap',
+    'id    gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap',
     ...s.final.map(
       (n) =>
-        `${n.id}  ${n.government.padEnd(13)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}`,
+        `${n.id}  ${n.government.padEnd(13)} ${String(n.provinces).padStart(4)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}`,
     ),
   ];
   return lines.join('\n');

@@ -290,6 +290,17 @@ Avoid two disconnected games sharing a screen.
   saves cannot be loaded back to an earlier point. One save slot per permanent game,
   always overwritten. Relies on fully serialisable game state (already a core principle).
 
+## Map representation (decided)
+
+- **Province graph**: the world is a set of irregular provinces with an adjacency graph (land
+  borders with lengths, plus sea links between landmasses). Provinces hold population, resources
+  and (later) industry and regional factions; a front is the border between two nations'
+  provinces. Chosen over a hex grid because front-based war and nation management both work at
+  province level.
+- Generated on a fine raster of cells (cells are generation and rendering detail, with a
+  province-ID per cell for the later shader-based map). The simulation reasons about provinces only.
+- Default size: about 12.5 provinces per nation (75 for the default 6 nations).
+
 ## World generation (decided pipeline)
 
 Each step feeds the next; all seeded and deterministic.
@@ -344,8 +355,6 @@ Each step feeds the next; all seeded and deterministic.
 ## Open questions
 
 - Map libraries: PixiJS (2D) vs Three.js; UI framework (React or other).
-- Map representation: hex grid, province/region graph, or both (regions for politics,
-  finer grid for war)?
 - Tick length (day? week?). Exact major/minor event lists for auto-pause.
 - Naming presets: final list; allow free-text custom names on top?
 - Shared resource model: which currencies link the layers.
@@ -446,3 +455,10 @@ Rejected alternatives:
   day/week tick (default day, start 1946-01-01), placeholder economy/factions/trade/tension, utility
   AI with logged reasons, canonical-JSON save/load and state hashing, CLI (`pnpm sim -- --seed 42
   --nations 8 --years 50`). All numbers are placeholders in data/*.json. Details in docs/sim-core.md.
+- 2026-12-13: Map representation decided: province graph (Luka). Default 6 nations, about 75
+  provinces. World generation stages 1-6 built (terrain, climate, biomes, raw resources, cities,
+  provinces) with validation and an SVG preview (`pnpm world -- --seed 42`); see docs/worldgen.md.
+- 2026-12-13: World generation step 7 built: nations (great/medium/minor) grown over the province
+  graph; GameState now holds the map; relations only between touching nations. Default 6 nations,
+  about 75 provinces. Nation start values still come from population only (resources not wired
+  into the economy yet).

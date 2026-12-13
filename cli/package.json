@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Headless runner for AI-only simulations.",
   "scripts": {
-    "sim": "tsx src/main.ts"
+    "sim": "tsx src/main.ts",
+    "world": "tsx src/world.ts"
   },
   "dependencies": {
     "@nationbox/sim": "workspace:*"

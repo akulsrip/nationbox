@@ -33,7 +33,9 @@ export function tick(
   input: TickInput = { actions: [] },
   content: Content = defaultContent,
 ): TickResult {
-  const state = cloneData(prev);
+  // The map is static, so it is shared rather than copied on every tick.
+  const { map, ...rest } = prev;
+  const state: GameState = { ...cloneData(rest), map };
   const events: TickEvent[] = [];
 
   for (const action of input.actions) {

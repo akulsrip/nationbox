@@ -1,0 +1,59 @@
+import { clamp01 } from '../core/math';
+import { fbm } from './noise';
+import type { BiomeDef, WorldgenParams } from './params';
+import type { Terrain } from './terrain';
+import type { ResourceId } from './types';
+
+/** Per-cell resource richness, roughly 0..1. Finite ones are clustered into deposits. */
+export type ResourceFields = Record<ResourceId, number[]>;
+
+const smooth = (t: number): number => t * t * (3 - 2 * t);
+const band = (v: number, lo: number, hi: number): number => smooth(clamp01((v - lo) / (hi - lo)));
+
+/** Sharpen noise into sparse blobs: nothing below `threshold`, rising to 1 above it. */
+function deposit(noise: number, threshold: number): number {
+  const t = clamp01((noise - threshold) / (1 - threshold));
+  return t * t;
+}
+
+/**
+ * PLACEHOLDER placement rules from the brief: forests where it is wet and temperate, ore in hills
+ * and mountains, fuel in low basins, fertile farmland on good land. Deliberately uneven: deposits
+ * come from thresholded noise, so some regions are rich and many have nothing.
+ */
+export function generateResources(
+  terrain: Terrain,
+  biome: readonly number[],
+  defs: readonly BiomeDef[],
+  salt: number,
+  p: WorldgenParams,
+): ResourceFields {
+  const { width, height } = terrain.dims;
+  const n = width * height;
+  const fields: ResourceFields = {
+    food: new Array<number>(n).fill(0),
+    timber: new Array<number>(n).fill(0),
+    ore: new Array<number>(n).fill(0),
+    fuel: new Array<number>(n).fill(0),
+    uranium: new Array<number>(n).fill(0),
+    rareMetals: new Array<number>(n).fill(0),
+  };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (!terrain.land[i]) continue;
+      const def = defs[biome[i] as number] as BiomeDef;
+      const e = terrain.elevation[i] as number;
+      const hilly = band(e, p.terrain.hillElevation - 0.15, p.terrain.mountainElevation);
+      const low = 1 - band(e, 0.1, 0.4);
+      fields.food[i] = def.fertility * (0.6 + 0.4 * fbm(x / 9, y / 9, salt + 41, 3));
+      fields.timber[i] = def.timber * (0.6 + 0.4 * fbm(x / 9, y / 9, salt + 43, 3));
+      fields.ore[i] = hilly * deposit(fbm(x / 6, y / 6, salt + 47, 3), 0.55);
+      fields.fuel[i] =
+        low * deposit(fbm(x / 10, y / 10, salt + 53, 3), 0.62) * (def.id === 'ice' ? 0 : 1);
+      fields.uranium[i] = hilly * deposit(fbm(x / 5, y / 5, salt + 59, 3), 0.72);
+      fields.rareMetals[i] = band(e, 0.3, 0.8) * deposit(fbm(x / 5, y / 5, salt + 61, 3), 0.7);
+    }
+  }
+  return fields;
+}

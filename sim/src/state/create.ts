@@ -3,36 +3,59 @@ import type { TickLength } from '../core/calendar';
 import { Rng } from '../core/rng';
 import { clamp } from '../core/math';
 import type { Content, GovernmentType } from '../content/types';
+import { assignNations, generateWorld, worldgenParams } from '../worldgen';
+import type { Province, WorldMap } from '../worldgen';
 import { SCHEMA_VERSION } from './types';
 import type { BudgetShares, GameState, Nation, Relation } from './types';
 
 export interface WorldOptions {
   seed: number;
-  nations: number;
+  /** Default 6 (data/worldgen.json). */
+  nations?: number;
+  /** Target province count. Default: about 12.5 per nation (75 for 6 nations). */
+  provinces?: number;
   tickLength?: TickLength;
   /** YYYY-MM-DD. Default 1946-01-01 (placeholder; start year is still open in the brief). */
   startDate?: string;
+  /**
+   * An already generated map for this seed and province count, to skip regeneration (e.g. in tests).
+   * The caller is responsible for it matching `seed`.
+   */
+  map?: WorldMap;
 }
 
 export const DEFAULT_START_DATE = '1946-01-01';
 
+/** Provinces to generate for a nation count, unless given explicitly. */
+export function defaultProvinceCount(nations: number): number {
+  return Math.round(nations * worldgenParams.defaults.provincesPerNation);
+}
+
 /**
- * PLACEHOLDER world generator: N nations with randomised size, government and traits.
- * There is no map; every pair of nations has a relation. Deterministic in `seed`.
+ * Generate a province map (or use the given one), split it into nations, and give each nation
+ * placeholder starting values derived from its provinces. Deterministic in `seed`.
  */
 export function createWorld(options: WorldOptions, content: Content): GameState {
-  if (!Number.isInteger(options.nations) || options.nations < 2) {
+  const nationCount = options.nations ?? worldgenParams.defaults.nations;
+  if (!Number.isInteger(nationCount) || nationCount < 2) {
     throw new Error('A world needs at least 2 nations');
   }
+  const map =
+    options.map ??
+    generateWorld({
+      seed: options.seed,
+      provinces: options.provinces ?? defaultProvinceCount(nationCount),
+    }).map;
+  const layout = assignNations(map, nationCount);
+
   const rng = Rng.fromSeed('world', options.seed);
   const e = content.balance.economy;
   const startDate = parseDate(options.startDate ?? DEFAULT_START_DATE);
 
-  const nations: Nation[] = [];
-  for (let i = 0; i < options.nations; i++) {
+  const nations: Nation[] = layout.nations.map((seed, i) => {
     const id = `n${String(i + 1).padStart(3, '0')}`;
-    // Population 2..80 million, skewed towards small states.
-    const population = 2 + 78 * rng.next() * rng.next();
+    const owned = seed.provinces.map((p) => map.provinces[p] as Province);
+    const population = owned.reduce((a, p) => a + p.population, 0);
     const government: GovernmentType = rng.chance(0.5) ? 'democracy' : 'authoritarian';
     const taxRate = clamp(rng.range(0.2, 0.35), e.minTaxRate, e.maxTaxRate);
     const civilian = population * e.civilianCapPerMillionPeople * rng.range(0.5, 0.8);
@@ -40,12 +63,14 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     const revenue = civilian * e.outputPerCivilianIndustry * taxRate;
     const budget = randomBudget(rng);
 
-    nations.push({
+    return {
       id,
       name: `Nation ${i + 1}`,
       government,
       aiControlled: true,
       population,
+      provinces: [...seed.provinces],
+      capital: seed.capital,
       resources: {
         treasury: revenue * rng.range(0.2, 0.5),
         industry: { civilian, military },
@@ -70,21 +95,9 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         welfareEffect: 0.5,
         maxTension: content.balance.interactions.tensionMean,
       },
-    });
-  }
+    };
+  });
   normalisePower(nations);
-
-  const relations: Relation[] = [];
-  for (let i = 0; i < nations.length; i++) {
-    for (let j = i + 1; j < nations.length; j++) {
-      relations.push({
-        a: (nations[i] as Nation).id,
-        b: (nations[j] as Nation).id,
-        tension: clamp(rng.range(0.1, 0.5), 0, 1),
-        trade: 0,
-      });
-    }
-  }
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -93,9 +106,51 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     config: { tickLength: options.tickLength ?? 'day', startDate },
     tick: 0,
     date: startDate,
+    map,
     nations,
-    relations,
+    relations: relationsFromMap(map, layout.owner, nations, rng),
   };
+}
+
+/** One relation per pair of nations that touch by land or sea. Start tension is random. */
+function relationsFromMap(
+  map: WorldMap,
+  owner: readonly number[],
+  nations: readonly Nation[],
+  rng: Rng,
+): Relation[] {
+  const pairs = new Map<number, { border: number; seaLinks: number }>();
+  const key = (a: number, b: number): number => Math.min(a, b) * 1000 + Math.max(a, b);
+  const entry = (a: number, b: number): { border: number; seaLinks: number } => {
+    const k = key(a, b);
+    let v = pairs.get(k);
+    if (!v) {
+      v = { border: 0, seaLinks: 0 };
+      pairs.set(k, v);
+    }
+    return v;
+  };
+  for (const p of map.provinces) {
+    const a = owner[p.id] as number;
+    for (const n of p.neighbours) {
+      const b = owner[n.id] as number;
+      if (a < b) entry(a, b).border += n.border; // each land border is listed from both sides
+    }
+    for (const s of p.seaLinks) {
+      const b = owner[s] as number;
+      if (a < b) entry(a, b).seaLinks += 1;
+    }
+  }
+  return [...pairs.entries()]
+    .sort((x, y) => x[0] - y[0])
+    .map(([k, v]) => ({
+      a: (nations[Math.floor(k / 1000)] as Nation).id,
+      b: (nations[k % 1000] as Nation).id,
+      tension: clamp(rng.range(0.1, 0.5), 0, 1),
+      trade: 0,
+      border: v.border,
+      seaLinks: v.seaLinks,
+    }));
 }
 
 function randomBudget(rng: Rng): BudgetShares {

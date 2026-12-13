@@ -20,4 +20,6 @@ Requires Node 26 (LTS) and pnpm 10 (`corepack enable` picks up the pinned versio
 ```sh
 pnpm install
 pnpm check        # typecheck + lint + format check + tests
+pnpm sim -- --seed 42 --nations 8 --years 50   # headless AI-only run
+pnpm world -- --seed 42                          # generate a world, write an SVG map to runs/
 ```

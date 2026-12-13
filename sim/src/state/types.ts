@@ -2,8 +2,9 @@ import type { GameDate, TickLength } from '../core/calendar';
 import type { RngState } from '../core/rng';
 import type { FactionId, GovernmentType } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
+import type { WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export type NationId = string;
 
@@ -20,8 +21,16 @@ export interface GameState {
   /** Ticks elapsed since the start date. */
   tick: number;
   date: GameDate;
+  /**
+   * The generated province map. Static: never modified by ticks, so it is shared by reference
+   * between states instead of being cloned every tick. To change it, build a new object.
+   */
+  map: WorldMap;
   nations: Nation[];
-  /** One entry per unordered nation pair (a < b). PLACEHOLDER until diplomacy exists. */
+  /**
+   * One entry per unordered pair (a < b) of nations that touch (land border or sea link).
+   * PLACEHOLDER until diplomacy exists.
+   */
   relations: Relation[];
 }
 
@@ -39,6 +48,10 @@ export interface Nation {
   aiControlled: boolean;
   /** Millions of people. */
   population: number;
+  /** Province indices (into map.provinces) owned by this nation, capital first. */
+  provinces: number[];
+  /** Province index of the capital. */
+  capital: number;
   resources: Resources;
   policy: Policy;
   factions: Faction[];
@@ -92,8 +105,12 @@ export interface Relation {
   b: NationId;
   /** 0..1 rivalry tension. */
   tension: number;
-  /** Trade volume over the last month. */
+  /** Trade volume over the last tick. */
   trade: number;
+  /** Length of shared land border, in map cell edges. */
+  border: number;
+  /** Number of sea links between the two nations' provinces. */
+  seaLinks: number;
 }
 
 /** Annualised figures from the most recent tick. */
