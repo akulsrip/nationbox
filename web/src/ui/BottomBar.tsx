@@ -1,9 +1,18 @@
 export type PanelId =
-  'budget' | 'cabinet' | 'parliament' | 'laws' | 'research' | 'diplomacy' | 'military' | 'titles';
+  | 'budget'
+  | 'cabinet'
+  | 'events'
+  | 'parliament'
+  | 'laws'
+  | 'research'
+  | 'diplomacy'
+  | 'military'
+  | 'titles';
 
 export const PANELS: { id: PanelId; label: string }[] = [
   { id: 'budget', label: 'Budget' },
   { id: 'cabinet', label: 'Cabinet' },
+  { id: 'events', label: 'Events' },
   { id: 'parliament', label: 'Parliament' },
   { id: 'laws', label: 'Laws' },
   { id: 'research', label: 'Research' },
@@ -16,10 +25,12 @@ export function BottomBar({
   open,
   setOpen,
   warCount,
+  pendingEvents,
 }: {
   open: PanelId | null;
   setOpen: (p: PanelId | null) => void;
   warCount: number;
+  pendingEvents: number;
 }) {
   return (
     <footer className="bottombar" data-testid="bottombar">
@@ -32,6 +43,7 @@ export function BottomBar({
         >
           {p.label}
           {p.id === 'military' && warCount > 0 ? ` (${warCount} at war)` : ''}
+          {p.id === 'events' && pendingEvents > 0 ? ` (${pendingEvents})` : ''}
         </button>
       ))}
     </footer>

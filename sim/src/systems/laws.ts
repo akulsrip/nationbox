@@ -9,6 +9,7 @@ import type {
 } from '../content/types';
 import type { GameState, LawEffects, LawState, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
+import { modifierTotals } from './events';
 
 export const LAW_CATEGORY_IDS: readonly LawCategoryId[] = [
   'economy',
@@ -97,6 +98,9 @@ export function computeLawEffects(
     // Reforms hurt before they help: a transition shock to stability that fades as it phases in.
     out.stability -= b.transitionStability * Math.abs(law.level - law.from) * (1 - phase);
   }
+  const mod = modifierTotals(nation);
+  out.output += mod.output;
+  out.stability += mod.stability;
   return out;
 }
 

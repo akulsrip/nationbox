@@ -15,6 +15,8 @@ import { updateDiscovery } from './systems/discovery';
 import { updateForces, updateWars } from './systems/war';
 import { updateInteractions } from './systems/interactions';
 import { updateUnrest } from './systems/cultures';
+import { updateEvents } from './systems/events';
+import type { EventNotice } from './systems/events';
 import { updateLaws } from './systems/laws';
 import { updateParliament } from './systems/parliament';
 import { updatePolitics } from './systems/politics';
@@ -29,7 +31,9 @@ export interface TickInput {
 export type TickEvent =
   | { type: 'actionRejected'; action: Action; reason: string }
   | { type: 'ministerResigned'; nationId: string; ministry: Ministry; name: string }
-  | { type: 'election'; nationId: string };
+  | { type: 'election'; nationId: string }
+  | { type: 'eventPending'; notice: EventNotice }
+  | { type: 'eventAuto'; notice: EventNotice };
 
 export interface TickResult {
   state: GameState;
@@ -63,6 +67,9 @@ export function tick(
   state.rng = rng.state();
 
   for (const nation of state.nations) {
+    for (const notice of updateEvents(state, nation, content)) {
+      events.push({ type: notice.auto ? 'eventAuto' : 'eventPending', notice });
+    }
     updateLaws(state, nation, content);
     produceResources(state, nation, content);
   }

@@ -16,7 +16,8 @@ export type Action =
   | DeclareWarAction
   | SetFrontOrdersAction
   | ProposePeaceAction
-  | ProposeLawAction;
+  | ProposeLawAction
+  | ResolveEventAction;
 
 export interface SetBudgetAction {
   type: 'setBudget';
@@ -107,4 +108,12 @@ export interface ProposeLawAction {
   level: number;
   /** Pay extra to win over one faction's vote. */
   concession?: FactionId;
+}
+
+/** Choose an option for a pending event; costs the option's political capital. */
+export interface ResolveEventAction {
+  type: 'resolveEvent';
+  nationId: NationId;
+  uid: number;
+  option: string;
 }

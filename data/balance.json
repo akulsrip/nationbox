@@ -295,5 +295,13 @@
     "minYearsBetweenChanges": 1,
     "approvalPerStance": 0.1,
     "transitionStability": 0.03
+  },
+  "events": {
+    "_comment": "PLACEHOLDER (events). Yearly chance is multiplied by pressure = 1 + sizePressure * max(0, population / meanPopulation - 1) + repressionPressure * unrestSuppression + incumbencyPressure * yearsSinceStart/50. A pending event that is not resolved within autoResolveYears takes its default option. Scapegoat backlash and leaks come through effects.schedule.",
+    "sizePressure": 0.5,
+    "repressionPressure": 0.5,
+    "incumbencyPressure": 0.5,
+    "autoResolveYears": 1,
+    "historyKept": 20
   }
 }

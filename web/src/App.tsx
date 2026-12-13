@@ -9,6 +9,7 @@ import { PanelShell } from './ui/PanelShell';
 import { BudgetPanel } from './ui/panels/BudgetPanel';
 import { CabinetPanel } from './ui/panels/CabinetPanel';
 import { DiplomacyPanel } from './ui/panels/DiplomacyPanel';
+import { EventsPanel } from './ui/panels/EventsPanel';
 import { LawsPanel } from './ui/panels/LawsPanel';
 import { ParliamentPanel } from './ui/panels/ParliamentPanel';
 import { MilitaryPanel } from './ui/panels/MilitaryPanel';
@@ -21,6 +22,7 @@ import { useSim } from './useSim';
 const PANEL_TITLES: Record<PanelId, string> = {
   budget: 'Budget and taxes',
   cabinet: 'Cabinet',
+  events: 'Events and decisions',
   parliament: 'Parliament',
   laws: 'Laws and reforms',
   research: 'Research',
@@ -48,6 +50,11 @@ export function App() {
     setYours(null);
     setPanel(null);
   }, [world]);
+
+  // A major event pauses the game and opens the Events panel.
+  useEffect(() => {
+    if (sim.notice?.startsWith('Event:')) setPanel('events');
+  }, [sim.notice]);
 
   // Space pauses and resumes.
   useEffect(() => {
@@ -129,6 +136,7 @@ export function App() {
         <BottomBar
           open={panel}
           setOpen={setPanel}
+          pendingEvents={nation.events.pending.length}
           warCount={
             snap
               ? snap.wars.filter((w) => w.attacker === nation.id || w.defender === nation.id).length
@@ -149,6 +157,8 @@ export function App() {
                 return <BudgetPanel {...props} />;
               case 'cabinet':
                 return <CabinetPanel {...props} />;
+              case 'events':
+                return <EventsPanel {...props} />;
               case 'parliament':
                 return <ParliamentPanel {...props} />;
               case 'laws':

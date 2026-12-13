@@ -12,7 +12,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 
 export type NationId = string;
 
@@ -136,12 +136,51 @@ export interface Nation {
   /** What the laws add up to right now (derived each tick, see systems/laws.ts). */
   lawEffects: LawEffects;
   parliament: ParliamentState;
+  events: EventsState;
   /** PLACEHOLDER leader traits (0..1), standing in for leader personality. */
   traits: { aggressive: number; cautious: number };
   /** Most recent AI decisions with their reasons, newest last. */
   recentDecisions: DecisionRecord[];
   /** Figures from the last tick, kept for AI context and stats. */
   lastTick: NationTickStats;
+}
+
+/** An event waiting for a decision. */
+export interface PendingEvent {
+  uid: number;
+  template: string;
+  since: number;
+  /** The minister the event is about (by ministry and name when it happened), if any. */
+  ministry: Ministry | null;
+  ministerName: string | null;
+  /** That minister's faction. */
+  faction: FactionId | null;
+}
+
+export interface EventRecord {
+  template: string;
+  tick: number;
+  option: string;
+  /** True when nobody chose in time and the default option was taken. */
+  auto: boolean;
+  ministerName: string | null;
+}
+
+export interface EventsState {
+  nextUid: number;
+  pending: PendingEvent[];
+  /** Follow-up events waiting for their tick. */
+  scheduled: {
+    template: string;
+    at: number;
+    ministry: Ministry | null;
+    ministerName: string | null;
+    faction: FactionId | null;
+  }[];
+  history: EventRecord[];
+  lastFired: Record<string, number>;
+  /** Temporary effects from event options; folded into the law effects while they last. */
+  modifiers: { label: string; until: number; output: number; stability: number }[];
 }
 
 export interface LawState {

@@ -213,6 +213,13 @@ export interface WarBalance {
 }
 
 export interface Balance {
+  events: {
+    sizePressure: number;
+    repressionPressure: number;
+    incumbencyPressure: number;
+    autoResolveYears: number;
+    historyKept: number;
+  };
   laws: {
     electionYears: number;
     electionNoise: number;
@@ -458,7 +465,70 @@ export interface LawsContent {
   startLevels: Partial<Record<GovernmentType, Partial<Record<LawCategoryId, number>>>>;
 }
 
+export interface EventConditions {
+  stabilityBelow?: number;
+  stabilityAbove?: number;
+  foodBelow?: number;
+  foodAbove?: number;
+  atWar?: boolean;
+  workersApprovalBelow?: number;
+  militaryApprovalBelow?: number;
+  unrestAbove?: number;
+  /** Law category at or below a level. */
+  lawAtMost?: Partial<Record<LawCategoryId, number>>;
+}
+
+export interface EventEffects {
+  /** One-off changes. */
+  stability?: number;
+  warSupport?: number;
+  politicalCapital?: number;
+  /** Times the nation's annual revenue, added to the treasury (negative = cost). */
+  treasuryYears?: number;
+  /** Fractions of population or civilian industry (negative = loss). */
+  population?: number;
+  civilianIndustry?: number;
+  /** Approval change per faction; `minister` is the target minister's faction, `all` every faction. */
+  approval?: Partial<Record<FactionId | 'minister' | 'all', number>>;
+  /** Replace the target minister at no political capital cost. */
+  fireMinister?: boolean;
+  /** A temporary modifier on output and stability target. */
+  modifier?: { label: string; years: number; output?: number; stability?: number };
+  /** Follow-up events: each fires with `chance` after `delayYears`. */
+  schedule?: { event: string; delayYears: number; chance: number }[];
+}
+
+export interface EventOptionDef {
+  id: string;
+  label: string;
+  text: string;
+  /** Political capital. */
+  cost: number;
+  effects: EventEffects;
+  /** Taken when nobody resolves the event in time. */
+  default?: boolean;
+}
+
+export interface EventTemplate {
+  id: string;
+  title: string;
+  text: string;
+  /** Major events auto-pause and pop up for the player. */
+  severity: 'major' | 'minor';
+  chancePerYear: number;
+  cooldownYears: number;
+  when: EventConditions;
+  /** Picks a minister the event is about. */
+  target?: { ministry: Ministry | 'random' };
+  options: EventOptionDef[];
+}
+
+export interface EventsContent {
+  templates: readonly EventTemplate[];
+}
+
 export interface Content {
+  events: EventsContent;
   laws: LawsContent;
   factions: readonly FactionDef[];
   governments: Readonly<Record<GovernmentType, GovernmentDef>>;
