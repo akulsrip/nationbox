@@ -335,7 +335,8 @@ function tradeOptions(
       factor: 'distant partner',
       contribution: touching ? 0 : -0.5 * (1 - proximity(rel.distance, m.farDistance)),
     };
-    const maxTension = dealMaxTension(nation, other, content);
+    const maxTension = dealMaxTension(nation, other, content, rel.grudge);
+    const grudgeSum = rel.grudge.a + rel.grudge.b;
     const sameCulture: Reason = {
       factor: 'shared culture eases the deal',
       contribution: nation.culture === other.culture ? 0.3 : 0,
@@ -380,6 +381,7 @@ function tradeOptions(
             { factor: 'high tension with target', contribution: 1.5 * (rel.tension - 0.5) },
             { factor: 'international disapproval', contribution: -0.3 },
             { factor: 'claims between the two nations', contribution: 1.0 * claimPressure },
+            { factor: 'old grudges', contribution: 1.0 * grudgeSum },
             { factor: 'target depends on imports', contribution: 0.5 * meanDependence(other) },
             { factor: 'aggressive leader', contribution: 0.5 * (nation.traits.aggressive - 0.5) },
             { factor: 'cautious leader', contribution: -0.4 * (nation.traits.cautious - 0.5) },

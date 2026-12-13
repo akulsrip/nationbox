@@ -30,7 +30,9 @@ export function updateInteractions(state: GameState, rng: Rng, content: Content)
     if (!a || !b) throw new Error(`Relation references unknown nation ${rel.a}/${rel.b}`);
 
     const noise = (rng.next() - 0.5) * 2 * x.tensionNoise * Math.sqrt(dt);
-    const reversion = x.tensionReversion * (x.tensionMean - rel.tension) * dt;
+    const b0 = content.balance.backstory;
+    const mean = x.tensionMean + b0.tensionMeanPerGrudge * (rel.grudge.a + rel.grudge.b);
+    const reversion = x.tensionReversion * (mean - rel.tension) * dt;
     // Distant sea-route pairs feel less rivalry from arms and aggressive leaders.
     const near =
       rel.border > 0 || rel.seaLinks > 0
@@ -45,12 +47,11 @@ export function updateInteractions(state: GameState, rng: Rng, content: Content)
     rel.tension = clamp01(
       rel.tension + noise + reversion + arms + aggression + embargo + relief + claims,
     );
-    if (
-      rel.deal &&
-      rel.tension >
-        x.dealBreakTension + (dealMaxTension(a, b, content) - content.balance.market.dealMaxTension)
-    )
-      rel.deal = false;
+    rel.grudge.a *= 1 - b0.grudgeFadePerYear * dt;
+    rel.grudge.b *= 1 - b0.grudgeFadePerYear * dt;
+    const limitShift =
+      dealMaxTension(a, b, content, rel.grudge) - content.balance.market.dealMaxTension;
+    if (rel.deal && rel.tension > x.dealBreakTension + limitShift) rel.deal = false;
 
     a.lastTick.maxTension = Math.max(a.lastTick.maxTension, rel.tension);
     b.lastTick.maxTension = Math.max(b.lastTick.maxTension, rel.tension);

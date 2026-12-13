@@ -1,0 +1,41 @@
+{
+  "_comment": "PLACEHOLDER eras by start year. 'Era' means technology level and setting, not real history. governmentWeights: relative chance of each government type for a generated nation; titleWeights: relative chance of a title preset among those that fit (missing = 1); techBaseline: starting technology level 0..1 (no effect until the tech milestone).",
+  "eras": [
+    {
+      "id": "early",
+      "label": "1920s to 1930s",
+      "fromYear": 1900,
+      "toYear": 1939,
+      "governmentWeights": { "democracy": 0.3, "authoritarian": 0.3, "monarchy": 0.4 },
+      "titleWeights": { "monarchy": 2 },
+      "techBaseline": 0.1
+    },
+    {
+      "id": "postwar",
+      "label": "1940s to 1950s",
+      "fromYear": 1940,
+      "toYear": 1959,
+      "governmentWeights": { "democracy": 0.5, "authoritarian": 0.3, "monarchy": 0.2 },
+      "titleWeights": {},
+      "techBaseline": 0.25
+    },
+    {
+      "id": "late",
+      "label": "1960s to 1980s",
+      "fromYear": 1960,
+      "toYear": 1989,
+      "governmentWeights": { "democracy": 0.5, "authoritarian": 0.35, "monarchy": 0.15 },
+      "titleWeights": {},
+      "techBaseline": 0.5
+    },
+    {
+      "id": "modern",
+      "label": "1990s onward",
+      "fromYear": 1990,
+      "toYear": 2200,
+      "governmentWeights": { "democracy": 0.6, "authoritarian": 0.3, "monarchy": 0.1 },
+      "titleWeights": {},
+      "techBaseline": 0.8
+    }
+  ]
+}

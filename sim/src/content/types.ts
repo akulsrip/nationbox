@@ -59,6 +59,17 @@ export interface TitlePreset {
   titles: Record<TitleRole, string>;
 }
 
+export interface EraDef {
+  id: string;
+  label: string;
+  fromYear: number;
+  toYear: number;
+  governmentWeights: Record<GovernmentType, number>;
+  titleWeights: Record<string, number>;
+  /** Starting technology level, 0..1. */
+  techBaseline: number;
+}
+
 export interface Balance {
   economy: {
     outputPerCivilianIndustry: number;
@@ -122,6 +133,28 @@ export interface Balance {
     extractionDepreciation: number;
     extractionGrowthPerMoney: number;
     extractionShareOfInfrastructure: number;
+  };
+  backstory: {
+    /** Years of history simulated before the start date (0 turns the backstory off). */
+    years: number;
+    stepYears: number;
+    /** A nation only takes land from a neighbour at least this many times as powerful in population. */
+    minPowerRatio: number;
+    /** Chance per step that a nation with a big enough power edge takes a province. */
+    takeChance: number;
+    /** Added to a loser's grudge against the taker. */
+    grudgePerLoss: number;
+    /** Grudge multiplier per step. */
+    grudgeKeptPerStep: number;
+    cultureBonus: number;
+    startTensionPerGrudge: number;
+    tensionMeanPerGrudge: number;
+    dealTensionPenaltyPerGrudge: number;
+    /** Share of a grudge forgotten per year of play. */
+    grudgeFadePerYear: number;
+    /** Tech level spread by size: +-this at twice or half the mean population. */
+    techSizeSpread: number;
+    techNoise: number;
   };
   ministers: {
     /** Max fractional swing (at skill 0 or 1) of the finance, defence and industry effects. */
@@ -193,5 +226,6 @@ export interface Content {
   factions: readonly FactionDef[];
   governments: Readonly<Record<GovernmentType, GovernmentDef>>;
   titles: readonly TitlePreset[];
+  eras: readonly EraDef[];
   balance: Balance;
 }

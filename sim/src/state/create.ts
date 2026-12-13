@@ -1,8 +1,9 @@
 import { parseDate } from '../core/calendar';
 import type { TickLength } from '../core/calendar';
 import { Rng } from '../core/rng';
-import { clamp } from '../core/math';
-import type { Content, GovernmentType } from '../content/types';
+import { clamp, clamp01 } from '../core/math';
+import { runBackstory } from './backstory';
+import type { Content, EraDef, GovernmentType } from '../content/types';
 import { generateCabinet } from '../systems/ministers';
 import { emptyTrade, initialMarket, proximity } from '../systems/market';
 import {
@@ -32,6 +33,8 @@ export interface WorldOptions {
   tickLength?: TickLength;
   /** YYYY-MM-DD. Default 1946-01-01 (placeholder; start year is still open in the brief). */
   startDate?: string;
+  /** Years of backstory before the start date. Default from data/balance.json (30); 0 turns it off. */
+  backstoryYears?: number;
   /**
    * An already generated map for this seed and province count, to skip regeneration (e.g. in tests).
    * The caller is responsible for it matching `seed`.
@@ -61,11 +64,20 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       seed: options.seed,
       provinces: options.provinces ?? defaultProvinceCount(nationCount),
     }).map;
-  const layout = assignNations(baseMap, nationCount);
+  const startDate = parseDate(options.startDate ?? DEFAULT_START_DATE);
+  const backstory = runBackstory(
+    baseMap,
+    assignNations(baseMap, nationCount),
+    options.seed,
+    startDate.year,
+    options.backstoryYears ?? content.balance.backstory.years,
+    content,
+  );
+  const layout = backstory.layout;
+  const era = eraFor(startDate.year, content);
 
   const rng = Rng.fromSeed('world', options.seed);
   const e = content.balance.economy;
-  const startDate = parseDate(options.startDate ?? DEFAULT_START_DATE);
 
   const nameRng = Rng.fromSeed('names', options.seed, 'nations');
   const usedNames = new Set<string>();
@@ -81,14 +93,19 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
   });
   const titleRng = Rng.fromSeed('titles', options.seed);
   const govRng = Rng.fromSeed('government', options.seed);
+  const techRng = Rng.fromSeed('tech', options.seed);
+  const meanPopulation =
+    layout.nations.reduce(
+      (a, n) =>
+        a + n.provinces.reduce((s, id) => s + (baseMap.provinces[id] as Province).population, 0),
+      0,
+    ) / layout.nations.length;
   const cabinetRng = Rng.fromSeed('ministers', options.seed);
   const nations: Nation[] = layout.nations.map((seed, i) => {
     const id = `n${String(i + 1).padStart(3, '0')}`;
     const owned = seed.provinces.map((p) => baseMap.provinces[p] as Province);
     const population = owned.reduce((a, p) => a + p.population, 0);
-    // The main stream keeps its old draws; monarchy is decided separately among the non-democracies.
-    let government: GovernmentType = rng.chance(0.5) ? 'democracy' : 'authoritarian';
-    if (government === 'authoritarian' && govRng.chance(0.4)) government = 'monarchy';
+    const government = pickGovernment(era, govRng);
     const taxRate = clamp(rng.range(0.2, 0.35), e.minTaxRate, e.maxTaxRate);
     const civilian = population * e.civilianCapPerMillionPeople * rng.range(0.5, 0.8);
     const military = civilian * rng.range(0.03, 0.12);
@@ -100,7 +117,12 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       name: nationNames[i] as string,
       culture: (baseMap.provinces[seed.capital] as Province).culture,
       government,
-      titlePreset: pickPreset(government, titleRng, content),
+      titlePreset: pickPreset(government, titleRng, era, content),
+      techLevel: clamp01(
+        era.techBaseline +
+          content.balance.backstory.techSizeSpread * clamp(population / meanPopulation - 1, -1, 1) +
+          techRng.range(-1, 1) * content.balance.backstory.techNoise,
+      ),
       aiControlled: true,
       population,
       provinces: [...seed.provinces],
@@ -181,8 +203,9 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     map,
     provinceState,
     market: initialMarket(content),
+    history: backstory.history,
     nations,
-    relations: relationsFromMap(map, layout.owner, nations, rng, content),
+    relations: relationsFromMap(map, layout.owner, nations, rng, content, backstory.grudge),
   };
 }
 
@@ -196,6 +219,7 @@ function relationsFromMap(
   nations: readonly Nation[],
   rng: Rng,
   content: Content,
+  grudge: readonly (readonly number[])[],
 ): Relation[] {
   const pairs = new Map<number, { border: number; seaLinks: number; distance: number }>();
   const key = (a: number, b: number): number => Math.min(a, b) * 1000 + Math.max(a, b);
@@ -232,10 +256,22 @@ function relationsFromMap(
     .map(([k, v]) => {
       const touching = v.border > 0 || v.seaLinks > 0;
       const near = touching ? 1 : proximity(v.distance, far);
+      const ai = Math.floor(k / 1000);
+      const bi = k % 1000;
+      const g = {
+        a: (grudge[ai] as readonly number[])[bi] as number,
+        b: (grudge[bi] as readonly number[])[ai] as number,
+      };
       return {
-        a: (nations[Math.floor(k / 1000)] as Nation).id,
-        b: (nations[k % 1000] as Nation).id,
-        tension: clamp(rng.range(0.1, 0.5) * (0.4 + 0.6 * near), 0, 1),
+        a: (nations[ai] as Nation).id,
+        b: (nations[bi] as Nation).id,
+        tension: clamp(
+          rng.range(0.1, 0.5) * (0.4 + 0.6 * near) +
+            content.balance.backstory.startTensionPerGrudge * (g.a + g.b),
+          0,
+          1,
+        ),
+        grudge: g,
         trade: 0,
         deal: false,
         embargo: null,
@@ -248,10 +284,37 @@ function relationsFromMap(
 }
 
 /** An AI nation's title preset: one that fits its government type, picked from its own stream. */
-function pickPreset(government: GovernmentType, rng: Rng, content: Content): string {
+function pickPreset(government: GovernmentType, rng: Rng, era: EraDef, content: Content): string {
   const fitting = content.titles.filter((p) => p.government === government);
   const pool = fitting.length > 0 ? fitting : content.titles;
-  return (pool[rng.int(0, pool.length - 1)] as { id: string }).id;
+  const weights = pool.map((p) => era.titleWeights[p.id] ?? 1);
+  return (pool[weightedIndex(weights, rng)] as { id: string }).id;
+}
+
+/** Index drawn with probability proportional to the weights (one draw from the stream). */
+function weightedIndex(weights: readonly number[], rng: Rng): number {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let roll = rng.next() * total;
+  for (let i = 0; i < weights.length; i++) {
+    roll -= weights[i] as number;
+    if (roll < 0) return i;
+  }
+  return weights.length - 1;
+}
+
+const GOVERNMENT_ORDER: readonly GovernmentType[] = ['democracy', 'authoritarian', 'monarchy'];
+
+function pickGovernment(era: EraDef, rng: Rng): GovernmentType {
+  const weights = GOVERNMENT_ORDER.map((g) => era.governmentWeights[g]);
+  return GOVERNMENT_ORDER[weightedIndex(weights, rng)] as GovernmentType;
+}
+
+/** The era profile for a start year (the last era if the year is past the table, the first if before). */
+export function eraFor(year: number, content: Content): EraDef {
+  const found = content.eras.find((e) => year >= e.fromYear && year <= e.toYear);
+  if (found) return found;
+  const first = content.eras[0] as EraDef;
+  return year < first.fromYear ? first : (content.eras[content.eras.length - 1] as EraDef);
 }
 
 function randomBudget(rng: Rng): BudgetShares {

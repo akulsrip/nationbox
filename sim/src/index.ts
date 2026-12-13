@@ -27,3 +27,6 @@ export {
   kinCultures,
 } from './systems/cultures';
 export { MINISTRIES, skillBalance, skillEffect } from './systems/ministers';
+export { eraFor } from './state/create';
+export { runBackstory } from './state/backstory';
+export type { BackstoryResult } from './state/backstory';

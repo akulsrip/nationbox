@@ -120,7 +120,12 @@ function main(): void {
           nations: opts.nations,
           ...(opts.provinces ? { provinces: opts.provinces } : {}),
           tickLength: opts.tick,
-          ...(opts.start ? { startDate: opts.start } : {}),
+          ...(opts.start
+            ? { startDate: opts.start }
+            : opts.startYear
+              ? { startDate: `${opts.startYear}-01-01` }
+              : {}),
+          ...(opts.backstoryYears !== undefined ? { backstoryYears: opts.backstoryYears } : {}),
         },
         defaultContent,
       );

@@ -97,7 +97,7 @@ function proposeTradeDeal(
   if (rel.deal) return { ok: false, reason: 'deal already in force' };
   const m = content.balance.market;
   const other = state.nations.find((n) => n.id === target);
-  const maxTension = other ? dealMaxTension(nation, other, content) : m.dealMaxTension;
+  const maxTension = other ? dealMaxTension(nation, other, content, rel.grudge) : m.dealMaxTension;
   if (rel.tension > maxTension) {
     return { ok: false, reason: `tension ${rel.tension.toFixed(2)} too high for a deal` };
   }
