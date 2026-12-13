@@ -1,6 +1,8 @@
 import { parseDate } from '../core/calendar';
 import type { TickLength } from '../core/calendar';
 import { Rng } from '../core/rng';
+import { emptyLawEffects, startingLaws } from '../systems/laws';
+import { initialParliament } from '../systems/parliament';
 import { clamp, clamp01 } from '../core/math';
 import { runBackstory } from './backstory';
 import type { Content, EraDef, GovernmentType } from '../content/types';
@@ -24,7 +26,7 @@ import {
 } from '../worldgen';
 import type { Province, WorldMap } from '../worldgen';
 import { SCHEMA_VERSION } from './types';
-import type { BudgetShares, GameState, Nation, Relation } from './types';
+import type { BudgetShares, GameState, Nation, ParliamentState, Relation } from './types';
 
 export interface WorldOptions {
   seed: number;
@@ -160,6 +162,14 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         approval: rng.range(0.4, 0.6),
         power: def.basePower,
       })),
+      laws: startingLaws(government, content),
+      lawEffects: emptyLawEffects(),
+      parliament: {
+        seats: {} as ParliamentState['seats'],
+        nextElection: null,
+        lastElection: 0,
+        mandate: 0,
+      },
       traits: { aggressive: rng.next(), cautious: rng.next() },
       recentDecisions: [],
       lastTick: {
@@ -184,6 +194,15 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     };
   });
   normalisePower(nations);
+  const parliamentRng = Rng.fromSeed('parliament', options.seed);
+  for (const nation of nations) {
+    nation.parliament = initialParliament(
+      { tick: 0, config: { tickLength: options.tickLength ?? 'day', startDate } },
+      nation,
+      content,
+      parliamentRng,
+    );
+  }
   // Scale the map's resources so world supply matches world demand (see calibrateResources).
   const map = calibrateResources(baseMap, nations, content);
   const provinceState = initialProvinceState(map);

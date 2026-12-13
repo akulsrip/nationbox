@@ -65,10 +65,22 @@ const pc1 = await stat(1);
 console.log('political capital', pc0, '->', pc1);
 if (pc0 === pc1) throw new Error('political capital did not change after an action');
 
-for (const id of ['cabinet', 'research', 'diplomacy', 'military', 'titles']) {
+for (const id of ['cabinet', 'parliament', 'laws', 'research', 'diplomacy', 'military', 'titles']) {
   await page.click(`[data-testid=open-${id}]`);
   await page.waitForSelector('[data-testid=panel]');
   await page.screenshot({ path: `${out}/panel-${id}.png` });
+  if (id === 'parliament') await page.waitForSelector('[data-testid=seatbar]');
+  if (id === 'laws') {
+    const go = page.locator('button.primary[data-testid^=propose-]:not([disabled])').first();
+    if ((await go.count()) > 0) {
+      await go.click();
+      await page.waitForSelector('[data-testid=feedback]');
+      const text = await page.locator('[data-testid=feedback]').innerText();
+      console.log('law proposal:', text);
+      if (!text.startsWith('Done')) throw new Error('law proposal was not applied: ' + text);
+      await page.screenshot({ path: `${out}/panel-laws-after.png` });
+    } else console.log('no passing law reform available to click');
+  }
   if (id === 'research') {
     await page.locator('[data-testid=priority-science]').fill('0.9');
     await page.click('[data-testid=apply-research]');

@@ -1,4 +1,4 @@
-import { approach, clamp01 } from '../core/math';
+import { approach, clamp, clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
@@ -74,7 +74,12 @@ export function updateUnrest(state: GameState, nation: Nation, content: Content)
 
 /** The part of the unrest the government cannot hide: what stability and factions feel. */
 export function visibleUnrest(nation: Nation, content: Content): number {
-  return nation.lastTick.unrest * (1 - content.governments[nation.government].unrestSuppression);
+  const suppression = clamp(
+    content.governments[nation.government].unrestSuppression + nation.lawEffects.unrestSuppression,
+    0,
+    0.9,
+  );
+  return nation.lastTick.unrest * (1 - suppression);
 }
 
 /**

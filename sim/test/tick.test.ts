@@ -74,6 +74,7 @@ describe('AI decisions', () => {
       'trade',
       'cabinet',
       'research',
+      'law',
     ]);
     for (const d of decisions) {
       expect(d.reasons.length).toBeGreaterThan(0);

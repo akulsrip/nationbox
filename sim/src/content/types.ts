@@ -30,8 +30,11 @@ export interface FactionDef {
 export interface GovernmentDef {
   id: GovernmentType;
   name: string;
-  politicalCapitalPerYear: { base: number; perStability: number };
+  /** Per year: base + perStability x stability + perMandate x the parliamentary mandate (0..1). */
+  politicalCapitalPerYear: { base: number; perStability: number; perMandate: number };
   stabilityModifier: number;
+  /** How parliament treats laws: majority vote, elite veto, or advisory (strongest two factions). */
+  parliament: 'vote' | 'veto' | 'advisory';
   /** 0..1 share of separatist unrest hidden from stability and factions (it still builds). */
   unrestSuppression: number;
 }
@@ -210,6 +213,24 @@ export interface WarBalance {
 }
 
 export interface Balance {
+  laws: {
+    electionYears: number;
+    electionNoise: number;
+    seatsApprovalWeight: number;
+    minYesShare: number;
+    opposeThreshold: number;
+    concessionCost: number;
+    concessionApproval: number;
+    failedCostShare: number;
+    vetoStance: number;
+    vetoApproval: number;
+    vetoPower: number;
+    imposedApprovalHit: number;
+    phaseInYears: number;
+    minYearsBetweenChanges: number;
+    approvalPerStance: number;
+    transitionStability: number;
+  };
   economy: {
     outputPerCivilianIndustry: number;
     civilianGrowthPerMoney: number;
@@ -400,7 +421,45 @@ export interface Balance {
   };
 }
 
+export type LawCategoryId =
+  'economy' | 'labour' | 'civilRights' | 'pressFreedom' | 'conscription' | 'welfare' | 'education';
+
+/** What a law level does once fully phased in (fractions added to 1, or added directly). */
+export interface LawEffectsDef {
+  output?: number;
+  revenue?: number;
+  manpower?: number;
+  welfare?: number;
+  research?: number;
+  stability?: number;
+  unrestSuppression?: number;
+}
+
+export interface LawLevelDef {
+  label: string;
+  text: string;
+  /** Political capital to enact a change to this level. */
+  cost: number;
+  effects: LawEffectsDef;
+  /** How each faction feels about this level, -1..1. */
+  stance: Record<FactionId, number>;
+}
+
+export interface LawCategoryDef {
+  id: LawCategoryId;
+  label: string;
+  /** Three levels, 0 to 2. */
+  levels: readonly LawLevelDef[];
+}
+
+export interface LawsContent {
+  categories: readonly LawCategoryDef[];
+  /** Start levels by government type; anything not listed starts at level 1. */
+  startLevels: Partial<Record<GovernmentType, Partial<Record<LawCategoryId, number>>>>;
+}
+
 export interface Content {
+  laws: LawsContent;
   factions: readonly FactionDef[];
   governments: Readonly<Record<GovernmentType, GovernmentDef>>;
   titles: readonly TitlePreset[];

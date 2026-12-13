@@ -26,6 +26,18 @@ export {
   dealMaxTension,
   kinCultures,
 } from './systems/cultures';
+export {
+  LAW_CATEGORY_IDS,
+  lawCategory,
+  lawPhase,
+  startingLaws,
+  emptyLawEffects,
+  computeLawEffects,
+} from './systems/laws';
+export { yearsPerTick } from './systems/economy';
+export { evaluateLaw, ticksPerYear } from './systems/parliament';
+export type { LawVote, VoteParty, VotePosition } from './systems/parliament';
+export { yearsSinceLawChange } from './actions/apply';
 export { MINISTRIES, skillBalance, skillEffect } from './systems/ministers';
 export { eraFor } from './state/create';
 export { runBackstory } from './state/backstory';

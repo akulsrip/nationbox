@@ -1,6 +1,7 @@
 import { approach, clamp01 } from '../core/math';
 import type { ApprovalDriver, Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
+import { lawApprovalBonus } from './laws';
 import { visibleUnrest } from './cultures';
 import { skillBalance } from './ministers';
 import { conscriptionShare, yearsPerTick } from './economy';
@@ -40,6 +41,7 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
     if (nation.cabinet.some((m) => m.faction === faction.id)) {
       target += content.balance.ministers.factionApproval;
     }
+    target += lawApprovalBonus(nation, faction.id, content);
     for (const key of Object.keys(def.approval) as (ApprovalDriver | 'base')[]) {
       if (key === 'base') continue;
       target += (def.approval[key] ?? 0) * drivers[key];
@@ -85,6 +87,7 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
       content.balance.cultures.stabilityPerUnrest * drivers.minorityUnrest +
       content.balance.ministers.interiorStability * skillBalance(nation, 'interior') +
       content.governments[nation.government].stabilityModifier +
+      nation.lawEffects.stability +
       (atWarNow
         ? w.stabilityPerOccupiedShare * occupiedShare(state, nation) +
           w.stabilityPerLowWarSupport * Math.max(0, 0.5 - nation.resources.warSupport)

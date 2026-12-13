@@ -1,0 +1,283 @@
+{
+  "_comment": "PLACEHOLDER laws (parliament and laws milestone). Seven categories from the brief, three levels each (0, 1, 2). `effects` are what the level does once fully phased in: output, revenue, manpower, welfare and research are fractions added to 1; stability and unrestSuppression are added directly. `stance` is how each faction feels about the level, -1..1; a law change is judged by the stance difference between the new and the old level. Costs are political capital. Start levels per government type are in `startLevels` (anything not listed starts at level 1).",
+  "categories": [
+    {
+      "id": "economy",
+      "label": "Economic system",
+      "levels": [
+        {
+          "label": "Planned economy",
+          "text": "The state directs the main industries and keeps their profits.",
+          "cost": 8,
+          "effects": { "output": -0.03, "revenue": 0.1 },
+          "stance": {
+            "military": 0.2,
+            "business": -0.8,
+            "workers": 0.5,
+            "ideological": 0.2,
+            "regional": 0
+          }
+        },
+        {
+          "label": "Mixed economy",
+          "text": "Private firms and state enterprises side by side.",
+          "cost": 6,
+          "effects": {},
+          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+        },
+        {
+          "label": "Free market",
+          "text": "Prices and investment are left to private business.",
+          "cost": 8,
+          "effects": { "output": 0.05, "revenue": -0.03 },
+          "stance": {
+            "military": -0.1,
+            "business": 0.8,
+            "workers": -0.5,
+            "ideological": -0.1,
+            "regional": 0.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "labour",
+      "label": "Labour law",
+      "levels": [
+        {
+          "label": "Weak protections",
+          "text": "Few limits on employers; unions are tolerated at best.",
+          "cost": 6,
+          "effects": { "output": 0.02, "stability": -0.02 },
+          "stance": {
+            "military": 0.1,
+            "business": 0.7,
+            "workers": -0.8,
+            "ideological": -0.2,
+            "regional": 0
+          }
+        },
+        {
+          "label": "Standard protections",
+          "text": "Collective bargaining and a basic working week.",
+          "cost": 5,
+          "effects": {},
+          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+        },
+        {
+          "label": "Strong unions",
+          "text": "Powerful unions, short hours and strike rights.",
+          "cost": 6,
+          "effects": { "output": -0.02, "stability": 0.02 },
+          "stance": {
+            "military": -0.2,
+            "business": -0.7,
+            "workers": 0.8,
+            "ideological": 0.3,
+            "regional": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "civilRights",
+      "label": "Civil rights",
+      "levels": [
+        {
+          "label": "Restricted",
+          "text": "Assembly and dissent are limited; the police watch closely.",
+          "cost": 6,
+          "effects": { "unrestSuppression": 0.15, "stability": 0.02 },
+          "stance": {
+            "military": 0.5,
+            "business": 0.1,
+            "workers": -0.2,
+            "ideological": -0.7,
+            "regional": -0.4
+          }
+        },
+        {
+          "label": "Limited",
+          "text": "Rights exist but are bounded by security law.",
+          "cost": 5,
+          "effects": {},
+          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+        },
+        {
+          "label": "Broad",
+          "text": "Wide freedoms of speech, assembly and religion.",
+          "cost": 6,
+          "effects": { "unrestSuppression": -0.1, "stability": 0.03 },
+          "stance": {
+            "military": -0.5,
+            "business": 0,
+            "workers": 0.2,
+            "ideological": 0.6,
+            "regional": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "pressFreedom",
+      "label": "Press freedom",
+      "levels": [
+        {
+          "label": "State controlled",
+          "text": "The state owns and edits the press.",
+          "cost": 5,
+          "effects": { "unrestSuppression": 0.1, "stability": 0.01 },
+          "stance": {
+            "military": 0.4,
+            "business": -0.1,
+            "workers": -0.1,
+            "ideological": -0.6,
+            "regional": -0.3
+          }
+        },
+        {
+          "label": "Regulated",
+          "text": "A private press under licensing and libel law.",
+          "cost": 4,
+          "effects": {},
+          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+        },
+        {
+          "label": "Free press",
+          "text": "No censorship; scandals and dissent reach print.",
+          "cost": 5,
+          "effects": { "unrestSuppression": -0.05, "stability": -0.01 },
+          "stance": {
+            "military": -0.4,
+            "business": 0.2,
+            "workers": 0.2,
+            "ideological": 0.7,
+            "regional": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "conscription",
+      "label": "Conscription",
+      "levels": [
+        {
+          "label": "Volunteer army",
+          "text": "Only volunteers serve; the pool of manpower is small.",
+          "cost": 6,
+          "effects": { "manpower": -0.25 },
+          "stance": {
+            "military": -0.6,
+            "business": 0.3,
+            "workers": 0.5,
+            "ideological": 0.1,
+            "regional": 0.2
+          }
+        },
+        {
+          "label": "Limited service",
+          "text": "A short term of service for part of each age group.",
+          "cost": 5,
+          "effects": {},
+          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+        },
+        {
+          "label": "Universal service",
+          "text": "Every fit adult serves; the manpower pool is large.",
+          "cost": 7,
+          "effects": { "manpower": 0.35, "output": -0.02 },
+          "stance": {
+            "military": 0.8,
+            "business": -0.3,
+            "workers": -0.6,
+            "ideological": -0.1,
+            "regional": -0.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "welfare",
+      "label": "Welfare",
+      "levels": [
+        {
+          "label": "Minimal",
+          "text": "Charity and family support; the state does little.",
+          "cost": 6,
+          "effects": { "welfare": -0.3, "stability": -0.01 },
+          "stance": {
+            "military": 0.1,
+            "business": 0.6,
+            "workers": -0.7,
+            "ideological": -0.2,
+            "regional": -0.1
+          }
+        },
+        {
+          "label": "Standard",
+          "text": "Pensions and health cover for the main risks.",
+          "cost": 5,
+          "effects": {},
+          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+        },
+        {
+          "label": "Generous",
+          "text": "Broad, well-funded social insurance.",
+          "cost": 7,
+          "effects": { "welfare": 0.3, "stability": 0.02 },
+          "stance": {
+            "military": -0.2,
+            "business": -0.5,
+            "workers": 0.7,
+            "ideological": 0.3,
+            "regional": 0.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "label": "Education",
+      "levels": [
+        {
+          "label": "Basic schooling",
+          "text": "A few years of schooling for most children.",
+          "cost": 5,
+          "effects": { "research": -0.1 },
+          "stance": {
+            "military": 0.1,
+            "business": 0.2,
+            "workers": -0.2,
+            "ideological": -0.3,
+            "regional": 0
+          }
+        },
+        {
+          "label": "Standard schooling",
+          "text": "Compulsory schooling and some higher education.",
+          "cost": 5,
+          "effects": {},
+          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+        },
+        {
+          "label": "Universal education",
+          "text": "Schooling for all and public universities.",
+          "cost": 7,
+          "effects": { "research": 0.15, "output": 0.03 },
+          "stance": {
+            "military": 0,
+            "business": 0.2,
+            "workers": 0.4,
+            "ideological": 0.6,
+            "regional": 0.2
+          }
+        }
+      ]
+    }
+  ],
+  "startLevels": {
+    "authoritarian": { "civilRights": 0, "pressFreedom": 0, "conscription": 2, "economy": 0 },
+    "monarchy": { "pressFreedom": 0, "civilRights": 1 },
+    "democracy": { "civilRights": 2, "pressFreedom": 2 }
+  }
+}

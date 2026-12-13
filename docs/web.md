@@ -67,7 +67,7 @@ affordable.
 
 ## Not in this slice
 
-Parliament and laws, intelligence, the newspaper, minimap, auto-pause settings (on or off), save
+Intelligence, the newspaper, minimap, auto-pause settings (on or off), save
 and load in the UI, the paper-texture shader map, army and front arrows (orders are set from the
 Military panel), and the real flags, fonts and typewriter styling. Border widths scale with zoom.
 Tooltip breakdowns show only what the sim exposes.

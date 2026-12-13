@@ -53,6 +53,14 @@ function run(): void {
       state = result.state;
       const date = formatDate(state.date);
       for (const e of result.events) {
+        if (e.type === 'election' && e.nationId === playerId) {
+          const p = state.nations.find((n) => n.id === playerId)?.parliament;
+          inbox.push({
+            date,
+            text: `Parliamentary election held. Your mandate: ${Math.round((p?.mandate ?? 0) * 100)}%.`,
+            major: false,
+          });
+        }
         if (e.type === 'ministerResigned' && e.nationId === playerId) {
           inbox.push({
             date,

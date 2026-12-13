@@ -6,6 +6,9 @@ import type { Action } from '../actions/types';
 import type { BranchId, Content } from '../content/types';
 import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
+import { yearsSinceLawChange } from '../actions/apply';
+import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
+import { evaluateLaw } from '../systems/parliament';
 import { conscriptionShare } from '../systems/economy';
 import { annualDemand } from '../systems/resources';
 import { proximity } from '../systems/market';
@@ -125,7 +128,30 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     researchOptions(nation, content, rng, pcAfterCabinet),
     content,
   );
-  for (const picked of [warPick, budgetPick, taxPick, tradePick, cabinetPick, researchPick]) {
+  const researchCost = researchPick.action ? content.balance.research.priorityChangeCost : 0;
+  const lawPick = pick(
+    state,
+    nation,
+    'law',
+    lawOptions(
+      state,
+      nation,
+      content,
+      rng,
+      // A minister change this turn shifts faction approval first, so the projected vote would be stale.
+      cabinetPick.action ? 0 : pcAfterCabinet - researchCost,
+    ),
+    content,
+  );
+  for (const picked of [
+    warPick,
+    budgetPick,
+    taxPick,
+    tradePick,
+    cabinetPick,
+    researchPick,
+    lawPick,
+  ]) {
     out.decisions.push(picked.record);
     if (picked.action) out.actions.push(picked.action);
   }
@@ -314,6 +340,52 @@ function budgetOptions(
         action: { type: 'setBudget', nationId: nation.id, budget },
       });
     }
+  }
+  return options;
+}
+
+/** PLACEHOLDER law decision: only reforms parliament would pass; faction power-weighted support drives it. */
+function lawOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
+  const options: Option[] = [
+    { choice: 'hold the laws', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  const b = content.balance.laws;
+  const noise = content.balance.ai.noise;
+  for (const id of LAW_CATEGORY_IDS) {
+    const def = lawCategory(content, id);
+    const cur = def.levels[nation.laws[id].level];
+    if (!cur || yearsSinceLawChange(state, nation, id) < b.minYearsBetweenChanges) continue;
+    def.levels.forEach((next, level) => {
+      if (level === nation.laws[id].level || pc < next.cost) return;
+      const vote = evaluateLaw(nation, id, level, null, content);
+      if (!vote.passes) return;
+      let support = 0;
+      for (const f of nation.factions) {
+        support += f.power * ((next.stance[f.id] ?? 0) - (cur.stance[f.id] ?? 0));
+      }
+      const stabilityGain = (next.effects.stability ?? 0) - (cur.effects.stability ?? 0);
+      const reasons: Reason[] = [
+        { factor: 'faction support', contribution: 3 * support },
+        {
+          factor: 'stability need',
+          contribution: Math.max(0, 0.5 - nation.resources.stability) * stabilityGain * 10,
+        },
+        { factor: 'reform inertia', contribution: -0.15 },
+        { factor: 'political cost', contribution: -0.03 * next.cost },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ];
+      options.push({
+        choice: `${def.label}: ${next.label}`,
+        reasons,
+        action: { type: 'proposeLaw', nationId: nation.id, category: id, level },
+      });
+    });
   }
   return options;
 }

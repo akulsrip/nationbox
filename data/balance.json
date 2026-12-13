@@ -276,5 +276,24 @@
     "taxStep": 0.02,
     "noise": 0.05,
     "recentDecisionsKept": 8
+  },
+  "laws": {
+    "_comment": "PLACEHOLDER parliament and law numbers. Elections re-split seats from faction power and approval (democracies, every electionYears); other governments' seats follow faction power continuously. A change is voted on, vetoed by elite factions, or judged by the two strongest factions, by government type.",
+    "electionYears": 4,
+    "electionNoise": 0.15,
+    "seatsApprovalWeight": 0.5,
+    "minYesShare": 0.25,
+    "opposeThreshold": 0.15,
+    "concessionCost": 3,
+    "concessionApproval": 0.1,
+    "failedCostShare": 0.5,
+    "vetoStance": -0.5,
+    "vetoApproval": 0.5,
+    "vetoPower": 0.2,
+    "imposedApprovalHit": 0.1,
+    "phaseInYears": 3,
+    "minYearsBetweenChanges": 1,
+    "approvalPerStance": 0.1,
+    "transitionStability": 0.03
   }
 }

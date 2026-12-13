@@ -6,7 +6,7 @@ import { skillEffect } from './ministers';
 import { techMultiplier } from './research';
 
 /** Fraction of a year covered by one tick. */
-export function yearsPerTick(state: GameState): number {
+export function yearsPerTick(state: Pick<GameState, 'config'>): number {
   return DAYS_PER_TICK[state.config.tickLength] / 365;
 }
 
@@ -25,6 +25,7 @@ export function annualOutput(nation: Nation, content: Content): number {
   const inputs = nation.lastTick.resources.civilianFactor;
   return (
     (1 + skillEffect(nation, 'industry', content)) *
+    (1 + nation.lawEffects.output) *
     techMultiplier(nation, 'civilianOutput', content) *
     nation.resources.industry.civilian *
     e.outputPerCivilianIndustry *
@@ -46,7 +47,11 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
   const r = nation.resources;
 
   const output = annualOutput(nation, content);
-  const revenue = output * nation.policy.taxRate * (1 + skillEffect(nation, 'finance', content));
+  const revenue =
+    output *
+    nation.policy.taxRate *
+    (1 + skillEffect(nation, 'finance', content)) *
+    (1 + nation.lawEffects.revenue);
   const upkeep = r.industry.military * e.militaryUpkeep;
 
   // Revenue in, upkeep out. Unpaid upkeep makes the military industry rot.
@@ -97,7 +102,10 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
 
   // Manpower: pool refills toward what the population can supply, minus those under arms.
   const mobilised = r.industry.military * e.manpowerPerMilitaryIndustry;
-  const manpowerTarget = Math.max(0, nation.population * e.conscriptableShare - mobilised);
+  const manpowerTarget = Math.max(
+    0,
+    nation.population * e.conscriptableShare * (1 + nation.lawEffects.manpower) - mobilised,
+  );
   r.manpower = approach(r.manpower, manpowerTarget, dt);
 
   // Population.
@@ -108,7 +116,8 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
   nation.population = Math.max(0.1, nation.population * (1 + growth * dt));
 
   const welfareEffect = clamp01(
-    welfareSpend / dt / (nation.population * e.welfareReferencePerMillion),
+    (welfareSpend / dt / (nation.population * e.welfareReferencePerMillion)) *
+      (1 + nation.lawEffects.welfare),
   );
 
   nation.lastTick = {
@@ -126,7 +135,11 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
 export function updatePoliticalCapital(state: GameState, nation: Nation, content: Content): void {
   const gov = content.governments[nation.government].politicalCapitalPerYear;
   const dt = yearsPerTick(state);
-  const gain = (gov.base + gov.perStability * nation.resources.stability) * dt;
+  const gain =
+    (gov.base +
+      gov.perStability * nation.resources.stability +
+      gov.perMandate * nation.parliament.mandate) *
+    dt;
   nation.resources.politicalCapital = clamp(
     nation.resources.politicalCapital + gain,
     0,

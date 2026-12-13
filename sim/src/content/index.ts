@@ -1,4 +1,5 @@
 import factionsJson from '../../../data/factions.json' with { type: 'json' };
+import lawsJson from '../../../data/laws.json' with { type: 'json' };
 import governmentsJson from '../../../data/governments.json' with { type: 'json' };
 import titlesJson from '../../../data/titles.json' with { type: 'json' };
 import erasJson from '../../../data/eras.json' with { type: 'json' };
@@ -12,6 +13,7 @@ import type {
   FactionDef,
   GovernmentDef,
   GovernmentType,
+  LawsContent,
   TechDef,
   TitlePreset,
   UnitDef,
@@ -27,7 +29,9 @@ function buildContent(): Content {
   const eras = erasJson.eras as EraDef[];
   const techs = techsJson.techs as TechDef[];
   const units = unitsJson.units as UnitDef[];
+  const laws = lawsJson as unknown as LawsContent;
   return {
+    laws,
     factions,
     governments,
     titles,

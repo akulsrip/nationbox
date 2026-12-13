@@ -15,6 +15,8 @@ import { updateDiscovery } from './systems/discovery';
 import { updateForces, updateWars } from './systems/war';
 import { updateInteractions } from './systems/interactions';
 import { updateUnrest } from './systems/cultures';
+import { updateLaws } from './systems/laws';
+import { updateParliament } from './systems/parliament';
 import { updatePolitics } from './systems/politics';
 import type { GameState } from './state/types';
 
@@ -26,7 +28,8 @@ export interface TickInput {
 
 export type TickEvent =
   | { type: 'actionRejected'; action: Action; reason: string }
-  | { type: 'ministerResigned'; nationId: string; ministry: Ministry; name: string };
+  | { type: 'ministerResigned'; nationId: string; ministry: Ministry; name: string }
+  | { type: 'election'; nationId: string };
 
 export interface TickResult {
   state: GameState;
@@ -59,7 +62,10 @@ export function tick(
   updateDiscovery(state, rng, content);
   state.rng = rng.state();
 
-  for (const nation of state.nations) produceResources(state, nation, content);
+  for (const nation of state.nations) {
+    updateLaws(state, nation, content);
+    produceResources(state, nation, content);
+  }
   updateMarket(state, content);
   for (const nation of state.nations) {
     consumeResources(state, nation, content);
@@ -69,6 +75,10 @@ export function tick(
     updatePoliticalCapital(state, nation, content);
     updateUnrest(state, nation, content);
     updatePolitics(state, nation, content);
+    const electionRng = Rng.fromSeed('election', state.seed, state.tick, nation.id);
+    if (updateParliament(state, nation, electionRng, content)) {
+      events.push({ type: 'election', nationId: nation.id });
+    }
   }
 
   updateWars(state, content);
