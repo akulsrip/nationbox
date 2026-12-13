@@ -1,3 +1,4 @@
+import type { Ministry } from '../content/types';
 import type { BudgetShares, NationId } from '../state/types';
 
 /**
@@ -9,7 +10,8 @@ export type Action =
   | SetTaxRateAction
   | ProposeTradeDealAction
   | SetEmbargoAction
-  | SetTitlePresetAction;
+  | SetTitlePresetAction
+  | SetMinisterAction;
 
 export interface SetBudgetAction {
   type: 'setBudget';
@@ -43,4 +45,14 @@ export interface SetTitlePresetAction {
   type: 'setTitlePreset';
   nationId: NationId;
   preset: string;
+}
+
+/**
+ * Replace the minister of a ministry with a newly generated candidate (the incumbent is
+ * dismissed). Costs political capital and angers the dismissed minister's faction.
+ */
+export interface SetMinisterAction {
+  type: 'setMinister';
+  nationId: NationId;
+  ministry: Ministry;
 }

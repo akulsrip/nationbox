@@ -1,5 +1,5 @@
 {
-  "_comment": "PLACEHOLDER: two government types for Milestone 1. Democracies earn political capital from their mandate (scaled by stability); authoritarian states earn a flat amount via repression. Hidden-dissent mechanics come later.",
+  "_comment": "PLACEHOLDER: three government types (monarchy sits between the other two). Democracies earn political capital from their mandate (scaled by stability); authoritarian states earn a flat amount via repression. Hidden-dissent mechanics come later.",
   "governments": [
     {
       "id": "democracy",
@@ -14,6 +14,13 @@
       "politicalCapitalPerYear": { "base": 12, "perStability": 0 },
       "stabilityModifier": 0.05,
       "unrestSuppression": 0.5
+    },
+    {
+      "id": "monarchy",
+      "name": "Monarchy",
+      "politicalCapitalPerYear": { "base": 9, "perStability": 6 },
+      "stabilityModifier": 0.03,
+      "unrestSuppression": 0.25
     }
   ]
 }

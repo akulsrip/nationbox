@@ -35,6 +35,7 @@ export interface Summary {
   meanTension: number;
   decisions: { total: number; changes: number; changeRate: number };
   rejectedActions: number;
+  ministerResignations: number;
   /** Share of the initial finite reserves still in the ground, world-wide. */
   market: {
     prices: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
@@ -54,6 +55,7 @@ export class StatsCollector {
   decisions = 0;
   changes = 0;
   rejected = 0;
+  resignations = 0;
   /** Money value of goods traded over the whole run, by land/strait neighbours versus sea routes. */
   tradeNeighbours = 0;
   tradeSeaRoutes = 0;
@@ -115,6 +117,7 @@ export function summarise(
       changeRate: stats.decisions ? stats.changes / stats.decisions : 0,
     },
     rejectedActions: stats.rejected,
+    ministerResignations: stats.resignations,
     market: {
       prices: { ...state.market.price },
       deals: state.relations.filter((r) => r.deal).length,
@@ -161,7 +164,7 @@ export function formatSummary(s: Summary): string {
       .join(
         ', ',
       )}; deals ${s.market.deals}/${s.market.relations}, embargoes ${s.market.embargoes}; trade value over the run: neighbours ${f(s.market.tradeNeighbours, 0)}, sea routes ${f(s.market.tradeSeaRoutes, 0)}`,
-    `AI decisions ${s.decisions.total}, of which changes ${s.decisions.changes} (${f(s.decisions.changeRate * 100, 1)}%), rejected actions ${s.rejectedActions}`,
+    `AI decisions ${s.decisions.total}, of which changes ${s.decisions.changes} (${f(s.decisions.changeRate * 100, 1)}%), rejected actions ${s.rejectedActions}, minister resignations ${s.ministerResignations}`,
     '',
     'id    name                                 gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap  cover  food  inputs  trade  imp.dep  minor  unrest  claims',
     ...s.final.map(

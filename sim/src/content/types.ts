@@ -3,7 +3,10 @@ import type { ResourceId } from '../worldgen/types';
 /** Shapes of the JSON content in data/. */
 
 export type FactionId = 'military' | 'business' | 'workers' | 'ideological' | 'regional';
-export type GovernmentType = 'democracy' | 'authoritarian';
+export type GovernmentType = 'democracy' | 'authoritarian' | 'monarchy';
+
+/** The five cabinet ministries (intelligence comes with the intelligence system). */
+export type Ministry = 'finance' | 'interior' | 'foreign' | 'defence' | 'industry';
 
 /** Inputs a faction's approval can depend on (all roughly 0..1). See systems/factions.ts. */
 export type ApprovalDriver =
@@ -119,6 +122,22 @@ export interface Balance {
     extractionDepreciation: number;
     extractionGrowthPerMoney: number;
     extractionShareOfInfrastructure: number;
+  };
+  ministers: {
+    /** Max fractional swing (at skill 0 or 1) of the finance, defence and industry effects. */
+    skillEffect: number;
+    /** Max stability-target swing from the interior minister. */
+    interiorStability: number;
+    /** Max deal tension-limit swing from the foreign ministers (mean of both nations). */
+    foreignDealTension: number;
+    /** Approval-target bonus for the faction a serving minister is tied to. */
+    factionApproval: number;
+    /** Political capital to replace a minister. */
+    changeCost: number;
+    /** Approval lost at once by the dismissed minister's faction. */
+    dismissFactionAnger: number;
+    /** Yearly resignation chance at ambition 1 and loyalty 0. */
+    resignRatePerYear: number;
   };
   cultures: {
     unrestBase: number;

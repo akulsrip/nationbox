@@ -89,6 +89,16 @@
     "extractionGrowthPerMoney": 3,
     "extractionShareOfInfrastructure": 0.4
   },
+  "ministers": {
+    "_comment": "PLACEHOLDER (ministers). Skill 0..1 maps to a swing of -x..+x around 0.5: finance scales revenue, defence military growth, industry civilian output (skillEffect); interior shifts the stability target; foreign shifts the tension limit for trade deals. A serving minister lifts the approval target of their faction. Replacing one costs political capital and angers the dismissed minister's faction. Resignation chance per year = resignRatePerYear * ambition * (1 - loyalty).",
+    "skillEffect": 0.08,
+    "interiorStability": 0.04,
+    "foreignDealTension": 0.08,
+    "factionApproval": 0.05,
+    "changeCost": 8,
+    "dismissFactionAnger": 0.1,
+    "resignRatePerYear": 0.3
+  },
   "cultures": {
     "_comment": "PLACEHOLDER (culture effects). A province whose culture differs from its owner's builds separatist unrest toward unrestBase + unrestPerKin (if a related nation holds provinces of that culture) + unrestPerInstability * (1 - stability). Government unrestSuppression hides that share from stability and factions; the real value still builds. A claim is a province of the claimant's own culture held by another nation; claims push tension up by claimTensionPerYear * claimed population share. Same-culture nations accept trade deals at tension up to dealMaxTension + dealTensionBonus.",
     "unrestBase": 0.15,

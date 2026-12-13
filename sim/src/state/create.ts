@@ -3,6 +3,7 @@ import type { TickLength } from '../core/calendar';
 import { Rng } from '../core/rng';
 import { clamp } from '../core/math';
 import type { Content, GovernmentType } from '../content/types';
+import { generateCabinet } from '../systems/ministers';
 import { emptyTrade, initialMarket, proximity } from '../systems/market';
 import {
   calibrateResources,
@@ -79,11 +80,15 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     );
   });
   const titleRng = Rng.fromSeed('titles', options.seed);
+  const govRng = Rng.fromSeed('government', options.seed);
+  const cabinetRng = Rng.fromSeed('ministers', options.seed);
   const nations: Nation[] = layout.nations.map((seed, i) => {
     const id = `n${String(i + 1).padStart(3, '0')}`;
     const owned = seed.provinces.map((p) => baseMap.provinces[p] as Province);
     const population = owned.reduce((a, p) => a + p.population, 0);
-    const government: GovernmentType = rng.chance(0.5) ? 'democracy' : 'authoritarian';
+    // The main stream keeps its old draws; monarchy is decided separately among the non-democracies.
+    let government: GovernmentType = rng.chance(0.5) ? 'democracy' : 'authoritarian';
+    if (government === 'authoritarian' && govRng.chance(0.4)) government = 'monarchy';
     const taxRate = clamp(rng.range(0.2, 0.35), e.minTaxRate, e.maxTaxRate);
     const civilian = population * e.civilianCapPerMillionPeople * rng.range(0.5, 0.8);
     const military = civilian * rng.range(0.03, 0.12);
@@ -111,6 +116,12 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       stockpile: emptyAmounts(),
       extraction: 0,
       policy: { taxRate, budget },
+      cabinet: generateCabinet(
+        baseMap,
+        (baseMap.provinces[seed.capital] as Province).culture,
+        content.factions.map((f) => f.id),
+        cabinetRng,
+      ),
       factions: content.factions.map((def) => ({
         id: def.id,
         approval: rng.range(0.4, 0.6),

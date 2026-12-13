@@ -67,7 +67,20 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     tradeOptions(state, nation, content, rng, pcAfterTax),
     content,
   );
-  for (const picked of [budgetPick, taxPick, tradePick]) {
+  const tradeCost =
+    tradePick.action?.type === 'proposeTradeDeal'
+      ? content.balance.market.dealCost
+      : tradePick.action?.type === 'setEmbargo' && tradePick.action.on
+        ? content.balance.market.embargoCost
+        : 0;
+  const cabinetPick = pick(
+    state,
+    nation,
+    'cabinet',
+    cabinetOptions(nation, content, rng, pcAfterTax - tradeCost),
+    content,
+  );
+  for (const picked of [budgetPick, taxPick, tradePick, cabinetPick]) {
     out.decisions.push(picked.record);
     if (picked.action) out.actions.push(picked.action);
   }
@@ -256,6 +269,33 @@ function taxOptions(nation: Nation, content: Content, rng: Rng, pc: number): Opt
       choice: `${dir > 0 ? 'raise' : 'lower'} tax to ${Math.round(next * 100)}%`,
       reasons,
       action: { type: 'setTaxRate', nationId: nation.id, taxRate: round(next) },
+    });
+  }
+  return options;
+}
+
+/** Replace a weak or disloyal minister, or hold. A replacement is a random new candidate. */
+function cabinetOptions(nation: Nation, content: Content, rng: Rng, pc: number): Option[] {
+  const x = content.balance.ministers;
+  const noise = content.balance.ai.noise;
+  const options: Option[] = [
+    { choice: 'hold cabinet', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  if (pc < x.changeCost) return options;
+  for (const m of nation.cabinet) {
+    options.push({
+      choice: `replace ${m.ministry} minister`,
+      reasons: [
+        { factor: `weak ${m.ministry} minister`, contribution: 1.5 * (0.5 - m.skill) },
+        { factor: `disloyal ${m.ministry} minister`, contribution: 0.8 * (0.4 - m.loyalty) },
+        {
+          factor: 'their faction would be angered',
+          contribution: -1.0 * power(nation, m.faction) * x.dismissFactionAnger * 5,
+        },
+        { factor: 'political cost', contribution: -0.02 * x.changeCost },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: { type: 'setMinister', nationId: nation.id, ministry: m.ministry },
     });
   }
   return options;

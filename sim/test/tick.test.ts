@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cloneData, defaultContent, decide, formatDate, stateHash, stepWithAi, tick } from '../src';
-import { makeWorld, run } from './helpers';
+import { makeWorld, rejections, run } from './helpers';
 
 describe('tick', () => {
   it('does not mutate the input state', () => {
@@ -27,7 +27,7 @@ describe('tick', () => {
     const { state: next, events } = tick(state, {
       actions: [{ type: 'setTaxRate', nationId: nation.id, taxRate: 0.4 }],
     });
-    expect(events).toEqual([]);
+    expect(rejections(events)).toEqual([]);
     expect(next.nations[0]!.policy.taxRate).toBe(0.4);
     expect(next.nations[0]!.resources.politicalCapital).toBeLessThan(pcBefore);
   });
@@ -46,7 +46,7 @@ describe('tick', () => {
         { type: 'setTaxRate', nationId: 'nope', taxRate: 0.3 },
       ],
     });
-    expect(events).toHaveLength(3);
+    expect(rejections(events)).toHaveLength(3);
     expect(next.nations[0]!.policy.taxRate).toBe(nation.policy.taxRate);
   });
 
@@ -56,7 +56,10 @@ describe('tick', () => {
     const { events } = tick(state, {
       actions: [{ type: 'setTaxRate', nationId: state.nations[0]!.id, taxRate: 0.3 }],
     });
-    expect(events[0]).toMatchObject({ type: 'actionRejected' });
+    expect(rejections(events)[0]).toBeDefined();
+    expect(events.find((e) => e.type === 'actionRejected')).toMatchObject({
+      type: 'actionRejected',
+    });
   });
 });
 
@@ -64,7 +67,7 @@ describe('AI decisions', () => {
   it('log reasons and the options considered', () => {
     const state = makeWorld(4);
     const { decisions, actions } = decide(state, state.nations[0]!.id, defaultContent);
-    expect(decisions.map((d) => d.kind)).toEqual(['budget', 'tax', 'trade']);
+    expect(decisions.map((d) => d.kind)).toEqual(['budget', 'tax', 'trade', 'cabinet']);
     for (const d of decisions) {
       expect(d.reasons.length).toBeGreaterThan(0);
       expect(d.reasons.length).toBeLessThanOrEqual(3);
@@ -89,7 +92,7 @@ describe('AI decisions', () => {
     let rejected = 0;
     for (let i = 0; i < 5 * 365; i++) {
       const r = stepWithAi(state);
-      rejected += r.events.length;
+      rejected += rejections(r.events).length;
       state = r.state;
     }
     expect(rejected).toBe(0);

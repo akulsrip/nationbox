@@ -2,6 +2,7 @@ import { approach, clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
+import { skillBalance } from './ministers';
 
 function nationPopulation(state: GameState, nation: Nation): number {
   let total = 0;
@@ -99,5 +100,9 @@ export function claimPressure(state: GameState, a: Nation, b: Nation): number {
 /** Highest tension at which a trade deal is accepted: same-culture nations accept more tension. */
 export function dealMaxTension(a: Nation, b: Nation, content: Content): number {
   const base = content.balance.market.dealMaxTension;
-  return a.culture === b.culture ? base + content.balance.cultures.dealTensionBonus : base;
+  const culture = a.culture === b.culture ? content.balance.cultures.dealTensionBonus : 0;
+  const foreign =
+    content.balance.ministers.foreignDealTension *
+    ((skillBalance(a, 'foreign') + skillBalance(b, 'foreign')) / 2);
+  return base + culture + foreign;
 }
