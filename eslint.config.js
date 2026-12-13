@@ -53,11 +53,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['cli/**/*.ts', '*.config.ts', '*.config.js'],
+    files: ['cli/**/*.ts', '*.config.ts', '*.config.js', 'web/e2e/**/*.mjs', 'web/*.config.ts'],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['web/**/*.ts'],
+    files: ['web/**/*.ts', 'web/**/*.tsx'],
     languageOptions: { globals: globals.browser },
   },
   {

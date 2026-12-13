@@ -22,4 +22,5 @@ pnpm install
 pnpm check        # typecheck + lint + format check + tests
 pnpm sim -- --seed 42 --nations 8 --years 50   # headless AI-only run
 pnpm world -- --seed 42                          # generate a world, write an SVG map to runs/
+pnpm web                                         # browser front end (map, clock, panels); see docs/web.md
 ```

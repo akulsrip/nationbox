@@ -9,3 +9,5 @@ export { soundSets, soundSetById, generateName } from './names';
 export type { SoundSet, NameKind } from './names';
 export { buildSeaRoutes, seaRoutePath, nationSeaRoutes } from './seaRoutes';
 export type { SeaPair } from './seaRoutes';
+export { traceChains, outlines, smoothChain } from './outlines';
+export type { Pt, Chain } from './outlines';

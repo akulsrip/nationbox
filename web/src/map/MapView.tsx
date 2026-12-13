@@ -1,0 +1,348 @@
+import { Application, Container, Graphics, Text } from 'pixi.js';
+import { useEffect, useRef, useState } from 'react';
+import type { WorldMap } from '@nationbox/sim';
+import type { MapGeometry, Snapshot } from '../protocol';
+import { INK, OCEAN, controllersOf, ownersOf, provinceFills } from './palette';
+import { FINITE_LABELS } from './palette';
+import type { MapMode } from './palette';
+
+/** World units per map cell. */
+const SCALE = 6;
+
+interface Scene {
+  app: Application;
+  world: Container;
+  fills: Graphics[];
+  borders: Graphics;
+  overlay: Graphics;
+  nationLabels: Text[];
+  provinceLabels: Text[];
+  fit: number;
+  zoom: number;
+  /** True once the user has panned or zoomed, so a resize no longer refits the map. */
+  touched: boolean;
+  /** What was last drawn, so unchanged layers are not redrawn on every snapshot. */
+  drawn: { fills: string; borders: string; overlay: string };
+}
+
+interface Props {
+  map: WorldMap;
+  geometry: MapGeometry;
+  snap: Snapshot;
+  mode: MapMode;
+  selected: number | null;
+  /** Nation index to outline as "yours" (or null). */
+  yours: number | null;
+  onSelect: (province: number | null) => void;
+}
+
+const flat = (pts: { x: number; y: number }[]): number[] =>
+  pts.flatMap((p) => [p.x * SCALE, p.y * SCALE]);
+
+export function MapView({ map, geometry, snap, mode, selected, yours, onSelect }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const scene = useRef<Scene | null>(null);
+  const [ready, setReady] = useState(0);
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+
+  // Build the scene once per world.
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    let cancelled = false;
+    const app = new Application();
+    let cleanup = (): void => {};
+    void (async () => {
+      await app.init({
+        resizeTo: el,
+        antialias: true,
+        background: OCEAN,
+        resolution: window.devicePixelRatio || 1,
+        autoDensity: true,
+      });
+      if (cancelled) {
+        app.destroy(true, { children: true });
+        return;
+      }
+      el.appendChild(app.canvas);
+      const world = new Container();
+      app.stage.addChild(world);
+      const fills = map.provinces.map((_, i) => {
+        const g = new Graphics();
+        world.addChild(g);
+        void i;
+        return g;
+      });
+      const borders = new Graphics();
+      const overlay = new Graphics();
+      const cities = new Graphics();
+      world.addChild(borders, overlay, cities);
+      for (const p of map.provinces) {
+        cities
+          .circle(
+            (p.city.x + 0.5) * SCALE,
+            (p.city.y + 0.5) * SCALE,
+            2 + Math.min(3, p.population / 2),
+          )
+          .fill({ color: INK })
+          .stroke({ width: 1, color: 0xf4efe4 });
+      }
+      const mapPx = map.width * SCALE;
+      const label = (text: string, size: number, x: number, y: number, weight: string): Text => {
+        const t = new Text({
+          text,
+          style: {
+            fontFamily: 'Georgia, serif',
+            fontSize: size,
+            fontWeight: weight as 'bold' | 'normal',
+            fill: INK,
+            stroke: { color: 0xf4efe4, width: Math.max(2, size / 6) },
+          },
+          resolution: 2,
+        });
+        t.anchor.set(0.5);
+        t.position.set(x, y);
+        t.eventMode = 'none';
+        world.addChild(t);
+        return t;
+      };
+      const provinceLabels = map.provinces.map((p) =>
+        label(
+          p.name,
+          mapPx / 120,
+          (p.city.x + 0.5) * SCALE,
+          (p.city.y + 0.5) * SCALE + mapPx / 90,
+          'normal',
+        ),
+      );
+      const nationLabels = snapRef.current.nations.map(() => label('', mapPx / 45, 0, 0, 'bold'));
+      const fit =
+        Math.min(app.screen.width / mapPx, app.screen.height / (map.height * SCALE)) * 0.96;
+      world.scale.set(fit);
+      world.position.set(
+        (app.screen.width - mapPx * fit) / 2,
+        (app.screen.height - map.height * SCALE * fit) / 2,
+      );
+      const s: Scene = {
+        app,
+        world,
+        fills,
+        borders,
+        overlay,
+        nationLabels,
+        provinceLabels,
+        fit,
+        zoom: 1,
+        touched: false,
+        drawn: { fills: '', borders: '', overlay: '' },
+      };
+      scene.current = s;
+      const refit = (): void => {
+        const f =
+          Math.min(app.screen.width / mapPx, app.screen.height / (map.height * SCALE)) * 0.96;
+        s.fit = f;
+        s.zoom = 1;
+        world.scale.set(f);
+        world.position.set(
+          (app.screen.width - mapPx * f) / 2,
+          (app.screen.height - map.height * SCALE * f) / 2,
+        );
+      };
+      // Pixi only watches the window; watch the element too (the side panel changes its width).
+      const observer = new ResizeObserver(() => app.resize());
+      observer.observe(el);
+      app.renderer.on('resize', () => {
+        if (!s.touched) refit();
+      });
+
+      // Pan with drag, zoom with the wheel, select with a click.
+      const canvas = app.canvas;
+      let drag: { x: number; y: number; moved: number } | null = null;
+      const down = (e: PointerEvent): void => {
+        drag = { x: e.clientX, y: e.clientY, moved: 0 };
+        canvas.setPointerCapture(e.pointerId);
+      };
+      const move = (e: PointerEvent): void => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        drag.moved += Math.abs(dx) + Math.abs(dy);
+        if (drag.moved >= 5) s.touched = true;
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+        world.position.set(world.position.x + dx, world.position.y + dy);
+      };
+      const up = (e: PointerEvent): void => {
+        if (drag && drag.moved < 5) {
+          const r = canvas.getBoundingClientRect();
+          const cx = Math.floor((e.clientX - r.left - world.position.x) / world.scale.x / SCALE);
+          const cy = Math.floor((e.clientY - r.top - world.position.y) / world.scale.y / SCALE);
+          const prov =
+            cx >= 0 && cy >= 0 && cx < map.width && cy < map.height
+              ? (map.cellProvince[cy * map.width + cx] as number)
+              : -1;
+          onSelectRef.current(prov >= 0 ? prov : null);
+        }
+        drag = null;
+      };
+      const wheel = (e: WheelEvent): void => {
+        e.preventDefault();
+        const r = canvas.getBoundingClientRect();
+        const mx = e.clientX - r.left;
+        const my = e.clientY - r.top;
+        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+        s.touched = true;
+        const next = Math.min(s.fit * 12, Math.max(s.fit * 0.7, world.scale.x * factor));
+        const k = next / world.scale.x;
+        world.position.set(mx - (mx - world.position.x) * k, my - (my - world.position.y) * k);
+        world.scale.set(next);
+        s.zoom = next / s.fit;
+        for (const t of s.provinceLabels) t.visible = s.zoom >= 2;
+      };
+      canvas.addEventListener('pointerdown', down);
+      canvas.addEventListener('pointermove', move);
+      canvas.addEventListener('pointerup', up);
+      canvas.addEventListener('wheel', wheel, { passive: false });
+      for (const t of provinceLabels) t.visible = false;
+      cleanup = () => {
+        observer.disconnect();
+        canvas.removeEventListener('pointerdown', down);
+        canvas.removeEventListener('pointermove', move);
+        canvas.removeEventListener('pointerup', up);
+        canvas.removeEventListener('wheel', wheel);
+      };
+      setReady((r) => r + 1);
+    })();
+    return () => {
+      cancelled = true;
+      cleanup();
+      if (scene.current?.app === app) {
+        scene.current = null;
+        app.destroy(true, { children: true });
+      }
+    };
+  }, [map]);
+
+  // Redraw colours, borders and highlights when the state, mode or selection changes.
+  useEffect(() => {
+    const s = scene.current;
+    if (!s) return;
+    const fills = provinceFills(map, snap, mode);
+    const owner = ownersOf(snap, map.provinces.length);
+    const control = controllersOf(snap, owner);
+    const fillSig = fills.join(',');
+    if (fillSig !== s.drawn.fills) {
+      s.drawn.fills = fillSig;
+      s.fills.forEach((g, i) => {
+        g.clear();
+        for (const loop of geometry.provinceLoops[i] ?? []) {
+          g.poly(flat(loop)).fill({ color: fills[i] as number });
+        }
+      });
+    }
+    const atWar = (a: number, b: number): boolean => {
+      const x = snap.nations[a]?.id;
+      const y = snap.nations[b]?.id;
+      return snap.wars.some(
+        (w) => (w.attacker === x && w.defender === y) || (w.attacker === y && w.defender === x),
+      );
+    };
+    const borderSig = `${mode}|${owner.join(',')}|${control.join(',')}|${snap.wars.length}`;
+    const redrawBorders = borderSig !== s.drawn.borders;
+    s.drawn.borders = borderSig;
+    if (redrawBorders) s.borders.clear();
+    const draw = (kind: 'thin' | 'national' | 'coast' | 'front'): void => {
+      for (const c of geometry.borders) {
+        const a = owner[c.inside] as number;
+        const b = c.outside >= 0 ? (owner[c.outside] as number) : -1;
+        const ca = control[c.inside] as number;
+        const cb = c.outside >= 0 ? (control[c.outside] as number) : -1;
+        const isFront = mode === 'war' && c.outside >= 0 && ca !== cb && atWar(ca, cb);
+        const k = c.coast ? 'coast' : isFront ? 'front' : a !== b ? 'national' : 'thin';
+        if (k !== kind) continue;
+        s.borders.poly(flat(c.pts), c.closed);
+      }
+      const style = {
+        thin: { width: 1, color: 0x6b5f50, alpha: 0.7 },
+        national: { width: 2.4, color: 0x3a2f26, alpha: 1 },
+        coast: { width: 1.8, color: 0x4a4036, alpha: 1 },
+        front: { width: 3.4, color: 0xb03a2e, alpha: 1 },
+      }[kind];
+      s.borders.stroke({ ...style, join: 'round', cap: 'round' });
+    };
+    if (redrawBorders) {
+      draw('thin');
+      draw('national');
+      draw('coast');
+      if (mode === 'war') draw('front');
+    }
+
+    const overlaySig = `${selected}|${yours}|${(snap.nations[yours ?? -1]?.provinces ?? []).join(',')}`;
+    if (overlaySig !== s.drawn.overlay) {
+      s.drawn.overlay = overlaySig;
+      s.overlay.clear();
+      for (const p of snap.nations[yours ?? -1]?.provinces ?? []) {
+        for (const loop of geometry.provinceLoops[p] ?? []) {
+          s.overlay
+            .poly(flat(loop))
+            .stroke({ width: 2.2, color: 0x1f4e79, alpha: 0.9, join: 'round' });
+        }
+      }
+      if (selected !== null) {
+        for (const loop of geometry.provinceLoops[selected] ?? []) {
+          s.overlay.poly(flat(loop)).stroke({ width: 3.4, color: 0xc0392b, join: 'round' });
+        }
+      }
+    }
+    s.nationLabels.forEach((t, i) => {
+      const n = snap.nations[i];
+      t.text = n?.name ?? '';
+      let x = 0;
+      let y = 0;
+      let w = 0;
+      for (const id of n?.provinces ?? []) {
+        const p = map.provinces[id] as WorldMap['provinces'][number];
+        x += p.centre.x * p.population;
+        y += p.centre.y * p.population;
+        w += p.population;
+      }
+      if (w > 0) t.position.set((x / w) * SCALE, (y / w) * SCALE);
+      t.visible = mode === 'political' || mode === 'war';
+    });
+  }, [map, geometry, snap, mode, selected, yours, ready]);
+
+  return (
+    <div className="map-wrap">
+      <div ref={host} className="map-host" data-testid="map" />
+      <Legend mode={mode} />
+    </div>
+  );
+}
+
+function Legend({ mode }: { mode: MapMode }) {
+  const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
+  if (mode === 'resources') {
+    return (
+      <div className="legend">
+        {FINITE_LABELS.map(({ key, label, colour }) => (
+          <div key={key}>
+            <i style={{ background: hex(colour) }} />
+            {label}
+          </div>
+        ))}
+        <div className="muted">paler = poor in finite resources, greener = more food</div>
+      </div>
+    );
+  }
+  const text: Partial<Record<MapMode, string>> = {
+    unrest: 'Redder = more separatist unrest (real value, not the visible part)',
+    war: 'Red line = front. Dark tint = held by an enemy. Faded = at peace.',
+    culture: 'One colour per culture',
+    terrain: 'Province terrain, shaded by elevation',
+  };
+  const t = text[mode];
+  return t ? <div className="legend muted">{t}</div> : null;
+}

@@ -16,7 +16,9 @@
     "format:check": "prettier --check .",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "balance": "pnpm --filter @nationbox/cli run balance",
-    "world": "pnpm --filter @nationbox/cli run world"
+    "world": "pnpm --filter @nationbox/cli run world",
+    "web": "pnpm --filter @nationbox/web run dev",
+    "web:build": "pnpm --filter @nationbox/web run build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
