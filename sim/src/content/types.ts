@@ -14,7 +14,8 @@ export type ApprovalDriver =
   | 'welfareEffect'
   | 'tension'
   | 'stability'
-  | 'conscription';
+  | 'conscription'
+  | 'minorityUnrest';
 
 export interface FactionDef {
   id: FactionId;
@@ -28,6 +29,8 @@ export interface GovernmentDef {
   name: string;
   politicalCapitalPerYear: { base: number; perStability: number };
   stabilityModifier: number;
+  /** 0..1 share of separatist unrest hidden from stability and factions (it still builds). */
+  unrestSuppression: number;
 }
 
 export type TitleRole =
@@ -116,6 +119,15 @@ export interface Balance {
     extractionDepreciation: number;
     extractionGrowthPerMoney: number;
     extractionShareOfInfrastructure: number;
+  };
+  cultures: {
+    unrestBase: number;
+    unrestPerKin: number;
+    unrestPerInstability: number;
+    unrestAdjustRate: number;
+    stabilityPerUnrest: number;
+    claimTensionPerYear: number;
+    dealTensionBonus: number;
   };
   interactions: {
     tensionNoise: number;

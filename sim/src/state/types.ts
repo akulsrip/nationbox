@@ -4,7 +4,7 @@ import type { FactionId, GovernmentType } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 export type NationId = string;
 
@@ -92,6 +92,11 @@ export interface ProvinceState {
   health: { food: number; timber: number };
   /** Finite reserves left (same units as map.provinces[i].resources). */
   reserves: Record<'ore' | 'fuel' | 'uranium' | 'rareMetals', number>;
+  /**
+   * 0..1 separatist unrest. Only provinces whose culture differs from their owner's build it;
+   * the real value keeps building under repression (see systems/cultures.ts).
+   */
+  unrest: number;
 }
 
 export interface Resources {
@@ -161,6 +166,8 @@ export interface NationTickStats {
   spending: number;
   welfareEffect: number;
   maxTension: number;
+  /** Population-weighted mean separatist unrest over the nation's provinces, 0..1 (real, not the visible part). */
+  unrest: number;
   resources: ResourceTickStats;
   trade: TradeTickStats;
 }

@@ -29,7 +29,7 @@
       "id": "regional",
       "name": "Regional groups",
       "basePower": 0.15,
-      "approval": { "base": 0.3, "infrastructureShare": 0.8 }
+      "approval": { "base": 0.3, "infrastructureShare": 0.8, "minorityUnrest": -0.6 }
     }
   ]
 }

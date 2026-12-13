@@ -1,6 +1,7 @@
 import { approach, clamp01 } from '../core/math';
 import type { ApprovalDriver, Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
+import { visibleUnrest } from './cultures';
 import { conscriptionShare, yearsPerTick } from './economy';
 
 /** Current values of every input a faction approval formula may use (see data/factions.json). */
@@ -14,6 +15,7 @@ export function approvalDrivers(nation: Nation, content: Content): Record<Approv
     tension: nation.lastTick.maxTension,
     stability: nation.resources.stability,
     conscription: conscriptionShare(nation, content),
+    minorityUnrest: visibleUnrest(nation, content),
   };
 }
 
@@ -72,6 +74,7 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
       p.stabilityPerExcessTax * excessTax +
       p.stabilityPerTension * drivers.tension +
       p.stabilityPerFoodShortage * (1 - nation.lastTick.resources.satisfaction.food) +
+      content.balance.cultures.stabilityPerUnrest * drivers.minorityUnrest +
       content.governments[nation.government].stabilityModifier,
   );
   nation.resources.stability = approach(

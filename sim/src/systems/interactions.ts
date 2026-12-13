@@ -3,6 +3,7 @@ import type { Rng } from '../core/rng';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
+import { claimPressure, dealMaxTension } from './cultures';
 import { proximity } from './market';
 
 function militaryRatio(nation: Nation): number {
@@ -39,9 +40,17 @@ export function updateInteractions(state: GameState, rng: Rng, content: Content)
     const aggression =
       x.tensionPerAggression * (a.traits.aggressive + b.traits.aggressive - 1) * near * dt;
     const embargo = rel.embargo !== null ? x.embargoTensionPerYear * dt : 0;
+    const claims = content.balance.cultures.claimTensionPerYear * claimPressure(state, a, b) * dt;
     const relief = rel.deal ? -x.dealTensionReliefPerYear * dt : 0;
-    rel.tension = clamp01(rel.tension + noise + reversion + arms + aggression + embargo + relief);
-    if (rel.deal && rel.tension > x.dealBreakTension) rel.deal = false;
+    rel.tension = clamp01(
+      rel.tension + noise + reversion + arms + aggression + embargo + relief + claims,
+    );
+    if (
+      rel.deal &&
+      rel.tension >
+        x.dealBreakTension + (dealMaxTension(a, b, content) - content.balance.market.dealMaxTension)
+    )
+      rel.deal = false;
 
     a.lastTick.maxTension = Math.max(a.lastTick.maxTension, rel.tension);
     b.lastTick.maxTension = Math.max(b.lastTick.maxTension, rel.tension);
