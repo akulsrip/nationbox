@@ -1,0 +1,67 @@
+import { applyAction } from './actions/apply';
+import type { Action } from './actions/types';
+import type { DecisionRecord } from './ai/types';
+import { dateAtTick } from './core/calendar';
+import { cloneData } from './core/clone';
+import { Rng } from './core/rng';
+import { defaultContent } from './content';
+import type { Content } from './content/types';
+import { updateEconomy, updatePoliticalCapital } from './systems/economy';
+import { updateInteractions } from './systems/interactions';
+import { updatePolitics } from './systems/politics';
+import type { GameState } from './state/types';
+
+export interface TickInput {
+  actions: readonly Action[];
+  /** AI/player decisions to record in each nation's history (with their reasons). */
+  decisions?: readonly DecisionRecord[];
+}
+
+export type TickEvent = { type: 'actionRejected'; action: Action; reason: string };
+
+export interface TickResult {
+  state: GameState;
+  events: TickEvent[];
+}
+
+/**
+ * Advance the game by one tick. Pure: the input state is never modified.
+ * Order: apply actions, nation interactions, per-nation economy then politics, advance the clock.
+ */
+export function tick(
+  prev: GameState,
+  input: TickInput = { actions: [] },
+  content: Content = defaultContent,
+): TickResult {
+  const state = cloneData(prev);
+  const events: TickEvent[] = [];
+
+  for (const action of input.actions) {
+    const result = applyAction(state, action, content);
+    if (!result.ok) events.push({ type: 'actionRejected', action, reason: result.reason });
+  }
+
+  const rng = new Rng(state.rng);
+  updateInteractions(state, rng, content);
+  state.rng = rng.state();
+
+  for (const nation of state.nations) {
+    updateEconomy(state, nation, content);
+    updatePoliticalCapital(state, nation, content);
+    updatePolitics(state, nation, content);
+  }
+
+  for (const decision of input.decisions ?? []) {
+    const nation = state.nations.find((n) => n.id === decision.nationId);
+    if (!nation) continue;
+    nation.recentDecisions.push(decision);
+    const keep = content.balance.ai.recentDecisionsKept;
+    if (nation.recentDecisions.length > keep) {
+      nation.recentDecisions.splice(0, nation.recentDecisions.length - keep);
+    }
+  }
+
+  state.tick += 1;
+  state.date = dateAtTick(state.config.startDate, state.config.tickLength, state.tick);
+  return { state, events };
+}

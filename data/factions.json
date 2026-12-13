@@ -1,0 +1,35 @@
+{
+  "_comment": "PLACEHOLDER content for Milestone 1. Faction list from the brief; all weights are placeholders to be tuned in headless runs. Approval target = base + sum(weight * driver). Drivers are computed in sim/src/systems/factions.ts.",
+  "factions": [
+    {
+      "id": "military",
+      "name": "Military",
+      "basePower": 0.2,
+      "approval": { "base": 0.3, "militaryShare": 1.5, "tension": 0.2 }
+    },
+    {
+      "id": "business",
+      "name": "Business",
+      "basePower": 0.25,
+      "approval": { "base": 0.9, "taxRate": -1.5, "infrastructureShare": 0.2 }
+    },
+    {
+      "id": "workers",
+      "name": "Workers",
+      "basePower": 0.25,
+      "approval": { "base": 0.25, "welfareEffect": 0.5, "welfareShare": 0.3, "conscription": -0.5 }
+    },
+    {
+      "id": "ideological",
+      "name": "Ideological bloc",
+      "basePower": 0.15,
+      "approval": { "base": 0.4, "stability": 0.2 }
+    },
+    {
+      "id": "regional",
+      "name": "Regional groups",
+      "basePower": 0.15,
+      "approval": { "base": 0.3, "infrastructureShare": 0.8 }
+    }
+  ]
+}

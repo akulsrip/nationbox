@@ -1,0 +1,59 @@
+{
+  "_comment": "PLACEHOLDER balance numbers for Milestone 1. Rates are per year unless named otherwise; the sim scales them by tick length. Units: population and manpower in millions; industry in abstract factory units; treasury in abstract money.",
+  "economy": {
+    "outputPerCivilianIndustry": 10,
+    "civilianGrowthPerMoney": 0.12,
+    "civilianCapPerMillionPeople": 3,
+    "civilianDepreciation": 0.015,
+    "militaryGrowthPerMoney": 0.02,
+    "militaryDepreciation": 0.05,
+    "militaryUpkeep": 0.5,
+    "manpowerPerMilitaryIndustry": 0.05,
+    "conscriptableShare": 0.1,
+    "workforceShare": 0.5,
+    "minLabourFactor": 0.5,
+    "reserveYearsOfRevenue": 0.5,
+    "reserveDrawdown": 0.2,
+    "savingsShare": 0.1,
+    "welfareReferencePerMillion": 3,
+    "populationGrowth": 0.01,
+    "populationGrowthPerStability": 0.02,
+    "minTaxRate": 0.05,
+    "maxTaxRate": 0.6
+  },
+  "politics": {
+    "maxPoliticalCapital": 100,
+    "budgetChangeCost": 1,
+    "taxChangeCost": 5,
+    "stabilityBase": 0.15,
+    "stabilityPerFactionSatisfaction": 0.5,
+    "stabilityPerWelfareEffect": 0.2,
+    "stabilityTaxThreshold": 0.3,
+    "stabilityPerExcessTax": -0.3,
+    "stabilityPerTension": -0.15,
+    "stabilityAdjustRate": 2,
+    "warSupportBase": 0.2,
+    "warSupportPerTension": 0.5,
+    "warSupportPerMilitaryApproval": 0.1,
+    "warSupportAdjustRate": 1,
+    "factionApprovalAdjustRate": 1,
+    "factionPowerAdjustRate": 0.5,
+    "militaryPowerPerMilitaryRatio": 1,
+    "militaryPowerPerTension": 0.3
+  },
+  "interactions": {
+    "tensionNoise": 0.25,
+    "tensionMean": 0.3,
+    "tensionReversion": 1,
+    "tensionPerMilitaryRatio": 0.15,
+    "tensionPerAggression": 0.1,
+    "tradeIntensity": 0.2,
+    "tradeGain": 0.25
+  },
+  "ai": {
+    "budgetStep": 0.05,
+    "taxStep": 0.02,
+    "noise": 0.05,
+    "recentDecisionsKept": 8
+  }
+}

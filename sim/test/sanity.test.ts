@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { stepWithAi } from '../src';
+import type { GameState } from '../src';
+import { makeWorld } from './helpers';
+
+function check(state: GameState): string[] {
+  const problems: string[] = [];
+  const finite = (label: string, v: number): void => {
+    if (!Number.isFinite(v)) problems.push(`${label} not finite: ${v}`);
+  };
+  for (const n of state.nations) {
+    const r = n.resources;
+    const where = `${n.id}@${state.tick}`;
+    for (const [k, v] of Object.entries({
+      population: n.population,
+      treasury: r.treasury,
+      civ: r.industry.civilian,
+      mil: r.industry.military,
+      manpower: r.manpower,
+      pc: r.politicalCapital,
+      stability: r.stability,
+      warSupport: r.warSupport,
+      tax: n.policy.taxRate,
+    })) {
+      finite(`${where} ${k}`, v);
+      if (v < 0) problems.push(`${where} ${k} negative: ${v}`);
+    }
+    for (const k of ['stability', 'warSupport'] as const) {
+      if (r[k] > 1) problems.push(`${where} ${k} > 1: ${r[k]}`);
+    }
+    const b = n.policy.budget;
+    if (Math.abs(b.military + b.welfare + b.infrastructure - 1) > 1e-6) {
+      problems.push(`${where} budget does not sum to 1`);
+    }
+    const power = n.factions.reduce((a, f) => a + f.power, 0);
+    if (Math.abs(power - 1) > 1e-6) problems.push(`${where} faction power sums to ${power}`);
+    for (const f of n.factions) {
+      if (f.approval < 0 || f.approval > 1 || !Number.isFinite(f.approval)) {
+        problems.push(`${where} ${f.id} approval ${f.approval}`);
+      }
+    }
+    if (r.politicalCapital > 100) problems.push(`${where} political capital over cap`);
+  }
+  for (const rel of state.relations) {
+    if (!(rel.tension >= 0 && rel.tension <= 1)) problems.push(`tension ${rel.tension}`);
+    if (!(rel.trade >= 0)) problems.push(`trade ${rel.trade}`);
+  }
+  return problems;
+}
+
+describe('sanity over a long run', () => {
+  it.each([1, 2, 3])('seed %i: 50 years, 8 nations, no NaN or impossible values', (seed) => {
+    let state = makeWorld(seed, 8);
+    const problems: string[] = [];
+    for (let i = 0; i < 50 * 365 && problems.length === 0; i++) {
+      state = stepWithAi(state).state;
+      // Checking every tick is cheap enough and catches transient violations.
+      problems.push(...check(state));
+    }
+    expect(problems.slice(0, 5)).toEqual([]);
+  });
+
+  it('the world stays alive: stability is not pinned to 0 or 1 after 50 years', () => {
+    let state = makeWorld(9, 8);
+    for (let i = 0; i < 50 * 365; i++) state = stepWithAi(state).state;
+    for (const n of state.nations) {
+      expect(n.resources.stability).toBeGreaterThan(0.05);
+      expect(n.resources.stability).toBeLessThan(0.95);
+    }
+  });
+});
