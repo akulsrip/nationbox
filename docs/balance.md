@@ -118,3 +118,5 @@ Trade roughly doubled (mean about 3% of output, was 1.4%) but did not reach 5 to
   or accepting a lower band (about 2 to 8%) for this simple model.
 
 Also fixed a backstory test that assumed a province changes hands only once.
+
+**Decision (Luka):** the trade band is lowered to 2 to 8% for now. A richer market (credit, transit trade, more tradable goods) is a possible later follow-up.
