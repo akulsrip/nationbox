@@ -6,7 +6,7 @@ export type FactionId = 'military' | 'business' | 'workers' | 'ideological' | 'r
 export type GovernmentType = 'democracy' | 'authoritarian' | 'monarchy';
 
 /** The five cabinet ministries (intelligence comes with the intelligence system). */
-export type Ministry = 'finance' | 'interior' | 'foreign' | 'defence' | 'industry';
+export type Ministry = 'finance' | 'interior' | 'foreign' | 'defence' | 'industry' | 'intelligence';
 
 /** Inputs a faction's approval can depend on (all roughly 0..1). See systems/factions.ts. */
 export type ApprovalDriver =
@@ -212,7 +212,71 @@ export interface WarBalance {
   };
 }
 
+export type OperationId = 'gatherIntel' | 'stealTech' | 'sabotage' | 'fundRebels' | 'counterIntel';
+
+/** An intelligence operation (data/intel.json). */
+export interface OperationDef {
+  id: OperationId;
+  name: string;
+  description: string;
+  /** Hostile operations risk a diplomatic incident even when they succeed. */
+  hostile: boolean;
+  needsTarget: boolean;
+  /** Political capital cost. */
+  cost: number;
+  /** Money cost as a share of the nation's yearly revenue. */
+  money: number;
+  /** Network (0..1) needed in the target nation. */
+  minNetwork: number;
+  /** Base success chance before network, chief skill and counter-intelligence. */
+  base: number;
+}
+
+export interface IntelContent {
+  operations: OperationDef[];
+}
+
 export interface Balance {
+  intel: {
+    defaultShare: number;
+    maxShare: number;
+    /** Network growth per year per unit of share (before the focus split). */
+    pointsScale: number;
+    /** Share of the yearly network growth that goes to the focus nation. */
+    focusShare: number;
+    networkDecayPerYear: number;
+    freshDecayPerYear: number;
+    /** How strongly the intelligence chief's skill (-1..1) swings network growth and success. */
+    skillEffect: number;
+    successNetworkWeight: number;
+    successCounterWeight: number;
+    /** Knowledge floor for any neighbour (borders and sea routes show something). */
+    neighbourKnowledge: number;
+    /** Knowledge floor for treaty partners at or above allyRank (intel sharing). */
+    allyKnowledge: number;
+    allyRank: number;
+    networkKnowledgeWeight: number;
+    freshKnowledgeWeight: number;
+    exposeOnFailure: number;
+    exposeOnHostileSuccess: number;
+    exposeOnGatherSuccess: number;
+    incidentTension: number;
+    incidentOpinion: number;
+    incidentTrust: number;
+    failureNetworkLoss: number;
+    cooldownYears: number;
+    secretPolicePerShare: number;
+    secretPoliceCap: number;
+    counterPerShare: number;
+    counterOpBoost: number;
+    counterDecayPerYear: number;
+    stealFraction: number;
+    sabotageIndustry: number;
+    rebelsStability: number;
+    rebelsRegionalApproval: number;
+    shareChangeCost: number;
+    logKept: number;
+  };
   diplomacy: {
     startTrust: number;
     opinionRate: number;
@@ -579,6 +643,7 @@ export interface TreatiesContent {
 }
 
 export interface Content {
+  intel: IntelContent;
   treaties: TreatiesContent;
   events: EventsContent;
   laws: LawsContent;

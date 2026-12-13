@@ -3,6 +3,7 @@ import type { WorldMap } from '@nationbox/sim';
 import type { InboxItem, Snapshot } from '../protocol';
 import { FINITE_LABELS, ownersOf } from '../map/palette';
 import { money, num, pct } from './format';
+import { fogNumber, knowledge, knowledgeLabel } from './fog';
 
 interface Props {
   map: WorldMap;
@@ -22,6 +23,8 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
   const ownerIndex = selected !== null ? (owners[selected] as number) : -1;
   const focus = ownerIndex >= 0 ? ownerIndex : yours;
   const nation = focus !== null && focus !== undefined ? snap.nations[focus] : undefined;
+  const mine = yours !== null && yours !== undefined ? snap.nations[yours] : undefined;
+  const know = nation ? knowledge(snap, mine, nation) : 1;
   const ps = selected !== null ? snap.provinceState[selected] : undefined;
   const occupier = ps?.occupier ? snap.nations.find((n) => n.id === ps.occupier) : undefined;
 
@@ -101,16 +104,29 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
               <dd>{num(nation.population)} M</dd>
               <dt>Output</dt>
               <dd>{money(nation.lastTick.output)}</dd>
+              <dt>Intelligence</dt>
+              <dd data-testid="knowledge">
+                {knowledgeLabel(know)} ({pct(know)})
+              </dd>
               <dt>Treasury</dt>
-              <dd>{money(nation.resources.treasury)}</dd>
+              <dd>{fogNumber(nation.resources.treasury, know, `${nation.id}t`, money)}</dd>
               <dt>Divisions</dt>
-              <dd>{num(Object.values(nation.forces).reduce((a, b) => a + b, 0))}</dd>
+              <dd>
+                {fogNumber(
+                  Object.values(nation.forces).reduce((a, b) => a + b, 0),
+                  Math.max(know, 0.5),
+                  `${nation.id}d`,
+                  (v) => num(v),
+                )}
+              </dd>
               <dt>Techs</dt>
               <dd>
-                {nation.research.techs.length} ({pct(nation.techLevel)})
+                {fogNumber(nation.research.techs.length, know, `${nation.id}k`, (v) =>
+                  String(Math.round(v)),
+                )}
               </dd>
               <dt>Stability</dt>
-              <dd>{pct(nation.resources.stability)}</dd>
+              <dd>{fogNumber(nation.resources.stability, know, `${nation.id}s`, pct)}</dd>
               <dt>At war with</dt>
               <dd>
                 {snap.wars
@@ -124,22 +140,30 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
                   .join(', ') || 'nobody'}
               </dd>
             </dl>
-            <h3>Cabinet</h3>
-            <ul className="plain">
-              {nation.cabinet.map((m) => (
-                <li key={m.ministry}>
-                  {m.ministry}: {m.name} (skill {pct(m.skill)})
-                </li>
-              ))}
-            </ul>
-            <h3>Factions</h3>
-            <ul className="plain">
-              {nation.factions.map((f) => (
-                <li key={f.id}>
-                  {f.id}: approval {pct(f.approval)}, power {pct(f.power)}
-                </li>
-              ))}
-            </ul>
+            {know >= 0.5 ? (
+              <>
+                <h3>Cabinet</h3>
+                <ul className="plain">
+                  {nation.cabinet.map((m) => (
+                    <li key={m.ministry}>
+                      {m.ministry}: {m.name} (skill {pct(m.skill)})
+                    </li>
+                  ))}
+                </ul>
+                <h3>Factions</h3>
+                <ul className="plain">
+                  {nation.factions.map((f) => (
+                    <li key={f.id}>
+                      {f.id}: approval {pct(f.approval)}, power {pct(f.power)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="muted" data-testid="fogged">
+                Cabinet and factions are hidden. Build an agent network in the Intelligence panel.
+              </p>
+            )}
           </div>
         ) : (
           <p className="muted pad">Select a province to see its nation.</p>
@@ -148,8 +172,15 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
         (nation ? (
           <div className="card" data-testid="decisions">
             <h2>{nation.name}: recent decisions</h2>
-            {nation.recentDecisions.length === 0 && <p className="muted">None yet.</p>}
-            {[...nation.recentDecisions]
+            {know < 0.5 && (
+              <p className="muted">
+                Their plans are hidden. Agents or an alliance would show their reasoning.
+              </p>
+            )}
+            {know >= 0.5 && nation.recentDecisions.length === 0 && (
+              <p className="muted">None yet.</p>
+            )}
+            {[...(know >= 0.5 ? nation.recentDecisions : [])]
               .slice(-8)
               .reverse()
               .map((d) => (

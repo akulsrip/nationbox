@@ -3,15 +3,16 @@ import { Rng } from '../core/rng';
 import type { BudgetCategory, GameState, Nation, NationId, PendingEvent } from '../state/types';
 import { BUDGET_CATEGORIES } from '../state/types';
 import type { Action } from '../actions/types';
-import type { BranchId, Content } from '../content/types';
+import type { BranchId, Content, OperationId } from '../content/types';
 import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
 import { yearsSinceLawChange } from '../actions/apply';
 import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
+import { cannotRun, counterLevel, operationDef, successChance } from '../systems/intel';
 import { evaluateTreaty, joinOptions, ratifies, treatyDef } from '../systems/diplomacy';
 import { eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
-import { conscriptionShare } from '../systems/economy';
+import { conscriptionShare, yearsPerTick } from '../systems/economy';
 import { annualDemand } from '../systems/resources';
 import { proximity } from '../systems/market';
 import {
@@ -176,8 +177,24 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
       : diplomacyPick.action?.type === 'joinWar'
         ? content.balance.diplomacy.joinCost
         : 0;
+  const pcBeforeIntel = pcAfterCabinet - researchCost - lawCost - diplomacyCost;
+  const intelPick = pick(
+    state,
+    nation,
+    'intel',
+    intelOptions(state, nation, content, rng, pcBeforeIntel),
+    content,
+  );
+  out.decisions.push(intelPick.record);
+  if (intelPick.action) out.actions.push(intelPick.action);
+  const intelCost =
+    intelPick.action?.type === 'runOperation'
+      ? operationDef(content, intelPick.action.op).cost
+      : intelPick.action?.type === 'setIntel'
+        ? content.balance.intel.shareChangeCost
+        : 0;
   // Pending events: one decision each, spending what political capital is left.
-  let pcForEvents = pcAfterCabinet - researchCost - lawCost - diplomacyCost;
+  let pcForEvents = pcBeforeIntel - intelCost;
   for (const pending of nation.events.pending) {
     const eventPick = pick(
       state,
@@ -481,6 +498,8 @@ function diplomacyOptions(
     }
   }
   for (const j of joinOptions(state, nation, content)) {
+    // Earlier decisions this turn may have spent the political capital the call to arms needs.
+    if (pc < d.joinCost) continue;
     const enemy = state.nations.find((n) => n.id === j.enemy) as Nation;
     const ratio = mine / Math.max(1e-6, armyStrength(enemy, content));
     options.push({
@@ -494,6 +513,121 @@ function diplomacyOptions(
         { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
       ],
       action: { type: 'joinWar', nationId: nation.id, enemy: j.enemy },
+    });
+  }
+  return options;
+}
+
+/**
+ * PLACEHOLDER intelligence decision: gather intel on a rival, steal a lead in technology, sabotage or
+ * undermine an enemy, hunt foreign agents after incidents, or fund the agency. The AI judges by the
+ * true state of the world (it does not use the fogged view yet).
+ */
+function intelOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
+  const b = content.balance.intel;
+  const noise = content.balance.ai.noise;
+  const options: Option[] = [
+    { choice: 'hold intelligence', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  const wars = warsOf(state, nation.id);
+  const ready = (op: OperationId, target?: NationId): boolean =>
+    cannotRun(state, nation, op, target, content) === null && pc >= operationDef(content, op).cost;
+  const threats = nation.intel.incidents.filter(
+    (i) => (state.tick - i.tick) * yearsPerTick(state) < 2,
+  ).length;
+  if (ready('counterIntel') && counterLevel(nation, content) < 0.3) {
+    options.push({
+      choice: 'hunt foreign agents',
+      reasons: [
+        { factor: 'recent incidents', contribution: 0.3 * Math.min(3, threats) },
+        { factor: 'cost', contribution: -0.1 },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: { type: 'runOperation', nationId: nation.id, op: 'counterIntel' },
+    });
+  }
+  for (const rel of state.relations) {
+    if (rel.a !== nation.id && rel.b !== nation.id) continue;
+    const other = state.nations.find(
+      (n) => n.id === (rel.a === nation.id ? rel.b : rel.a),
+    ) as Nation;
+    const atWar = wars.some((w) => w.attacker === other.id || w.defender === other.id);
+    const drift = (op: OperationId): number => {
+      const def = operationDef(content, op);
+      return successChance(nation, other, def, content);
+    };
+    if (ready('gatherIntel', other.id)) {
+      options.push({
+        choice: `gather intelligence on ${other.id}`,
+        reasons: [
+          { factor: 'rivalry tension', contribution: 0.6 * rel.tension },
+          { factor: 'at war', contribution: atWar ? 0.4 : 0 },
+          {
+            factor: 'stale picture',
+            contribution: 0.2 * (1 - (nation.intel.fresh[other.id] ?? 0)),
+          },
+          { factor: 'cost', contribution: -0.15 },
+          { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+        ],
+        action: { type: 'runOperation', nationId: nation.id, op: 'gatherIntel', target: other.id },
+      });
+    }
+    if (ready('stealTech', other.id) && !rel.treaty) {
+      options.push({
+        choice: `steal technology from ${other.id}`,
+        reasons: [
+          { factor: 'tech gap', contribution: 0.5 * (other.techLevel - nation.techLevel + 0.1) },
+          { factor: 'chance of success', contribution: 0.3 * drift('stealTech') },
+          { factor: 'risk of exposure', contribution: -0.3 - 0.3 * (1 - nation.traits.aggressive) },
+          { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+        ],
+        action: { type: 'runOperation', nationId: nation.id, op: 'stealTech', target: other.id },
+      });
+    }
+    if (!rel.treaty && (atWar || rel.tension > 0.6)) {
+      for (const op of ['sabotage', 'fundRebels'] as const) {
+        if (!ready(op, other.id)) continue;
+        options.push({
+          choice: `${operationDef(content, op).name.toLowerCase()} in ${other.id}`,
+          reasons: [
+            { factor: 'at war', contribution: atWar ? 0.6 : 0 },
+            { factor: 'rivalry tension', contribution: 0.5 * (rel.tension - 0.5) },
+            { factor: 'aggressive leader', contribution: 0.3 * nation.traits.aggressive },
+            { factor: 'chance of success', contribution: 0.2 * drift(op) },
+            { factor: 'diplomatic risk', contribution: -0.5 },
+            { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+          ],
+          action: { type: 'runOperation', nationId: nation.id, op, target: other.id },
+        });
+      }
+    }
+  }
+  const surplus = nation.resources.treasury > nation.lastTick.revenue * 0.5;
+  if (
+    nation.intel.share < b.defaultShare * 2 &&
+    surplus &&
+    pc >= b.shareChangeCost &&
+    threats > 0
+  ) {
+    options.push({
+      choice: 'fund the agency more',
+      reasons: [
+        { factor: 'recent incidents', contribution: 0.3 },
+        { factor: 'money in the treasury', contribution: 0.1 },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: {
+        type: 'setIntel',
+        nationId: nation.id,
+        share: nation.intel.share * 2,
+        focus: nation.intel.focus,
+      },
     });
   }
   return options;

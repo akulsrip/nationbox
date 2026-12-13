@@ -52,6 +52,12 @@ function run(): void {
       const offersBefore = new Set(
         state.nations.find((n) => n.id === playerId)?.diplomacy.offers.map((o) => o.uid) ?? [],
       );
+      const incidentKey = (s: typeof state): string => {
+        const list = s?.nations.find((n) => n.id === playerId)?.intel.incidents ?? [];
+        const last = list[list.length - 1];
+        return last ? `${last.tick}-${last.op}-${last.other}` : '';
+      };
+      const incidentsBefore = incidentKey(state);
       const result = stepWithAi(state, defaultContent);
       const prev = state;
       state = result.state;
@@ -82,6 +88,17 @@ function run(): void {
           inbox.push({
             date,
             text: `Your ${e.ministry} minister ${e.name} resigned.`,
+            major: false,
+          });
+        }
+      }
+      if (incidentKey(state) !== incidentsBefore) {
+        const list = state.nations.find((n) => n.id === playerId)?.intel.incidents ?? [];
+        const last = list[list.length - 1];
+        if (last) {
+          inbox.push({
+            date,
+            text: `Foreign agents of ${nameOf(last.other ?? '')} were caught (${last.note.toLowerCase()}). See the Intelligence panel.`,
             major: false,
           });
         }

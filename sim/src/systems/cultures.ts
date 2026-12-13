@@ -2,6 +2,7 @@ import { approach, clamp, clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
+import { secretPolice } from './intel';
 import { skillBalance } from './ministers';
 
 function nationPopulation(state: GameState, nation: Nation): number {
@@ -75,7 +76,9 @@ export function updateUnrest(state: GameState, nation: Nation, content: Content)
 /** The part of the unrest the government cannot hide: what stability and factions feel. */
 export function visibleUnrest(nation: Nation, content: Content): number {
   const suppression = clamp(
-    content.governments[nation.government].unrestSuppression + nation.lawEffects.unrestSuppression,
+    content.governments[nation.government].unrestSuppression +
+      nation.lawEffects.unrestSuppression +
+      secretPolice(nation, content),
     0,
     0.9,
   );

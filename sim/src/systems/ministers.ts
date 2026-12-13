@@ -12,6 +12,7 @@ export const MINISTRIES: readonly Ministry[] = [
   'foreign',
   'defence',
   'industry',
+  'intelligence',
 ];
 
 /** The faction a minister is most likely tied to (placeholder). */
@@ -21,6 +22,7 @@ const NATURAL_FACTION: Record<Ministry, FactionId> = {
   foreign: 'ideological',
   defence: 'military',
   industry: 'workers',
+  intelligence: 'military',
 };
 
 function ministerName(map: WorldMap, culture: number, rng: Rng, used: Set<string>): string {

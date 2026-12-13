@@ -338,6 +338,7 @@ function Legend({ mode }: { mode: MapMode }) {
     );
   }
   const text: Partial<Record<MapMode, string>> = {
+    intel: 'Bluer = better intelligence on that nation (your own is fully known)',
     unrest: 'Redder = more separatist unrest (real value, not the visible part)',
     war: 'Red line = front. Dark tint = held by an enemy. Faded = at peace.',
     culture: 'One colour per culture',

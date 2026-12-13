@@ -25,6 +25,7 @@ import {
   signTreaty,
   treatyDef,
 } from '../systems/diplomacy';
+import { cannotRun, runOperation, setIntel } from '../systems/intel';
 import { applyOption, eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
 import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
@@ -174,6 +175,16 @@ export function applyAction(state: GameState, action: Action, content: Content):
     }
     case 'proposeLaw':
       return proposeLaw(state, nation, action, content);
+    case 'setIntel': {
+      const err = setIntel(state, nation, action.share, action.focus, content);
+      return err ? { ok: false, reason: err } : { ok: true };
+    }
+    case 'runOperation': {
+      const why = cannotRun(state, nation, action.op, action.target, content);
+      if (why) return { ok: false, reason: why };
+      runOperation(state, nation, action.op, action.target, content);
+      return { ok: true };
+    }
     case 'setEmbargo':
       return setEmbargo(state, nation, action.target, action.on, content);
   }

@@ -4,6 +4,7 @@ import type {
   FactionId,
   LawCategoryId,
   Ministry,
+  OperationId,
   Stance,
 } from '../content/types';
 import type { BudgetShares, NationId } from '../state/types';
@@ -28,7 +29,9 @@ export type Action =
   | ProposeTreatyAction
   | BreakTreatyAction
   | AnswerTreatyAction
-  | JoinWarAction;
+  | JoinWarAction
+  | SetIntelAction
+  | RunOperationAction;
 
 export interface SetBudgetAction {
   type: 'setBudget';
@@ -161,4 +164,20 @@ export interface JoinWarAction {
   nationId: NationId;
   /** The enemy to declare war on. */
   enemy: NationId;
+}
+
+/** Set the share of revenue spent on the intelligence agency and the nation it concentrates on. */
+export interface SetIntelAction {
+  type: 'setIntel';
+  nationId: NationId;
+  share: number;
+  focus: NationId | null;
+}
+
+/** Run an intelligence operation against a nation (counter-intelligence needs no target). */
+export interface RunOperationAction {
+  type: 'runOperation';
+  nationId: NationId;
+  op: OperationId;
+  target?: NationId;
 }
