@@ -48,6 +48,42 @@ await page.screenshot({ path: `${out}/02-picked.png` });
 await page.click('[data-testid=start]');
 await page.waitForSelector('[data-testid=stats]');
 
+// Player actions: change the tax rate and see political capital drop; walk every panel.
+const stat = (i) => page.locator('[data-testid=stats] .stat').nth(i).innerText();
+const pc0 = await stat(1);
+await page.click('[data-testid=open-budget]');
+await page.waitForSelector('[data-testid=panel]');
+await page.screenshot({ path: `${out}/panel-budget.png` });
+await page.locator('[data-testid=tax-slider]').fill('0.25');
+await page.click('[data-testid=apply-tax]');
+await page.waitForSelector('[data-testid=feedback]');
+const feedback = await page.locator('[data-testid=feedback]').innerText();
+if (!feedback.startsWith('Done')) throw new Error('tax change was not applied: ' + feedback);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
+const pc1 = await stat(1);
+console.log('political capital', pc0, '->', pc1);
+if (pc0 === pc1) throw new Error('political capital did not change after an action');
+
+for (const id of ['cabinet', 'research', 'diplomacy', 'military', 'titles']) {
+  await page.click(`[data-testid=open-${id}]`);
+  await page.waitForSelector('[data-testid=panel]');
+  await page.screenshot({ path: `${out}/panel-${id}.png` });
+  if (id === 'research') {
+    await page.locator('[data-testid=priority-science]').fill('0.9');
+    await page.click('[data-testid=apply-research]');
+    await page.waitForSelector('[data-testid=feedback]');
+  }
+  if (id === 'titles') {
+    await page.selectOption('[data-testid=preset]', { index: 1 });
+    await page.click('[data-testid=apply-title]');
+    await page.waitForSelector('[data-testid=feedback]');
+    const t = await page.locator('[data-testid=feedback]').innerText();
+    if (!t.startsWith('Done')) throw new Error('title change failed: ' + t);
+  }
+  await page.keyboard.press('Escape');
+}
+
 const date0 = await page.locator('[data-testid=date]').innerText();
 // Run fast; a war starting auto-pauses the clock, so dismiss the notice and carry on.
 let sawNotice = false;
@@ -73,11 +109,16 @@ for (const mode of ['political', 'terrain', 'resources', 'culture', 'unrest', 'w
   await page.screenshot({ path: `${out}/mode-${mode}.png` });
 }
 await page.click('[data-testid=mode-political]');
+await page.getByText(/^Inbox/).click();
+await page.screenshot({ path: `${out}/inbox.png` });
+await page.click('[data-testid=open-military]');
+await page.screenshot({ path: `${out}/panel-military-late.png` });
+await page.keyboard.press('Escape');
 await page.hover('[data-testid=stats] .tip >> nth=0');
 await page.screenshot({ path: `${out}/tooltip.png` });
 await page.getByText('Nation', { exact: true }).click();
 await page.screenshot({ path: `${out}/nation-panel.png` });
-await page.getByText('AI decisions').click();
+await page.getByText('AI', { exact: true }).click();
 await page.screenshot({ path: `${out}/decisions.png` });
 
 await browser.close();

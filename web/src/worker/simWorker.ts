@@ -1,10 +1,18 @@
-import { createWorld, defaultContent, stepWithAi } from '@nationbox/sim';
+import {
+  applyActions,
+  createWorld,
+  defaultContent,
+  formatDate,
+  stepWithAi,
+  takeControl,
+} from '@nationbox/sim';
 import type { GameState } from '@nationbox/sim';
-import type { FromWorker, ToWorker } from '../protocol';
-import { geometryOf, snapshotOf } from './geometry';
+import type { FromWorker, InboxItem, ToWorker } from '../protocol';
+import { geometryOf, playerView, snapshotOf } from './geometry';
 
 /** The simulation runs here, off the main thread. The page only sends commands and reads snapshots. */
 let state: GameState | null = null;
+let playerId: string | null = null;
 let speed = 0;
 let timer: ReturnType<typeof setInterval> | null = null;
 let lastPost = 0;
@@ -15,6 +23,14 @@ const TICKS_PER_STEP = [0, 1, 5, 20, 60];
 const send = (m: FromWorker): void => (self as unknown as Worker).postMessage(m);
 
 const nameOf = (id: string): string => state?.nations.find((n) => n.id === id)?.name ?? id;
+
+function post(): void {
+  if (!state) return;
+  send({
+    type: 'snapshot',
+    snapshot: snapshotOf(state, playerId ? playerView(state, playerId) : null),
+  });
+}
 
 function stop(): void {
   if (timer !== null) clearInterval(timer);
@@ -28,29 +44,53 @@ function run(): void {
     if (!state) return;
     const n = TICKS_PER_STEP[speed] ?? 1;
     const started = Date.now();
+    const inbox: InboxItem[] = [];
+    let pauseReason: string | null = null;
     for (let i = 0; i < n; i++) {
       const before = new Set(state.wars.map((w) => w.id));
       const result = stepWithAi(state, defaultContent);
+      const prev = state;
       state = result.state;
-      const warStarted = state.wars.find((w) => !before.has(w.id));
-      const warEnded = [...before].some((id) => !state?.wars.some((w) => w.id === id));
-      if (warStarted || warEnded) {
-        speed = 0;
-        stop();
-        send({ type: 'snapshot', snapshot: snapshotOf(state) });
-        send({
-          type: 'autoPause',
-          reason: warStarted
-            ? `War: ${nameOf(warStarted.attacker)} attacks ${nameOf(warStarted.defender)}`
-            : 'A war has ended',
-        });
-        return;
+      const date = formatDate(state.date);
+      for (const e of result.events) {
+        if (e.type === 'ministerResigned' && e.nationId === playerId) {
+          inbox.push({
+            date,
+            text: `Your ${e.ministry} minister ${e.name} resigned.`,
+            major: false,
+          });
+        }
       }
+      for (const war of state.wars) {
+        if (before.has(war.id)) continue;
+        const text = `${nameOf(war.attacker)} declared war on ${nameOf(war.defender)}.`;
+        const yours = war.attacker === playerId || war.defender === playerId;
+        inbox.push({ date, text, major: true });
+        pauseReason = yours && war.defender === playerId ? `${text} You are being attacked.` : text;
+      }
+      for (const id of before) {
+        if (state.wars.some((w) => w.id === id)) continue;
+        const old = prev.wars.find((w) => w.id === id);
+        const text = old
+          ? `The war between ${nameOf(old.attacker)} and ${nameOf(old.defender)} has ended.`
+          : 'A war has ended.';
+        inbox.push({ date, text, major: true });
+        pauseReason = pauseReason ?? text;
+      }
+      if (pauseReason) break;
       if (Date.now() - started > 80) break;
+    }
+    if (inbox.length > 0) send({ type: 'inbox', items: inbox });
+    if (pauseReason) {
+      speed = 0;
+      stop();
+      post();
+      send({ type: 'autoPause', reason: pauseReason });
+      return;
     }
     if (Date.now() - lastPost >= 100) {
       lastPost = Date.now();
-      send({ type: 'snapshot', snapshot: snapshotOf(state) });
+      post();
     }
   }, 100);
 }
@@ -60,6 +100,7 @@ onmessage = (event: MessageEvent<ToWorker>) => {
   try {
     if (m.type === 'generate') {
       speed = 0;
+      playerId = null;
       stop();
       send({ type: 'generating' });
       state = createWorld({ seed: m.seed, nations: m.nations }, defaultContent);
@@ -72,7 +113,18 @@ onmessage = (event: MessageEvent<ToWorker>) => {
     } else if (m.type === 'speed') {
       speed = m.speed;
       run();
-      if (state) send({ type: 'snapshot', snapshot: snapshotOf(state) });
+      post();
+    } else if (m.type === 'takeOver' && state) {
+      playerId = m.nationId;
+      state = takeControl(state, m.nationId);
+      post();
+    } else if (m.type === 'actions' && state && playerId) {
+      // Only the player's own nation can be commanded from the page.
+      const mine = m.actions.filter((a) => a.nationId === playerId);
+      const result = applyActions(state, mine, defaultContent);
+      state = result.state;
+      send({ type: 'outcomes', outcomes: result.outcomes });
+      post();
     }
   } catch (e) {
     send({ type: 'error', message: e instanceof Error ? e.message : String(e) });

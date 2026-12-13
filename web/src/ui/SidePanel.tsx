@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { WorldMap } from '@nationbox/sim';
-import type { Snapshot } from '../protocol';
+import type { InboxItem, Snapshot } from '../protocol';
 import { FINITE_LABELS, ownersOf } from '../map/palette';
 import { money, num, pct } from './format';
 
@@ -10,11 +10,12 @@ interface Props {
   selected: number | null;
   /** Index of the player's nation, or null before the game starts. */
   yours: number | null;
+  inbox: InboxItem[];
 }
 
-type Tab = 'province' | 'nation' | 'decisions';
+type Tab = 'province' | 'nation' | 'decisions' | 'inbox';
 
-export function SidePanel({ map, snap, selected, yours }: Props) {
+export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
   const [tab, setTab] = useState<Tab>('province');
   const owners = ownersOf(snap, map.provinces.length);
   const province = selected !== null ? map.provinces[selected] : undefined;
@@ -27,12 +28,27 @@ export function SidePanel({ map, snap, selected, yours }: Props) {
   return (
     <aside className="side" data-testid="side">
       <div className="tabs">
-        {(['province', 'nation', 'decisions'] as Tab[]).map((t) => (
+        {(['province', 'nation', 'decisions', 'inbox'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-            {t === 'decisions' ? 'AI decisions' : t[0]?.toUpperCase() + t.slice(1)}
+            {t === 'decisions'
+              ? 'AI'
+              : t === 'inbox'
+                ? `Inbox${inbox.length > 0 ? ` (${inbox.length})` : ''}`
+                : t[0]?.toUpperCase() + t.slice(1)}
           </button>
         ))}
       </div>
+      {tab === 'inbox' && (
+        <div className="card" data-testid="inbox">
+          <h2>Inbox</h2>
+          {inbox.length === 0 && <p className="muted">Nothing yet.</p>}
+          {inbox.map((m, i) => (
+            <p key={`${m.date}-${i}`} className={m.major ? 'major' : ''}>
+              <span className="muted">{m.date}</span> {m.text}
+            </p>
+          ))}
+        </div>
+      )}
       {tab === 'province' &&
         (province && ps ? (
           <div className="card">
