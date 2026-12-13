@@ -42,7 +42,7 @@ A third monthly decision (with a 'distant partner' penalty for sea-route pairs),
 - Most nations end up with deals with all neighbours and no embargoes. Embargoes appear in some seeds when tension runs high.
 - Some nations export ore or fuel and others import it (import dependence 0.1 to 0.3 on some nations). Food runs short world-wide in the late game because population grows (price at its cap), while timber stays cheap. Both are balance placeholders.
 - Trade value over the first 20 years rose from 262 to 971 (seed 42) and from 470 to 528 (seed 7).
-- Trade is still neighbours-only: an exporter cut off from the rest by sea or by other nations cannot sell.
+- Sea routes let coastal exporters sell to far partners. Trade value over the first 20 years, seeds 42 and 7: 1066 and 503 with neighbours only, 1300 and 1078 with sea routes.
 - The market does not close the structural drift of finite reserves; it only moves what exists.
 
 ## Not included
