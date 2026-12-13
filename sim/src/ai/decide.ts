@@ -146,6 +146,23 @@ function needs(nation: Nation, content: Content): Record<BudgetCategory, Reason[
     ],
     infrastructure: [
       saturation('infrastructure'),
+      {
+        factor: 'low extraction coverage',
+        contribution: 1.2 * (1 - nation.lastTick.resources.coverage),
+      },
+      {
+        factor: 'food shortage',
+        contribution: 1.5 * (1 - nation.lastTick.resources.satisfaction.food),
+      },
+      {
+        factor: 'overworked land',
+        contribution:
+          -0.6 *
+          (1 - nation.lastTick.resources.health) *
+          (nation.lastTick.resources.coverage > content.balance.resources.sustainableCoverage
+            ? 1
+            : 0),
+      },
       { factor: 'room to grow industry', contribution: 0.8 * (1 - r.industry.civilian / civCap) },
       {
         factor: 'business and regions unhappy',

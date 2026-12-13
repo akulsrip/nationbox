@@ -2,9 +2,9 @@ import type { GameDate, TickLength } from '../core/calendar';
 import type { RngState } from '../core/rng';
 import type { FactionId, GovernmentType } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
-import type { WorldMap } from '../worldgen/types';
+import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export type NationId = string;
 
@@ -26,6 +26,8 @@ export interface GameState {
    * between states instead of being cloned every tick. To change it, build a new object.
    */
   map: WorldMap;
+  /** Changing resource state per province, indexed like map.provinces. */
+  provinceState: ProvinceState[];
   nations: Nation[];
   /**
    * One entry per unordered pair (a < b) of nations that touch (land border or sea link).
@@ -53,6 +55,13 @@ export interface Nation {
   /** Province index of the capital. */
   capital: number;
   resources: Resources;
+  /** Raw resources held in storage. Food and timber spoil slowly. */
+  stockpile: ResourceAmounts;
+  /**
+   * Extraction capacity: how much of the provinces' potential output the nation can actually
+   * work. Grown from the infrastructure budget. See systems/resources.ts.
+   */
+  extraction: number;
   policy: Policy;
   factions: Faction[];
   /** PLACEHOLDER leader traits (0..1), standing in for leader personality. */
@@ -61,6 +70,14 @@ export interface Nation {
   recentDecisions: DecisionRecord[];
   /** Figures from the last tick, kept for AI context and stats. */
   lastTick: NationTickStats;
+}
+
+/** What changes in a province over time; its fixed capacities are in the map. */
+export interface ProvinceState {
+  /** 0..1 productivity of renewable land (farmland, forest); falls when overworked. */
+  health: { food: number; timber: number };
+  /** Finite reserves left (same units as map.provinces[i].resources). */
+  reserves: Record<'ore' | 'fuel' | 'uranium' | 'rareMetals', number>;
 }
 
 export interface Resources {
@@ -121,4 +138,19 @@ export interface NationTickStats {
   spending: number;
   welfareEffect: number;
   maxTension: number;
+  resources: ResourceTickStats;
+}
+
+export interface ResourceTickStats {
+  /** Share of full potential output being extracted, 0..1. */
+  coverage: number;
+  /** Annual production of each resource. */
+  production: ResourceAmounts;
+  /** Share of demand met this tick (1 when there is no demand). */
+  satisfaction: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
+  /** Multipliers 0..1 on civilian output and military growth from input shortages. */
+  civilianFactor: number;
+  militaryFactor: number;
+  /** Mean health of renewable land, 0..1. */
+  health: number;
 }

@@ -9,7 +9,7 @@ function buildContent(): Content {
   const factions = factionsJson.factions as FactionDef[];
   const governments = {} as Record<GovernmentType, GovernmentDef>;
   for (const g of governmentsJson.governments as GovernmentDef[]) governments[g.id] = g;
-  return { factions, governments, balance: balanceJson as Balance };
+  return { factions, governments, balance: balanceJson as unknown as Balance };
 }
 
 /**

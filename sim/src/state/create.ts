@@ -3,6 +3,7 @@ import type { TickLength } from '../core/calendar';
 import { Rng } from '../core/rng';
 import { clamp } from '../core/math';
 import type { Content, GovernmentType } from '../content/types';
+import { emptyAmounts, initialNationResources, initialProvinceState } from '../systems/resources';
 import { assignNations, generateWorld, worldgenParams } from '../worldgen';
 import type { Province, WorldMap } from '../worldgen';
 import { SCHEMA_VERSION } from './types';
@@ -52,6 +53,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
   const e = content.balance.economy;
   const startDate = parseDate(options.startDate ?? DEFAULT_START_DATE);
 
+  const provinceState = initialProvinceState(map);
   const nations: Nation[] = layout.nations.map((seed, i) => {
     const id = `n${String(i + 1).padStart(3, '0')}`;
     const owned = seed.provinces.map((p) => map.provinces[p] as Province);
@@ -79,6 +81,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         stability: rng.range(0.5, 0.7),
         warSupport: rng.range(0.2, 0.4),
       },
+      stockpile: emptyAmounts(),
+      extraction: 0,
       policy: { taxRate, budget },
       factions: content.factions.map((def) => ({
         id: def.id,
@@ -94,10 +98,35 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         spending: 0,
         welfareEffect: 0.5,
         maxTension: content.balance.interactions.tensionMean,
+        resources: {
+          coverage: 1,
+          production: emptyAmounts(),
+          satisfaction: { food: 1, timber: 1, ore: 1, fuel: 1 },
+          civilianFactor: 1,
+          militaryFactor: 1,
+          health: 1,
+        },
       },
     };
   });
   normalisePower(nations);
+  // Starting stockpile and extraction capacity follow from what each nation's land can yield.
+  const [lo, hi] = content.balance.resources.startingCoverage;
+  for (const nation of nations) {
+    const start = initialNationResources(
+      {
+        map,
+        provinceState,
+        tick: 0,
+        config: { tickLength: options.tickLength ?? 'day', startDate },
+      },
+      nation,
+      content,
+      rng.range(lo, hi),
+    );
+    nation.stockpile = start.stockpile;
+    nation.extraction = start.extraction;
+  }
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -107,6 +136,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     tick: 0,
     date: startDate,
     map,
+    provinceState,
     nations,
     relations: relationsFromMap(map, layout.owner, nations, rng),
   };

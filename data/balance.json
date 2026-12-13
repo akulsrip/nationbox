@@ -31,6 +31,7 @@
     "stabilityTaxThreshold": 0.3,
     "stabilityPerExcessTax": -0.3,
     "stabilityPerTension": -0.15,
+    "stabilityPerFoodShortage": -0.3,
     "stabilityAdjustRate": 2,
     "warSupportBase": 0.2,
     "warSupportPerTension": 0.5,
@@ -40,6 +41,40 @@
     "factionPowerAdjustRate": 0.5,
     "militaryPowerPerMilitaryRatio": 1,
     "militaryPowerPerTension": 0.3
+  },
+  "resources": {
+    "_comment": "PLACEHOLDER (Milestone 3a). Extraction capacity (one number per nation) is spread over everything the nation's provinces can yield; coverage = capacity / capacity needed for full output. Renewables regrow but degrade when worked past sustainableCoverage; finite reserves shrink as they are extracted. Use rates are per unit of industry per year.",
+    "depletionRatePerYear": 0.02,
+    "capacityPerUnit": {
+      "food": 1,
+      "timber": 1,
+      "ore": 3,
+      "fuel": 3,
+      "uranium": 5,
+      "rareMetals": 5
+    },
+    "foodPerMillion": 9,
+    "yieldGrowthPerYear": 0.015,
+    "civilianUse": { "timber": 3, "ore": 0.15, "fuel": 0.08 },
+    "militaryUse": { "ore": 0.8, "fuel": 0.8 },
+    "stockDecayPerYear": {
+      "food": 0.3,
+      "timber": 0.05,
+      "ore": 0,
+      "fuel": 0,
+      "uranium": 0,
+      "rareMetals": 0
+    },
+    "startingStockYears": 0.5,
+    "startingCoverage": [0.6, 0.9],
+    "sustainableCoverage": 0.6,
+    "regrowthPerYear": 0.15,
+    "overharvestPerYear": 0.1,
+    "minHealth": 0.05,
+    "minInputFactor": 0.5,
+    "extractionDepreciation": 0.02,
+    "extractionGrowthPerMoney": 3,
+    "extractionShareOfInfrastructure": 0.4
   },
   "interactions": {
     "tensionNoise": 0.25,

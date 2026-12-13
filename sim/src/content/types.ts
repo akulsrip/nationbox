@@ -1,3 +1,5 @@
+import type { ResourceId } from '../worldgen/types';
+
 /** Shapes of the JSON content in data/. */
 
 export type FactionId = 'military' | 'business' | 'workers' | 'ideological' | 'regional';
@@ -60,6 +62,7 @@ export interface Balance {
     stabilityTaxThreshold: number;
     stabilityPerExcessTax: number;
     stabilityPerTension: number;
+    stabilityPerFoodShortage: number;
     stabilityAdjustRate: number;
     warSupportBase: number;
     warSupportPerTension: number;
@@ -69,6 +72,25 @@ export interface Balance {
     factionPowerAdjustRate: number;
     militaryPowerPerMilitaryRatio: number;
     militaryPowerPerTension: number;
+  };
+  resources: {
+    depletionRatePerYear: number;
+    capacityPerUnit: Record<ResourceId, number>;
+    foodPerMillion: number;
+    yieldGrowthPerYear: number;
+    civilianUse: { timber: number; ore: number; fuel: number };
+    militaryUse: { ore: number; fuel: number };
+    stockDecayPerYear: Record<ResourceId, number>;
+    startingStockYears: number;
+    startingCoverage: [number, number];
+    sustainableCoverage: number;
+    regrowthPerYear: number;
+    overharvestPerYear: number;
+    minHealth: number;
+    minInputFactor: number;
+    extractionDepreciation: number;
+    extractionGrowthPerMoney: number;
+    extractionShareOfInfrastructure: number;
   };
   interactions: {
     tensionNoise: number;

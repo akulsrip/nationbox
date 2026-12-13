@@ -7,6 +7,7 @@ import { Rng } from './core/rng';
 import { defaultContent } from './content';
 import type { Content } from './content/types';
 import { updateEconomy, updatePoliticalCapital } from './systems/economy';
+import { updateResources } from './systems/resources';
 import { updateInteractions } from './systems/interactions';
 import { updatePolitics } from './systems/politics';
 import type { GameState } from './state/types';
@@ -48,6 +49,7 @@ export function tick(
   state.rng = rng.state();
 
   for (const nation of state.nations) {
+    updateResources(state, nation, content);
     updateEconomy(state, nation, content);
     updatePoliticalCapital(state, nation, content);
     updatePolitics(state, nation, content);
