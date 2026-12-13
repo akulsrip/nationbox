@@ -1,0 +1,158 @@
+import { useState } from 'react';
+import type { WorldMap } from '@nationbox/sim';
+import type { Snapshot } from '../protocol';
+import { FINITE_LABELS, ownersOf } from '../map/palette';
+import { money, num, pct } from './format';
+
+interface Props {
+  map: WorldMap;
+  snap: Snapshot;
+  selected: number | null;
+  /** Index of the player's nation, or null before the game starts. */
+  yours: number | null;
+}
+
+type Tab = 'province' | 'nation' | 'decisions';
+
+export function SidePanel({ map, snap, selected, yours }: Props) {
+  const [tab, setTab] = useState<Tab>('province');
+  const owners = ownersOf(snap, map.provinces.length);
+  const province = selected !== null ? map.provinces[selected] : undefined;
+  const ownerIndex = selected !== null ? (owners[selected] as number) : -1;
+  const focus = ownerIndex >= 0 ? ownerIndex : yours;
+  const nation = focus !== null && focus !== undefined ? snap.nations[focus] : undefined;
+  const ps = selected !== null ? snap.provinceState[selected] : undefined;
+  const occupier = ps?.occupier ? snap.nations.find((n) => n.id === ps.occupier) : undefined;
+
+  return (
+    <aside className="side" data-testid="side">
+      <div className="tabs">
+        {(['province', 'nation', 'decisions'] as Tab[]).map((t) => (
+          <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
+            {t === 'decisions' ? 'AI decisions' : t[0]?.toUpperCase() + t.slice(1)}
+          </button>
+        ))}
+      </div>
+      {tab === 'province' &&
+        (province && ps ? (
+          <div className="card">
+            <h2>{province.name}</h2>
+            <dl>
+              <dt>Owner</dt>
+              <dd>{snap.nations[ownerIndex]?.name ?? '—'}</dd>
+              {occupier && (
+                <>
+                  <dt>Occupied by</dt>
+                  <dd>{occupier.name}</dd>
+                </>
+              )}
+              <dt>Culture</dt>
+              <dd>{map.cultures[province.culture]?.name ?? province.culture}</dd>
+              <dt>Population</dt>
+              <dd>{num(province.population)} M</dd>
+              <dt>Terrain</dt>
+              <dd>
+                {province.biome}
+                {province.coastal ? ', coastal' : ''}
+              </dd>
+              <dt>Separatist unrest</dt>
+              <dd>{pct(ps.unrest)}</dd>
+              <dt>Land health</dt>
+              <dd>
+                food {pct(ps.health.food)}, timber {pct(ps.health.timber)}
+              </dd>
+              {FINITE_LABELS.map(({ key, label }) => (
+                <div className="row" key={key}>
+                  <dt>{label} left</dt>
+                  <dd>{num(ps.reserves[key], 0)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ) : (
+          <p className="muted pad">Click a province on the map.</p>
+        ))}
+      {tab === 'nation' &&
+        (nation ? (
+          <div className="card" data-testid="nation-card">
+            <h2>{nation.name}</h2>
+            <dl>
+              <dt>Government</dt>
+              <dd>{nation.government}</dd>
+              <dt>Provinces</dt>
+              <dd>{nation.provinces.length}</dd>
+              <dt>Population</dt>
+              <dd>{num(nation.population)} M</dd>
+              <dt>Output</dt>
+              <dd>{money(nation.lastTick.output)}</dd>
+              <dt>Treasury</dt>
+              <dd>{money(nation.resources.treasury)}</dd>
+              <dt>Divisions</dt>
+              <dd>{num(Object.values(nation.forces).reduce((a, b) => a + b, 0))}</dd>
+              <dt>Techs</dt>
+              <dd>
+                {nation.research.techs.length} ({pct(nation.techLevel)})
+              </dd>
+              <dt>Stability</dt>
+              <dd>{pct(nation.resources.stability)}</dd>
+              <dt>At war with</dt>
+              <dd>
+                {snap.wars
+                  .filter((w) => w.attacker === nation.id || w.defender === nation.id)
+                  .map(
+                    (w) =>
+                      snap.nations.find(
+                        (n) => n.id === (w.attacker === nation.id ? w.defender : w.attacker),
+                      )?.name,
+                  )
+                  .join(', ') || 'nobody'}
+              </dd>
+            </dl>
+            <h3>Cabinet</h3>
+            <ul className="plain">
+              {nation.cabinet.map((m) => (
+                <li key={m.ministry}>
+                  {m.ministry}: {m.name} (skill {pct(m.skill)})
+                </li>
+              ))}
+            </ul>
+            <h3>Factions</h3>
+            <ul className="plain">
+              {nation.factions.map((f) => (
+                <li key={f.id}>
+                  {f.id}: approval {pct(f.approval)}, power {pct(f.power)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="muted pad">Select a province to see its nation.</p>
+        ))}
+      {tab === 'decisions' &&
+        (nation ? (
+          <div className="card" data-testid="decisions">
+            <h2>{nation.name}: recent decisions</h2>
+            {nation.recentDecisions.length === 0 && <p className="muted">None yet.</p>}
+            {[...nation.recentDecisions]
+              .slice(-8)
+              .reverse()
+              .map((d) => (
+                <div className="decision" key={`${d.tick}-${d.kind}`}>
+                  <b>{d.kind}</b>: {d.choice}
+                  <ul className="plain small">
+                    {d.reasons.slice(0, 3).map((r) => (
+                      <li key={r.factor}>
+                        {r.contribution >= 0 ? '+' : ''}
+                        {r.contribution.toFixed(2)} {r.factor}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+          </div>
+        ) : (
+          <p className="muted pad">Select a province to see its nation.</p>
+        ))}
+    </aside>
+  );
+}

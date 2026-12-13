@@ -1,0 +1,181 @@
+import type { WorldMap } from './types';
+
+// Province outlines traced from the cell grid and smoothed. Pure geometry shared by the SVG preview
+// (cli) and the web map; coordinates are in cell units.
+
+export interface Pt {
+  x: number;
+  y: number;
+}
+
+/** A boundary edge between two cells, directed clockwise around its `inside` province. */
+export interface Edge {
+  a: number;
+  b: number;
+  inside: number;
+  /** Province on the other side, or -1 for water. */
+  outside: number;
+  coast: boolean;
+}
+
+export interface Chain {
+  pts: Pt[];
+  startKey: number;
+  endKey: number;
+  inside: number;
+  outside: number;
+  coast: boolean;
+  /** True when the walk direction matches the clockwise direction around `inside`. */
+  forward: boolean;
+  closed: boolean;
+}
+
+/** Cut corners (Chaikin). Open chains keep their end points so shared borders still meet. */
+function chaikin(pts: Pt[], closed: boolean, rounds: number): Pt[] {
+  let cur = pts;
+  for (let r = 0; r < rounds; r++) {
+    const next: Pt[] = [];
+    const n = cur.length;
+    const last = closed ? n : n - 1;
+    if (!closed) next.push(cur[0] as Pt);
+    for (let i = 0; i < last; i++) {
+      const p = cur[i] as Pt;
+      const q = cur[(i + 1) % n] as Pt;
+      next.push({ x: 0.75 * p.x + 0.25 * q.x, y: 0.75 * p.y + 0.25 * q.y });
+      next.push({ x: 0.25 * p.x + 0.75 * q.x, y: 0.25 * p.y + 0.75 * q.y });
+    }
+    if (!closed) next.push(cur[n - 1] as Pt);
+    cur = next;
+  }
+  return cur;
+}
+
+/** Average each point with its neighbours to iron out stair-steps (end points of open chains fixed). */
+function relax(pts: Pt[], closed: boolean, passes: number): Pt[] {
+  let cur = pts;
+  for (let k = 0; k < passes; k++) {
+    const n = cur.length;
+    cur = cur.map((p, i) => {
+      if (!closed && (i === 0 || i === n - 1)) return p;
+      const a = cur[(i + n - 1) % n] as Pt;
+      const b = cur[(i + 1) % n] as Pt;
+      return { x: 0.25 * a.x + 0.5 * p.x + 0.25 * b.x, y: 0.25 * a.y + 0.5 * p.y + 0.25 * b.y };
+    });
+  }
+  return cur;
+}
+
+export const smoothChain = (pts: Pt[], closed: boolean): Pt[] =>
+  chaikin(relax(pts, closed, 3), closed, 2);
+
+/** Trace all province and coast boundaries into chains that run between junctions. */
+export function traceChains(map: WorldMap): Chain[] {
+  const { width, height, cellProvince } = map;
+  const vkey = (x: number, y: number): number => y * (width + 1) + x;
+  const vpt = (key: number): Pt => ({ x: key % (width + 1), y: Math.floor(key / (width + 1)) });
+  const at = (x: number, y: number): number =>
+    x < 0 || y < 0 || x >= width || y >= height ? -1 : (cellProvince[y * width + x] as number);
+
+  const edges: Edge[] = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const p = at(x, y);
+      if (p < 0) continue;
+      const sides: [number, number, number, number, number][] = [
+        [at(x, y - 1), x, y, x + 1, y], // top, left to right
+        [at(x + 1, y), x + 1, y, x + 1, y + 1], // right, top to bottom
+        [at(x, y + 1), x + 1, y + 1, x, y + 1], // bottom, right to left
+        [at(x - 1, y), x, y + 1, x, y], // left, bottom to top
+      ];
+      for (const [q, x1, y1, x2, y2] of sides) {
+        if (q === p) continue;
+        if (q >= 0 && p > q) continue; // shared edge: record once, from the lower id
+        edges.push({ a: vkey(x1, y1), b: vkey(x2, y2), inside: p, outside: q, coast: q < 0 });
+      }
+    }
+  }
+
+  const incident = new Map<number, number[]>();
+  edges.forEach((e, i) => {
+    for (const v of [e.a, e.b]) {
+      const list = incident.get(v);
+      if (list) list.push(i);
+      else incident.set(v, [i]);
+    }
+  });
+  const used = new Array<boolean>(edges.length).fill(false);
+  const chains: Chain[] = [];
+  const isJunction = (v: number): boolean => (incident.get(v) as number[]).length !== 2;
+
+  const walk = (startVertex: number, firstEdge: number): void => {
+    const first = edges[firstEdge] as Edge;
+    const pts: Pt[] = [vpt(startVertex)];
+    const forward = first.a === startVertex;
+    let v = startVertex;
+    let e = firstEdge;
+    for (;;) {
+      used[e] = true;
+      const edge = edges[e] as Edge;
+      v = edge.a === v ? edge.b : edge.a;
+      pts.push(vpt(v));
+      if (isJunction(v) || v === startVertex) break;
+      const next = (incident.get(v) as number[]).find((i) => i !== e && !used[i]);
+      if (next === undefined) break;
+      e = next;
+    }
+    const closed = v === startVertex;
+    chains.push({
+      pts: closed ? pts.slice(0, -1) : pts,
+      startKey: startVertex,
+      endKey: v,
+      inside: first.inside,
+      outside: first.outside,
+      coast: first.coast,
+      forward,
+      closed,
+    });
+  };
+
+  // Open chains first (from junctions), then any remaining closed loops.
+  for (const [v, list] of [...incident.entries()].sort((a, b) => a[0] - b[0])) {
+    if (!isJunction(v)) continue;
+    for (const e of list) if (!used[e]) walk(v, e);
+  }
+  for (let e = 0; e < edges.length; e++) if (!used[e]) walk((edges[e] as Edge).a, e);
+  return chains;
+}
+
+/** Closed outline loops for one province, built from the chains that bound it. */
+export function outlines(province: number, chains: readonly Chain[]): { pts: Pt[] }[] {
+  const loops: { pts: Pt[] }[] = [];
+  const segs: { pts: Pt[]; from: number; to: number; used: boolean }[] = [];
+  for (const c of chains) {
+    const isInside = c.inside === province;
+    if (!isInside && c.outside !== province) continue;
+    // Orient so the province is on the clockwise side.
+    const alongStored = c.forward === isInside;
+    if (c.closed) {
+      const pts = smoothChain(c.pts, true);
+      loops.push({ pts: alongStored ? pts : [...pts].reverse() });
+      continue;
+    }
+    const pts = smoothChain(c.pts, false);
+    if (alongStored) segs.push({ pts, from: c.startKey, to: c.endKey, used: false });
+    else segs.push({ pts: [...pts].reverse(), from: c.endKey, to: c.startKey, used: false });
+  }
+  for (const first of segs) {
+    if (first.used) continue;
+    first.used = true;
+    const pts = [...first.pts];
+    let end = first.to;
+    while (end !== first.from) {
+      const next = segs.find((s) => !s.used && s.from === end);
+      if (!next) break;
+      next.used = true;
+      pts.push(...next.pts.slice(1));
+      end = next.to;
+    }
+    loops.push({ pts });
+  }
+  return loops;
+}
