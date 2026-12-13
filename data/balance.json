@@ -55,8 +55,18 @@
       "chancePerYear": 0.15,
       "referenceInfrastructure": 0.25,
       "maxSpendFactor": 2,
-      "weights": { "ore": 6, "fuel": 6, "uranium": 1, "rareMetals": 1 },
-      "sizeShare": { "ore": 0.07, "fuel": 0.07, "uranium": 0.01, "rareMetals": 0.01 },
+      "weights": {
+        "ore": 6,
+        "fuel": 6,
+        "uranium": 1,
+        "rareMetals": 1
+      },
+      "sizeShare": {
+        "ore": 0.07,
+        "fuel": 0.07,
+        "uranium": 0.01,
+        "rareMetals": 0.01
+      },
       "sizeSpread": 0.5
     },
     "capacityPerUnit": {
@@ -157,12 +167,6 @@
     "dealTensionReliefPerYear": 0.05,
     "dealBreakTension": 0.8
   },
-  "ai": {
-    "budgetStep": 0.05,
-    "taxStep": 0.02,
-    "noise": 0.05,
-    "recentDecisionsKept": 8
-  },
   "market": {
     "_comment": "PLACEHOLDER (Milestone 3b). One world price per traded resource, moved by unmet buying versus unsold supply and pulled back to the base price. Nations buy to refill a buffer and sell what is above it, only with neighbours (land border or sea link), at tradeSpeedPerYear of the gap per year. Shipping cost is paid by the buyer and vanishes.",
     "basePrice": {
@@ -190,5 +194,87 @@
     "seaMaxShipping": 0.5,
     "farDistance": 0.7,
     "minSeaShare": 0.15
+  },
+  "war": {
+    "_comment": "PLACEHOLDER (war layer). Forces follow military industry. Every combatEveryDays, each war resolves combat along its fronts: every pair of adjacent provinces held by opposite sides. A side's forces in the war are spread over its pairs; the side that advances attacks, the other defends (stance, terrain, entrenchment, supply). A province falls when progress reaches 1. War score is the population-weighted share of enemy provinces occupied minus own provinces lost. See docs/war.md.",
+    "combatEveryDays": 7,
+    "divisionsPerMilitaryIndustry": 1.2,
+    "buildRatePerYear": 1.5,
+    "mobilisationTargetBonus": 0.5,
+    "mobilisationBuildFactor": 3,
+    "advanceSupplyPenalty": 0.08,
+    "maxAdvanceSupplyPenalty": 0.5,
+    "declareCost": 8,
+    "noCasusBelliCost": 6,
+    "noCasusBelliWarSupport": 0.15,
+    "peaceCost": 1,
+    "truceYears": 12,
+    "warTension": 0.85,
+    "stance": {
+      "hold": {
+        "attack": 0,
+        "defence": 1.1
+      },
+      "defend": {
+        "attack": 0,
+        "defence": 1.3
+      },
+      "advance": {
+        "attack": 1,
+        "defence": 0.8
+      }
+    },
+    "straitWeight": 8,
+    "straitAttackFactor": 0.5,
+    "terrainDefencePerElevation": 0.6,
+    "entrenchPerWeek": 0.08,
+    "maxEntrenchBonus": 1.5,
+    "lethality": 0.012,
+    "maxLossShare": 0.08,
+    "breakthroughRatio": 1.2,
+    "advancePerWeek": 0.012,
+    "progressDecayPerWeek": 0.15,
+    "objectiveWeight": 3,
+    "occupiedSupplyPenalty": 0.4,
+    "minSupply": 0.3,
+    "warSupportPerLossShare": 0.5,
+    "warWearinessPerYear": 0.1,
+    "stabilityPerOccupiedShare": -0.3,
+    "stabilityPerLowWarSupport": -0.2,
+    "militaryPowerAtWar": 0.4,
+    "occupationPoliticalCapitalPerYear": 0.5,
+    "casusBelliThreshold": 0.25,
+    "peace": {
+      "winScore": 0.15,
+      "surrenderWarSupport": 0.2,
+      "stalemateYears": 2,
+      "winnerWarSupport": 0.45,
+      "autoSurrenderScore": 0.85,
+      "minProvincesLeft": 2,
+      "grudgePerLoss": 0.35,
+      "tensionAfterPeace": 0.6,
+      "exhaustedManpowerShare": 0.15,
+      "exhaustedForcesShare": 0.25
+    },
+    "ai": {
+      "reluctance": 1.4,
+      "tension": 1.2,
+      "grudge": 0.8,
+      "claims": 0.8,
+      "strengthEdge": 0.9,
+      "warSupport": 0.5,
+      "aggressive": 0.8,
+      "cautious": -0.6,
+      "advanceRatio": 1.2,
+      "sueScore": 0.1,
+      "sueWarSupport": 0.3
+    },
+    "maxAdvancePerWeek": 0.025
+  },
+  "ai": {
+    "budgetStep": 0.05,
+    "taxStep": 0.02,
+    "noise": 0.05,
+    "recentDecisionsKept": 8
   }
 }

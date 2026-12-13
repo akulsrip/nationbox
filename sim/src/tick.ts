@@ -12,6 +12,7 @@ import { updateEconomy, updatePoliticalCapital } from './systems/economy';
 import { consumeResources, produceResources } from './systems/resources';
 import { updateMarket } from './systems/market';
 import { updateDiscovery } from './systems/discovery';
+import { updateForces, updateWars } from './systems/war';
 import { updateInteractions } from './systems/interactions';
 import { updateUnrest } from './systems/cultures';
 import { updatePolitics } from './systems/politics';
@@ -63,11 +64,14 @@ export function tick(
   for (const nation of state.nations) {
     consumeResources(state, nation, content);
     updateEconomy(state, nation, content);
+    updateForces(state, nation, content);
     updateResearch(state, nation, content);
     updatePoliticalCapital(state, nation, content);
     updateUnrest(state, nation, content);
     updatePolitics(state, nation, content);
   }
+
+  updateWars(state, content);
 
   for (const decision of input.decisions ?? []) {
     const nation = state.nations.find((n) => n.id === decision.nationId);

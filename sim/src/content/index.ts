@@ -3,6 +3,7 @@ import governmentsJson from '../../../data/governments.json' with { type: 'json'
 import titlesJson from '../../../data/titles.json' with { type: 'json' };
 import erasJson from '../../../data/eras.json' with { type: 'json' };
 import techsJson from '../../../data/techs.json' with { type: 'json' };
+import unitsJson from '../../../data/units.json' with { type: 'json' };
 import balanceJson from '../../../data/balance.json' with { type: 'json' };
 import type {
   Balance,
@@ -13,6 +14,7 @@ import type {
   GovernmentType,
   TechDef,
   TitlePreset,
+  UnitDef,
 } from './types';
 
 export type * from './types';
@@ -24,7 +26,16 @@ function buildContent(): Content {
   const titles = titlesJson.presets as TitlePreset[];
   const eras = erasJson.eras as EraDef[];
   const techs = techsJson.techs as TechDef[];
-  return { factions, governments, titles, eras, techs, balance: balanceJson as unknown as Balance };
+  const units = unitsJson.units as UnitDef[];
+  return {
+    factions,
+    governments,
+    titles,
+    eras,
+    techs,
+    units,
+    balance: balanceJson as unknown as Balance,
+  };
 }
 
 /**

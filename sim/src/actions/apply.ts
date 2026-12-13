@@ -6,6 +6,14 @@ import { dealMaxTension } from '../systems/cultures';
 import { MINISTRIES, replaceMinister } from '../systems/ministers';
 import { BRANCH_IDS } from '../systems/research';
 import type { BranchId } from '../content/types';
+import {
+  cannotDeclare,
+  declarationCost,
+  makePeace,
+  objectiveCandidates,
+  peaceAcceptable,
+  startWar,
+} from '../systems/war';
 import type { Action } from './types';
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
@@ -55,6 +63,49 @@ export function applyAction(state: GameState, action: Action, content: Content):
       const old = replaceMinister(state, nation, action.ministry, rng, content);
       const faction = nation.factions.find((f) => f.id === old.faction);
       if (faction) faction.approval = Math.max(0, faction.approval - x.dismissFactionAnger);
+      return { ok: true };
+    }
+    case 'declareWar': {
+      const target = state.nations.find((n) => n.id === action.target);
+      if (!target) return { ok: false, reason: `unknown nation ${action.target}` };
+      const why = cannotDeclare(state, nation, target, content);
+      if (why) return { ok: false, reason: why };
+      nation.resources.politicalCapital -= declarationCost(state, nation, target, content);
+      startWar(state, nation, target, content);
+      return { ok: true };
+    }
+    case 'setFrontOrders': {
+      const war = state.wars.find((w) => w.id === action.warId);
+      if (!war || (war.attacker !== nation.id && war.defender !== nation.id)) {
+        return { ok: false, reason: `no such war ${action.warId}` };
+      }
+      if (!['hold', 'defend', 'advance'].includes(action.stance)) {
+        return { ok: false, reason: `unknown stance ${String(action.stance)}` };
+      }
+      if (
+        action.objective !== null &&
+        !objectiveCandidates(state, war, nation.id, content).includes(action.objective)
+      ) {
+        return { ok: false, reason: `province ${action.objective} is not on the front` };
+      }
+      war.orders[war.attacker === nation.id ? 'attacker' : 'defender'] = {
+        stance: action.stance,
+        objective: action.objective,
+      };
+      return { ok: true };
+    }
+    case 'proposePeace': {
+      const war = state.wars.find((w) => w.id === action.warId);
+      if (!war || (war.attacker !== nation.id && war.defender !== nation.id)) {
+        return { ok: false, reason: `no such war ${action.warId}` };
+      }
+      const paid = spendPoliticalCapital(nation, content.balance.war.peaceCost);
+      if (!paid.ok) return paid;
+      if (!peaceAcceptable(state, war, nation.id, content)) {
+        nation.resources.politicalCapital += content.balance.war.peaceCost;
+        return { ok: false, reason: 'the enemy refuses peace' };
+      }
+      makePeace(state, war, content);
       return { ok: true };
     }
     case 'setEmbargo':

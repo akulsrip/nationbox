@@ -4,6 +4,7 @@ import type { GameState, Nation } from '../state/types';
 import { visibleUnrest } from './cultures';
 import { skillBalance } from './ministers';
 import { conscriptionShare, yearsPerTick } from './economy';
+import { occupiedShare, warsOf } from './war';
 
 /** Current values of every input a faction approval formula may use (see data/factions.json). */
 export function approvalDrivers(nation: Nation, content: Content): Record<ApprovalDriver, number> {
@@ -28,6 +29,8 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
   const p = content.balance.politics;
   const dt = yearsPerTick(state);
   const drivers = approvalDrivers(nation, content);
+  const w = content.balance.war;
+  const atWarNow = warsOf(state, nation.id).length > 0;
 
   // Faction approval.
   for (const faction of nation.factions) {
@@ -58,7 +61,8 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
       ? base *
           (1 +
             p.militaryPowerPerMilitaryRatio * militaryRatio * 5 +
-            p.militaryPowerPerTension * drivers.tension)
+            p.militaryPowerPerTension * drivers.tension +
+            (atWarNow ? w.militaryPowerAtWar : 0))
       : base;
   });
   const targetTotal = targets.reduce((a, b) => a + b, 0);
@@ -80,7 +84,11 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
       p.stabilityPerFoodShortage * (1 - nation.lastTick.resources.satisfaction.food) +
       content.balance.cultures.stabilityPerUnrest * drivers.minorityUnrest +
       content.balance.ministers.interiorStability * skillBalance(nation, 'interior') +
-      content.governments[nation.government].stabilityModifier,
+      content.governments[nation.government].stabilityModifier +
+      (atWarNow
+        ? w.stabilityPerOccupiedShare * occupiedShare(state, nation) +
+          w.stabilityPerLowWarSupport * Math.max(0, 0.5 - nation.resources.warSupport)
+        : 0),
   );
   nation.resources.stability = approach(
     nation.resources.stability,

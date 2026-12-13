@@ -30,4 +30,23 @@ export { MINISTRIES, skillBalance, skillEffect } from './systems/ministers';
 export { eraFor } from './state/create';
 export { runBackstory } from './state/backstory';
 export type { BackstoryResult } from './state/backstory';
+export {
+  armyStrength,
+  atWar,
+  casusBelliAgainst,
+  cannotDeclare,
+  declarationCost,
+  enemyOf,
+  forceStrength,
+  frontPairs,
+  makePeace,
+  objectiveCandidates,
+  occupiedShare,
+  peaceAcceptable,
+  totalForces,
+  warBetween,
+  warScore,
+  warsOf,
+  yearsAtWar,
+} from './systems/war';
 export { BRANCH_IDS, techMultiplier, nextTech, techCost, branchTechs } from './systems/research';

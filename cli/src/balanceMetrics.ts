@@ -21,6 +21,9 @@ export interface BalanceMetrics {
   /** Largest final-over-start output ratio of any nation. */
   maxGrowth: number;
   rejected: number;
+  /** Wars begun during the run, and their combined length in years. */
+  warsStarted: number;
+  warYears: number;
 }
 
 export interface Band {
@@ -39,6 +42,7 @@ export const TARGET_BANDS: Record<string, Band> = {
   zeroTreasuryShare: { max: 1 / 3 },
   maxGrowth: { max: 3 },
   rejected: { max: 0 },
+  warsStarted: { max: 12 },
 };
 
 export function inBand(value: number, band: Band | undefined): boolean {
@@ -95,9 +99,13 @@ export function measure(opts: RunOptions): BalanceMetrics {
   let samples = 0;
   let minEver = 1;
   let rejected = 0;
+  const seenWars = new Set<string>();
+  let warYears = 0;
   for (let t = 0; t < ticks; t++) {
     const step = stepWithAi(state, content);
     state = step.state;
+    for (const w of state.wars) seenWars.add(w.id);
+    warYears += (state.wars.length * dpt) / 365;
     rejected += step.events.filter((e) => e.type === 'actionRejected').length;
     for (const n of state.nations) minEver = Math.min(minEver, n.resources.stability);
     if (state.tick % sampleEvery !== 0) continue;
@@ -136,5 +144,7 @@ export function measure(opts: RunOptions): BalanceMetrics {
       state.nations.length,
     maxGrowth: Math.max(...state.nations.map((n, i) => n.lastTick.output / (startOutput[i] ?? 1))),
     rejected,
+    warsStarted: seenWars.size,
+    warYears,
   };
 }

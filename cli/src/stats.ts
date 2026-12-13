@@ -1,4 +1,11 @@
-import { claimedShare, defaultContent, minorityShare, stateName } from '@nationbox/sim';
+import {
+  claimedShare,
+  defaultContent,
+  minorityShare,
+  stateName,
+  totalForces,
+} from '@nationbox/sim';
+import { DAYS_PER_TICK } from '@nationbox/sim';
 import type { GameState, ProvinceState } from '@nationbox/sim';
 
 export interface NationSummary {
@@ -19,6 +26,7 @@ export interface NationSummary {
   tradeBalance: number;
   importDependence: number;
   techs: number;
+  divisions: number;
   minorityShare: number;
   unrest: number;
   claimsHeld: number;
@@ -37,6 +45,7 @@ export interface Summary {
   decisions: { total: number; changes: number; changeRate: number };
   rejectedActions: number;
   ministerResignations: number;
+  wars: { started: number; ended: number; ongoing: number; warYears: number };
   /** Share of the initial finite reserves still in the ground, world-wide. */
   market: {
     prices: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
@@ -57,11 +66,30 @@ export class StatsCollector {
   changes = 0;
   rejected = 0;
   resignations = 0;
+  warsStarted = 0;
+  warsEnded = 0;
+  /** Years of war summed over all wars. */
+  warYears = 0;
+  private knownWars = new Set<string>();
   /** Money value of goods traded over the whole run, by land/strait neighbours versus sea routes. */
   tradeNeighbours = 0;
   tradeSeaRoutes = 0;
 
   observe(state: GameState): void {
+    const live = new Set(state.wars.map((w) => w.id));
+    for (const id of live) {
+      if (!this.knownWars.has(id)) {
+        this.knownWars.add(id);
+        this.warsStarted += 1;
+      }
+    }
+    for (const id of [...this.knownWars]) {
+      if (!live.has(id)) {
+        this.knownWars.delete(id);
+        this.warsEnded += 1;
+      }
+    }
+    this.warYears += (state.wars.length * DAYS_PER_TICK[state.config.tickLength]) / 365;
     for (const r of state.relations) {
       if (r.border > 0 || r.seaLinks > 0) this.tradeNeighbours += r.trade;
       else this.tradeSeaRoutes += r.trade;
@@ -119,6 +147,12 @@ export function summarise(
     },
     rejectedActions: stats.rejected,
     ministerResignations: stats.resignations,
+    wars: {
+      started: stats.warsStarted,
+      ended: stats.warsEnded,
+      ongoing: state.wars.length,
+      warYears: stats.warYears,
+    },
     market: {
       prices: { ...state.market.price },
       deals: state.relations.filter((r) => r.deal).length,
@@ -146,6 +180,7 @@ export function summarise(
       tradeBalance: n.lastTick.trade.balance,
       importDependence: mean(Object.values(n.lastTick.trade.dependence)),
       techs: n.research.techs.length,
+      divisions: totalForces(n),
       minorityShare: minorityShare(state, n),
       unrest: n.lastTick.unrest,
       claimsHeld: state.nations.reduce((a, o) => a + claimedShare(state, o, n), 0),
@@ -167,11 +202,12 @@ export function formatSummary(s: Summary): string {
         ', ',
       )}; deals ${s.market.deals}/${s.market.relations}, embargoes ${s.market.embargoes}; trade value over the run: neighbours ${f(s.market.tradeNeighbours, 0)}, sea routes ${f(s.market.tradeSeaRoutes, 0)}`,
     `AI decisions ${s.decisions.total}, of which changes ${s.decisions.changes} (${f(s.decisions.changeRate * 100, 1)}%), rejected actions ${s.rejectedActions}, minister resignations ${s.ministerResignations}`,
+    `Wars: started ${s.wars.started}, ended ${s.wars.ended}, ongoing ${s.wars.ongoing}, ${f(s.wars.warYears, 1)} war-years in total`,
     '',
-    'id    name                                 gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap  cover  food  inputs  trade  imp.dep  minor  unrest  claims  techs',
+    'id    name                                 gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap  cover  food  inputs  trade  imp.dep  minor  unrest  claims  techs  divs',
     ...s.final.map(
       (n) =>
-        `${n.id}  ${n.name.padEnd(36)} ${n.government.padEnd(13)} ${String(n.provinces).padStart(4)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}  ${f(n.coverage)}  ${f(n.foodSatisfaction)}  ${f(n.civilianFactor)}   ${f(n.tradeBalance, 1).padStart(6)}  ${f(n.importDependence)}   ${f(n.minorityShare)}   ${f(n.unrest)}   ${f(n.claimsHeld)}   ${String(n.techs).padStart(3)}`,
+        `${n.id}  ${n.name.padEnd(36)} ${n.government.padEnd(13)} ${String(n.provinces).padStart(4)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}  ${f(n.coverage)}  ${f(n.foodSatisfaction)}  ${f(n.civilianFactor)}   ${f(n.tradeBalance, 1).padStart(6)}  ${f(n.importDependence)}   ${f(n.minorityShare)}   ${f(n.unrest)}   ${f(n.claimsHeld)}   ${String(n.techs).padStart(3)}  ${f(n.divisions, 1).padStart(5)}`,
     ),
   ];
   return lines.join('\n');
