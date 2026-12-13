@@ -60,7 +60,7 @@
       "rareMetals": 5
     },
     "foodPerMillion": 9,
-    "yieldGrowthPerYear": 0.015,
+    "yieldGrowthPerYear": 0.02,
     "civilianUse": {
       "timber": 3,
       "ore": 0.15,

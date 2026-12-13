@@ -93,10 +93,10 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
   r.manpower = approach(r.manpower, manpowerTarget, dt);
 
   // Population.
-  // Hunger slows growth (placeholder: harsher effects are planned for later).
+  // Hunger slows growth, more than proportionally (placeholder: harsher effects are planned for later).
+  const food = nation.lastTick.resources.satisfaction.food;
   const growth =
-    (e.populationGrowth + e.populationGrowthPerStability * (r.stability - 0.5)) *
-    nation.lastTick.resources.satisfaction.food;
+    (e.populationGrowth + e.populationGrowthPerStability * (r.stability - 0.5)) * food * food;
   nation.population = Math.max(0.1, nation.population * (1 + growth * dt));
 
   const welfareEffect = clamp01(
