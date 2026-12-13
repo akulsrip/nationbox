@@ -213,6 +213,38 @@ export interface WarBalance {
 }
 
 export interface Balance {
+  diplomacy: {
+    startTrust: number;
+    opinionRate: number;
+    /** Most binding commitments (guarantees given, defensive pacts, alliances) a nation can hold. */
+    maxCommitments: number;
+    trustRate: number;
+    trustPerYearTreaty: number;
+    betrayalFadePerYear: number;
+    breakBetrayal: number;
+    warBreakBetrayal: number;
+    breakOpinion: number;
+    opinionBase: number;
+    opinionPerTension: number;
+    opinionPerDeal: number;
+    opinionPerKin: number;
+    opinionPerTreaty: number;
+    opinionPerEmbargo: number;
+    opinionPerGrudge: number;
+    opinionPerBloc: number;
+    opinionWeight: number;
+    trustWeight: number;
+    threatWeight: number;
+    commonEnemyBonus: number;
+    failedCostShare: number;
+    joinCost: number;
+    ideologyApprovalHit: number;
+    ratifyMinYes: number;
+    offerExpiryYears: number;
+    blocMinMembers: number;
+    blocTensionRelief: number;
+    blocCheckEveryYears: number;
+  };
   events: {
     sizePressure: number;
     repressionPressure: number;
@@ -527,7 +559,27 @@ export interface EventsContent {
   templates: readonly EventTemplate[];
 }
 
+export type TreatyKind = 'nonAggression' | 'guarantee' | 'defensive' | 'alliance';
+
+export interface TreatyDef {
+  id: TreatyKind;
+  label: string;
+  text: string;
+  cost: number;
+  acceptScore: number;
+  minOpinion: number;
+  tensionRelief: number;
+  /** Higher ranks replace lower ones. */
+  rank: number;
+  stance: Record<FactionId, number>;
+}
+
+export interface TreatiesContent {
+  kinds: readonly TreatyDef[];
+}
+
 export interface Content {
+  treaties: TreatiesContent;
   events: EventsContent;
   laws: LawsContent;
   factions: readonly FactionDef[];

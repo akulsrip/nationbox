@@ -8,6 +8,7 @@ import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
 import { yearsSinceLawChange } from '../actions/apply';
 import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
+import { evaluateTreaty, joinOptions, ratifies, treatyDef } from '../systems/diplomacy';
 import { eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
 import { conscriptionShare } from '../systems/economy';
@@ -156,13 +157,27 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     out.decisions.push(picked.record);
     if (picked.action) out.actions.push(picked.action);
   }
-  // Pending events: one decision each, spending what political capital is left.
-  let pcForEvents =
-    pcAfterCabinet -
-    researchCost -
-    (lawPick.action && lawPick.action.type === 'proposeLaw'
+  const lawCost =
+    lawPick.action && lawPick.action.type === 'proposeLaw'
       ? (lawCategory(content, lawPick.action.category).levels[lawPick.action.level]?.cost ?? 0)
-      : 0);
+      : 0;
+  const diplomacyPick = pick(
+    state,
+    nation,
+    'diplomacy',
+    diplomacyOptions(state, nation, content, rng, pcAfterCabinet - researchCost - lawCost),
+    content,
+  );
+  out.decisions.push(diplomacyPick.record);
+  if (diplomacyPick.action) out.actions.push(diplomacyPick.action);
+  const diplomacyCost =
+    diplomacyPick.action?.type === 'proposeTreaty'
+      ? treatyDef(content, diplomacyPick.action.kind).cost
+      : diplomacyPick.action?.type === 'joinWar'
+        ? content.balance.diplomacy.joinCost
+        : 0;
+  // Pending events: one decision each, spending what political capital is left.
+  let pcForEvents = pcAfterCabinet - researchCost - lawCost - diplomacyCost;
   for (const pending of nation.events.pending) {
     const eventPick = pick(
       state,
@@ -409,6 +424,76 @@ function lawOptions(
         reasons,
         action: { type: 'proposeLaw', nationId: nation.id, category: id, level },
       });
+    });
+  }
+  return options;
+}
+
+/** PLACEHOLDER diplomacy decision: sign treaties, honour calls to arms, or break with a nation. */
+function diplomacyOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
+  const d = content.balance.diplomacy;
+  const noise = content.balance.ai.noise;
+  const options: Option[] = [
+    { choice: 'hold diplomacy', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  const mine = armyStrength(nation, content);
+  const atWarCount = warsOf(state, nation.id).length;
+  for (const rel of state.relations) {
+    if (rel.a !== nation.id && rel.b !== nation.id) continue;
+    const other = state.nations.find(
+      (n) => n.id === (rel.a === nation.id ? rel.b : rel.a),
+    ) as Nation;
+    for (const def of content.treaties.kinds) {
+      if (pc < def.cost) continue;
+      const ev = evaluateTreaty(state, nation.id, other.id, def.id, content);
+      if (!ev.accepts || !ratifies(nation, def.id, content).passes) continue;
+      if (other.aiControlled && !ratifies(other, def.id, content).passes) continue;
+      if (!other.aiControlled && other.diplomacy.offers.some((o) => o.from === nation.id)) continue;
+      options.push({
+        choice: `propose ${def.label.toLowerCase()} to ${other.id}`,
+        reasons: [
+          ...ev.reasons,
+          { factor: 'security', contribution: 0.1 * def.rank },
+          { factor: 'caution about commitments', contribution: -0.3 },
+          { factor: 'political cost', contribution: -0.03 * def.cost },
+          { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+        ],
+        action: { type: 'proposeTreaty', nationId: nation.id, target: other.id, kind: def.id },
+      });
+    }
+    if (rel.treaty && rel.opinion < 0.3 && rel.tension > 0.5) {
+      options.push({
+        choice: `break the treaty with ${other.id}`,
+        reasons: [
+          { factor: 'opinion has collapsed', contribution: 2 * (0.3 - rel.opinion) },
+          { factor: 'rising tension', contribution: 0.3 * (rel.tension - 0.5) },
+          { factor: 'reputation cost', contribution: -0.4 },
+          { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+        ],
+        action: { type: 'breakTreaty', nationId: nation.id, target: other.id },
+      });
+    }
+  }
+  for (const j of joinOptions(state, nation, content)) {
+    const enemy = state.nations.find((n) => n.id === j.enemy) as Nation;
+    const ratio = mine / Math.max(1e-6, armyStrength(enemy, content));
+    options.push({
+      choice: `join the war against ${j.enemy} for ${j.partner}`,
+      reasons: [
+        { factor: `${j.kind} bond`, contribution: j.kind === 'alliance' ? 0.7 : 0.5 },
+        { factor: 'stronger army', contribution: 0.4 * clamp((ratio - 1) / 2, -1, 1) },
+        { factor: 'outgunned', contribution: -2 * Math.max(0, 0.7 - ratio) },
+        { factor: 'already at war', contribution: -0.6 * atWarCount },
+        { factor: 'political cost', contribution: -0.03 * d.joinCost },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: { type: 'joinWar', nationId: nation.id, enemy: j.enemy },
     });
   }
   return options;
@@ -779,6 +864,7 @@ function warOptions(
         factor: cb === 'none' ? 'no casus belli' : `casus belli: ${cb}`,
         contribution: cb === 'none' ? -0.4 : 0.2,
       },
+      { factor: 'treaty with them', contribution: rel.treaty ? -1 : 0 },
       { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
     ];
     const label = `declare war on ${other.id}`;

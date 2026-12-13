@@ -1,0 +1,73 @@
+{
+  "_comment": "PLACEHOLDER treaty kinds. cost: political capital to propose; acceptScore: the target accepts when its weighed interest (opinion, trust, shared threat, shared enemies) reaches it; minOpinion: lowest opinion that can sign; stance: how each faction feels (-1..1) for the domestic ratification vote and approval shift; tensionRelief: per year while in force.",
+  "kinds": [
+    {
+      "id": "nonAggression",
+      "label": "Non-aggression pact",
+      "text": "Neither side attacks the other.",
+      "cost": 2,
+      "acceptScore": 0.3,
+      "minOpinion": 0.5,
+      "tensionRelief": 0.05,
+      "rank": 1,
+      "stance": {
+        "military": -0.1,
+        "business": 0.4,
+        "workers": 0.2,
+        "ideological": 0.0,
+        "regional": 0.1
+      }
+    },
+    {
+      "id": "guarantee",
+      "label": "Guarantee of independence",
+      "text": "You promise to defend the other nation if it is attacked. It promises nothing.",
+      "cost": 3,
+      "acceptScore": 0.4,
+      "minOpinion": 0.5,
+      "tensionRelief": 0.03,
+      "rank": 2,
+      "stance": {
+        "military": 0.3,
+        "business": -0.1,
+        "workers": -0.1,
+        "ideological": 0.2,
+        "regional": 0.0
+      }
+    },
+    {
+      "id": "defensive",
+      "label": "Defensive pact",
+      "text": "Each defends the other if attacked.",
+      "cost": 4,
+      "acceptScore": 0.65,
+      "minOpinion": 0.6,
+      "tensionRelief": 0.08,
+      "rank": 3,
+      "stance": {
+        "military": 0.4,
+        "business": 0.0,
+        "workers": -0.1,
+        "ideological": 0.2,
+        "regional": 0.0
+      }
+    },
+    {
+      "id": "alliance",
+      "label": "Alliance",
+      "text": "Each joins the other's wars, offensive or defensive.",
+      "cost": 6,
+      "acceptScore": 0.85,
+      "minOpinion": 0.7,
+      "tensionRelief": 0.1,
+      "rank": 4,
+      "stance": {
+        "military": 0.5,
+        "business": -0.2,
+        "workers": -0.2,
+        "ideological": 0.3,
+        "regional": -0.1
+      }
+    }
+  ]
+}

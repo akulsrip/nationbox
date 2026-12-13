@@ -7,12 +7,13 @@ import type {
   GovernmentType,
   Ministry,
   Stance,
+  TreatyKind,
   UnitId,
 } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 
 export type NationId = string;
 
@@ -48,6 +49,8 @@ export interface GameState {
   relations: Relation[];
   /** Wars in progress, oldest first. A pair of nations has at most one war at a time. */
   wars: War[];
+  /** Alliance and trade blocs founded during play. */
+  blocs: Bloc[];
 }
 
 /** Orders for one side of a war: what its forces do along the fronts. */
@@ -58,7 +61,7 @@ export interface WarOrders {
 }
 
 /** How a war began, which sets its effect on war support and tension. */
-export type CasusBelli = 'grudge' | 'claim' | 'none';
+export type CasusBelli = 'grudge' | 'claim' | 'ally' | 'none';
 
 export interface War {
   /** `attacker>defender@tick`. */
@@ -137,6 +140,7 @@ export interface Nation {
   lawEffects: LawEffects;
   parliament: ParliamentState;
   events: EventsState;
+  diplomacy: DiplomacyState;
   /** PLACEHOLDER leader traits (0..1), standing in for leader personality. */
   traits: { aggressive: number; cautious: number };
   /** Most recent AI decisions with their reasons, newest last. */
@@ -320,6 +324,41 @@ export interface Relation {
    * the map width (0 for land neighbours). Routes follow open water and never cross land.
    */
   distance: number;
+  /** Liking between the two nations, 0..1 (symmetric). */
+  opinion: number;
+  /** Memory of kept and broken promises between the pair, 0..1. */
+  trust: number;
+  /** The treaty in force between the pair, if any (`by` is the proposer; for a guarantee, the guarantor). */
+  treaty: Treaty | null;
+}
+
+export interface Treaty {
+  kind: TreatyKind;
+  since: number;
+  by: NationId;
+}
+
+export interface TreatyOffer {
+  uid: number;
+  from: NationId;
+  kind: TreatyKind;
+  since: number;
+}
+
+export interface DiplomacyState {
+  /** 0..1: how much the world distrusts this nation after broken treaties; fades over time. */
+  betrayal: number;
+  /** Treaty offers from AI nations waiting for the player's answer. */
+  offers: TreatyOffer[];
+  nextOfferUid: number;
+}
+
+export interface Bloc {
+  id: string;
+  kind: 'alliance' | 'trade';
+  name: string;
+  members: NationId[];
+  founded: number;
 }
 
 /** Annualised figures from the most recent tick. */

@@ -5,8 +5,9 @@ import { Rng } from '../core/rng';
 import { dealMaxTension } from '../systems/cultures';
 import { MINISTRIES, replaceMinister } from '../systems/ministers';
 import { BRANCH_IDS } from '../systems/research';
-import type { BranchId } from '../content/types';
+import type { BranchId, TreatyKind } from '../content/types';
 import {
+  relationOf,
   cannotDeclare,
   declarationCost,
   makePeace,
@@ -14,6 +15,16 @@ import {
   peaceAcceptable,
   startWar,
 } from '../systems/war';
+import {
+  TREATY_KINDS,
+  breakTreaty,
+  evaluateTreaty,
+  joinOptions,
+  joinWar,
+  ratifies,
+  signTreaty,
+  treatyDef,
+} from '../systems/diplomacy';
 import { applyOption, eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
 import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
@@ -75,6 +86,8 @@ export function applyAction(state: GameState, action: Action, content: Content):
       const why = cannotDeclare(state, nation, target, content);
       if (why) return { ok: false, reason: why };
       nation.resources.politicalCapital -= declarationCost(state, nation, target, content);
+      const treatyRel = relationOf(state, nation.id, target.id);
+      if (treatyRel?.treaty) breakTreaty(nation, treatyRel, content, true);
       startWar(state, nation, target, content);
       return { ok: true };
     }
@@ -110,6 +123,40 @@ export function applyAction(state: GameState, action: Action, content: Content):
         return { ok: false, reason: 'the enemy refuses peace' };
       }
       makePeace(state, war, content);
+      return { ok: true };
+    }
+    case 'proposeTreaty':
+      return proposeTreaty(state, nation, action.target, action.kind, content);
+    case 'breakTreaty': {
+      const rel = relationOf(state, nation.id, action.target);
+      if (!rel?.treaty) return { ok: false, reason: 'no treaty in force' };
+      breakTreaty(nation, rel, content, false);
+      return { ok: true };
+    }
+    case 'answerTreaty': {
+      const offer = nation.diplomacy.offers.find((o) => o.uid === action.uid);
+      if (!offer) return { ok: false, reason: `no treaty offer ${action.uid}` };
+      nation.diplomacy.offers = nation.diplomacy.offers.filter((o) => o.uid !== offer.uid);
+      const from = state.nations.find((n) => n.id === offer.from);
+      if (!action.accept || !from) return { ok: true };
+      const rel = relationOf(state, nation.id, offer.from);
+      const def = treatyDef(content, offer.kind);
+      if (!rel || (rel.treaty && treatyDef(content, rel.treaty.kind).rank >= def.rank)) {
+        return { ok: false, reason: 'an equal or stronger treaty is already in force' };
+      }
+      if (!ratifies(nation, offer.kind, content).passes) {
+        return { ok: false, reason: 'parliament would not ratify it' };
+      }
+      signTreaty(state, from, nation, offer.kind, content);
+      return { ok: true };
+    }
+    case 'joinWar': {
+      const enemy = state.nations.find((n) => n.id === action.enemy);
+      if (!enemy) return { ok: false, reason: `unknown nation ${action.enemy}` };
+      if (!joinOptions(state, nation, content).some((o) => o.enemy === enemy.id)) {
+        return { ok: false, reason: 'no treaty obliges you to fight that nation' };
+      }
+      joinWar(state, nation, enemy, content);
       return { ok: true };
     }
     case 'resolveEvent': {
@@ -183,6 +230,49 @@ function proposeLaw(
     }
   }
   nation.laws[a.category] = { level: a.level, from: law.level, since: state.tick };
+  return { ok: true };
+}
+
+function proposeTreaty(
+  state: GameState,
+  nation: Nation,
+  targetId: NationId,
+  kind: TreatyKind,
+  content: Content,
+): ActionResult {
+  const target = state.nations.find((n) => n.id === targetId);
+  if (!target) return { ok: false, reason: `unknown nation ${targetId}` };
+  if (!TREATY_KINDS.includes(kind)) return { ok: false, reason: `unknown treaty ${String(kind)}` };
+  const def = treatyDef(content, kind);
+  const ev = evaluateTreaty(state, nation.id, target.id, kind, content);
+  if (ev.blocked) return { ok: false, reason: ev.blocked };
+  if (nation.resources.politicalCapital < def.cost) {
+    return { ok: false, reason: `needs ${def.cost} political capital` };
+  }
+  const refuse = (reason: string): ActionResult => {
+    nation.resources.politicalCapital -= def.cost * content.balance.diplomacy.failedCostShare;
+    return { ok: false, reason };
+  };
+  if (!ratifies(nation, kind, content).passes) return refuse('your parliament would not ratify it');
+  if (!target.aiControlled) {
+    if (target.diplomacy.offers.some((o) => o.from === nation.id && o.kind === kind)) {
+      return { ok: false, reason: 'an offer is already waiting' };
+    }
+    nation.resources.politicalCapital -= def.cost;
+    target.diplomacy.offers.push({
+      uid: target.diplomacy.nextOfferUid,
+      from: nation.id,
+      kind,
+      since: state.tick,
+    });
+    target.diplomacy.nextOfferUid += 1;
+    return { ok: true };
+  }
+  if (!ev.accepts) return refuse('they refuse');
+  if (!ratifies(target, kind, content).passes)
+    return refuse('their parliament would not ratify it');
+  nation.resources.politicalCapital -= def.cost;
+  signTreaty(state, nation, target, kind, content);
   return { ok: true };
 }
 

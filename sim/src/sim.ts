@@ -32,6 +32,9 @@ export function stepWithAi(
     actions.push(...out.actions);
     decisions.push(...out.decisions);
   });
+  // Treaty proposals go first: they were judged on the state before any war declared this tick.
+  const first = (x: Action): number => (x.type === 'proposeTreaty' ? 0 : 1);
+  actions.sort((x, y) => first(x) - first(y));
   const result = tick(state, { actions, decisions }, content);
   return { state: result.state, events: result.events, decisions };
 }
