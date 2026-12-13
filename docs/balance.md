@@ -84,3 +84,39 @@ seed  stab.mean  stab.min   cap%  reserves%  techs  res.share  trade%  zero$%  g
 - A few seeds have a short price spike (one resource at its cap under a tenth of the time) and
   research share drifts above the 12% reference. Both are inside what the regression test allows.
 - Era-dependent resource value and harsher food-shortage effects stay deferred.
+
+## Trade follow-up (food and timber clustering)
+
+Food and timber now cluster like ore and fuel: yield follows a smoothed noise field
+(`worldgen.resources.clustering`: scale 14, poorest land keeps 15% of the biome yield, transition
+around noise 0.5, half-width 0.12) instead of 60 to 100% of the biome value. World totals are
+unchanged because supply is still calibrated to demand at the start. Calibration became food 1.6,
+timber 1.7, ore 1.7, fuel 1.7. Generated maps differ (pinned map hash updated); no save schema bump.
+
+```
+seed  stab.mean  stab.min   cap%  reserves%  techs  res.share  trade%  zero$%  growth  rej
+----  ---------  --------  -----  ---------  -----  ---------  ------  ------  ------  ---
+   1       0.46      0.36    0.0         30  12.5*      0.205    2.1*       0    2.34    0
+   2       0.52      0.41  17.6*         27   11.8      0.156    2.6*      17    2.15    0
+   3       0.46      0.37    0.0         41   11.7      0.203    2.8*      33    2.14    0
+   4       0.46      0.31    0.0         30   11.7      0.185    5.0*      33    2.18    0
+   5       0.48      0.41    0.0         36   11.0      0.175    1.8*       0    1.56    0
+   6       0.46      0.34    3.6        53*  13.0*      0.206    3.6*     67*   3.07*    0
+   7       0.49      0.34    2.5         47  12.5*      0.188    3.2*      17    2.02    0
+   8       0.46      0.28    0.0         31   11.7      0.157    1.9*      17    1.86    0
+
+* = outside target band. Metrics with misses: techsFinal, tradeShare, priceAtCapWorst, reservesLeft, zeroTreasuryShare, maxGrowth
+```
+
+Trade roughly doubled (mean about 3% of output, was 1.4%) but did not reach 5 to 15%. What I found:
+
+- Only deficits trade, and food and timber sit at their floor price when the world has headroom,
+  so even real flows are worth little. Lower calibration (1.3) lifted trade to 3 to 6% but brought
+  price caps back to 12 to 35% of the time; stronger clustering (floor 0.05) did not help either.
+- Trade value is capped by what nations can pay: most hold almost no treasury between ticks.
+- A bigger lever would be a different market model (credit, transit trade, or more tradable goods),
+  or accepting a lower band (about 2 to 8%) for this simple model.
+
+Also fixed a backstory test that assumed a province changes hands only once.
+
+**Decision (Luka):** the trade band is lowered to 2 to 8% for now. A richer market (credit, transit trade, more tradable goods) is a possible later follow-up.

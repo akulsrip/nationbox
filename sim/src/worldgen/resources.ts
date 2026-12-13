@@ -14,6 +14,12 @@ const band = (v: number, lo: number, hi: number): number => smooth(clamp01((v - 
  * Sharpen noise into sparse, rich blobs: nothing below `threshold`, rising steeply above it.
  * Ore and fuel use large-scale noise so deposits form a few big belts and fields.
  */
+/** Smooth step from floor (poor land) to 1 (rich land) around the cluster centre. */
+function cluster(noise: number, c: { floor: number; centre: number; width: number }): number {
+  const t = clamp01((noise - (c.centre - c.width)) / (2 * c.width));
+  return c.floor + (1 - c.floor) * t * t * (3 - 2 * t);
+}
+
 function deposit(noise: number, threshold: number): number {
   const t = clamp01((noise - threshold) / (1 - threshold));
   return t * t * t;
@@ -41,6 +47,7 @@ export function generateResources(
     uranium: new Array<number>(n).fill(0),
     rareMetals: new Array<number>(n).fill(0),
   };
+  const k = p.resources.clustering;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
@@ -49,8 +56,8 @@ export function generateResources(
       const e = terrain.elevation[i] as number;
       const hilly = band(e, p.terrain.hillElevation - 0.15, p.terrain.mountainElevation);
       const low = 1 - band(e, 0.1, 0.4);
-      fields.food[i] = def.fertility * (0.6 + 0.4 * fbm(x / 9, y / 9, salt + 41, 3));
-      fields.timber[i] = def.timber * (0.6 + 0.4 * fbm(x / 9, y / 9, salt + 43, 3));
+      fields.food[i] = def.fertility * cluster(fbm(x / k.scale, y / k.scale, salt + 41, 3), k);
+      fields.timber[i] = def.timber * cluster(fbm(x / k.scale, y / k.scale, salt + 43, 3), k);
       fields.ore[i] = hilly * deposit(fbm(x / 16, y / 16, salt + 47, 3), p.resources.oreThreshold);
       fields.fuel[i] =
         low *

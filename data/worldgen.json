@@ -53,7 +53,8 @@
     "reserveScale": 40,
     "yieldScale": 1,
     "oreThreshold": 0.58,
-    "fuelThreshold": 0.6
+    "fuelThreshold": 0.6,
+    "clustering": { "scale": 14, "floor": 0.15, "centre": 0.5, "width": 0.12 }
   },
   "cultures": {
     "count": 4,

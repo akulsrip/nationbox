@@ -52,7 +52,7 @@ describe('world generation', () => {
 
   it('a pinned map hash catches accidental changes (update it when the algorithm or params change on purpose)', () => {
     expect(hashData(generateWorld({ seed: 42 }).map)).toMatchInlineSnapshot(
-      `"a639ab80df68a56e13059ba3f3e0b0bd"`,
+      `"56590f20d60e5ab6d7f79e87d55f4811"`,
     );
   });
 
