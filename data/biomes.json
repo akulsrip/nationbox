@@ -1,0 +1,49 @@
+{
+  "_comment": "PLACEHOLDER biome table. Rules are checked in order; the first match wins. Temperature, rain and elevation are 0..1. fertility feeds food and population; timber feeds timber.",
+  "biomes": [
+    { "id": "ocean", "name": "Ocean", "fertility": 0, "timber": 0, "water": true },
+    {
+      "id": "mountain",
+      "name": "Mountains",
+      "fertility": 0.05,
+      "timber": 0.1,
+      "minElevation": 0.87
+    },
+    { "id": "ice", "name": "Ice cap", "fertility": 0, "timber": 0, "maxTemp": 0.12 },
+    { "id": "tundra", "name": "Tundra", "fertility": 0.1, "timber": 0.05, "maxTemp": 0.25 },
+    {
+      "id": "taiga",
+      "name": "Taiga",
+      "fertility": 0.25,
+      "timber": 0.9,
+      "maxTemp": 0.42,
+      "minRain": 0.4
+    },
+    { "id": "steppe", "name": "Cold steppe", "fertility": 0.35, "timber": 0.1, "maxTemp": 0.42 },
+    { "id": "desert", "name": "Desert", "fertility": 0.05, "timber": 0, "maxRain": 0.28 },
+    {
+      "id": "rainforest",
+      "name": "Rainforest",
+      "fertility": 0.45,
+      "timber": 1,
+      "minTemp": 0.7,
+      "minRain": 0.62
+    },
+    {
+      "id": "savanna",
+      "name": "Savanna",
+      "fertility": 0.45,
+      "timber": 0.25,
+      "minTemp": 0.7,
+      "maxRain": 0.55
+    },
+    {
+      "id": "forest",
+      "name": "Temperate forest",
+      "fertility": 0.7,
+      "timber": 0.8,
+      "minRain": 0.55
+    },
+    { "id": "grassland", "name": "Grassland", "fertility": 0.9, "timber": 0.15 }
+  ]
+}

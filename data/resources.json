@@ -1,0 +1,11 @@
+{
+  "_comment": "PLACEHOLDER raw resources: food, timber, ore, fuel plus two rare/strategic ones (from the brief). Renewable ones are stored as a yearly yield, finite ones as a depleting reserve. Era-dependent value comes later.",
+  "resources": [
+    { "id": "food", "name": "Food", "renewable": true },
+    { "id": "timber", "name": "Timber", "renewable": true },
+    { "id": "ore", "name": "Ore and metals", "renewable": false },
+    { "id": "fuel", "name": "Fuel", "renewable": false },
+    { "id": "uranium", "name": "Uranium", "renewable": false },
+    { "id": "rareMetals", "name": "Rare metals", "renewable": false }
+  ]
+}
