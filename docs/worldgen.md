@@ -55,3 +55,13 @@ static, so ticks share it by reference instead of cloning it. Ownership lives on
 - Mountains come out as rounded blocks rather than chains; no rivers, lakes or rain shadows.
 - Province names are `Province N`; cultures and name generation are a later milestone.
 - Population is a simple function of fertility plus a city bonus.
+
+## Cultures and names (step 8)
+
+All numbers and sound sets are PLACEHOLDERS (`data/cultures.json`, `cultures` in `data/worldgen.json`). Code: `sim/src/worldgen/cultures.ts` and `names.ts`.
+
+- **Sound sets:** six hand-written, invented sets (open and vowel-heavy, consonant clusters, liquids and glides, short and sharp, rolling round vowels, airy fricatives). Each is a phoneme inventory plus syllable shapes: onsets, vowels, codas, how often a syllable closes, place suffixes, and country and demonym endings. They are shaped by broad patterns only and are not copied from real languages.
+- **Cultures:** 4 by default, each using a different sound set (chosen by the seed). Seeds are placed far apart over the province graph, then spread by cheapest path (land border 1, sea link 3, plus per-province noise). Cultures therefore form regions that ignore nation borders, so a nation can hold several cultures and a culture can span nations. A culture can be tiny; that is deliberate (minorities).
+- **Names:** provinces are named (the name of their main city), then cultures (a demonym-style name like "Cherese"), then nations in `createWorld` from the capital's culture, with a country ending. Names are unique, capitalised, at least four letters, and deterministic in the seed. Naming uses its own random streams, so the map itself is unchanged by it.
+- **Not built yet:** separate city names inside a province, naming-style regeneration for the player's nation, titles ("Republic of ..."), and any gameplay effect of culture (separatism, claims, unrest). The data is there for those.
+- `pnpm world -- --seed 42 --colour culture` shows the culture map and prints the cultures with sample names.

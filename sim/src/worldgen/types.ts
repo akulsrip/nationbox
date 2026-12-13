@@ -13,11 +13,23 @@ export const RESOURCE_IDS: readonly ResourceId[] = [
 /** Renewable resources are a yearly yield; finite ones are a depleting reserve. */
 export type ResourceAmounts = Record<ResourceId, number>;
 
+/** A culture of the generated world: a name and the invented sound set its names come from. */
+export interface Culture {
+  /** Index into WorldMap.cultures. */
+  id: number;
+  /** Generated demonym-style name, e.g. "Arvani". */
+  name: string;
+  /** Id of the sound set in data/cultures.json. */
+  soundSet: string;
+}
+
 export interface Province {
   /** Index into WorldMap.provinces, also the value stored in cellProvince. */
   id: number;
-  /** PLACEHOLDER until cultures and name generation exist. */
+  /** Generated from the culture's sound set (the name of the province's main city). */
   name: string;
+  /** Index into WorldMap.cultures. */
+  culture: number;
   /** Connected landmass (island or continent) this province sits on. */
   landmass: number;
   cells: number;
@@ -51,6 +63,7 @@ export interface WorldMap {
   biomes: string[];
   provinces: Province[];
   landmasses: number;
+  cultures: Culture[];
   meta: { seed: number; attempt: number; requestedProvinces: number };
 }
 

@@ -4,7 +4,7 @@ import type { FactionId, GovernmentType } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export type NationId = string;
 
@@ -53,8 +53,10 @@ export interface GameConfig {
 
 export interface Nation {
   id: NationId;
-  /** PLACEHOLDER: real names come from the culture/name generator. */
+  /** Generated from the capital's culture (see worldgen/names.ts). */
   name: string;
+  /** Index into map.cultures: the culture of the capital province. */
+  culture: number;
   government: GovernmentType;
   /** Controlled by the AI (all nations in Milestone 1). */
   aiControlled: boolean;

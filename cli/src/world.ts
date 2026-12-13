@@ -13,7 +13,7 @@ const USAGE = `Usage: pnpm world -- [options]
   --land <ratio>    land ratio 0.1-0.8 (default ${worldgenParams.defaults.landRatio})
   --continents <n>  continent count (default ${worldgenParams.defaults.continents})
   --nations <n>     split into this many nations and print them (default 6)
-  --colour <mode>   biome, province, nation or resources (default biome; nation implies political view)
+  --colour <mode>   biome, province, nation, resources or culture (default biome; nation implies political view)
   --out <file>      SVG output (default runs/world-seed-<seed>.svg, "none" to skip)
   --help            show this help
 `;
@@ -75,9 +75,10 @@ function main(): void {
     colour !== 'biome' &&
     colour !== 'province' &&
     colour !== 'nation' &&
-    colour !== 'resources'
+    colour !== 'resources' &&
+    colour !== 'culture'
   ) {
-    throw new Error('--colour must be biome, province, nation or resources');
+    throw new Error('--colour must be biome, province, nation, resources or culture');
   }
   const { map, rejected } = generateWorld({
     seed,
@@ -88,6 +89,16 @@ function main(): void {
   const nationCount = Number(values.nations ?? worldgenParams.defaults.nations);
   const layout = assignNations(map, nationCount);
   console.log(describe(map));
+  console.log('\nculture         sound set   provinces  sample names');
+  for (const c of map.cultures) {
+    const own = map.provinces.filter((pr) => pr.culture === c.id);
+    console.log(
+      `${c.name.padEnd(15)} ${c.soundSet.padEnd(11)} ${String(own.length).padStart(9)}  ${own
+        .slice(0, 4)
+        .map((pr) => pr.name)
+        .join(', ')}`,
+    );
+  }
   console.log('\nnation  tier    provinces  population  capital');
   layout.nations.forEach((n, i) => {
     const pop = n.provinces.reduce((a, p) => a + (map.provinces[p]?.population ?? 0), 0);
