@@ -1,5 +1,5 @@
 import type { Content } from '../content/types';
-import type { BudgetShares, GameState, Nation } from '../state/types';
+import type { BudgetShares, GameState, Nation, NationId, Relation } from '../state/types';
 import { BUDGET_CATEGORIES } from '../state/types';
 import type { Action } from './types';
 
@@ -14,6 +14,10 @@ export function applyAction(state: GameState, action: Action, content: Content):
       return setBudget(nation, action.budget, content);
     case 'setTaxRate':
       return setTaxRate(nation, action.taxRate, content);
+    case 'proposeTradeDeal':
+      return proposeTradeDeal(state, nation, action.target, content);
+    case 'setEmbargo':
+      return setEmbargo(state, nation, action.target, action.on, content);
   }
 }
 
@@ -51,5 +55,51 @@ function setTaxRate(nation: Nation, taxRate: number, content: Content): ActionRe
   const paid = spendPoliticalCapital(nation, content.balance.politics.taxChangeCost);
   if (!paid.ok) return paid;
   nation.policy.taxRate = taxRate;
+  return { ok: true };
+}
+
+function findRelation(state: GameState, a: NationId, b: NationId): Relation | undefined {
+  return state.relations.find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a));
+}
+
+function proposeTradeDeal(
+  state: GameState,
+  nation: Nation,
+  target: NationId,
+  content: Content,
+): ActionResult {
+  const rel = findRelation(state, nation.id, target);
+  if (!rel) return { ok: false, reason: `${target} is not a neighbour` };
+  if (rel.embargo !== null) return { ok: false, reason: 'embargo in force' };
+  if (rel.deal) return { ok: false, reason: 'deal already in force' };
+  const m = content.balance.market;
+  if (rel.tension > m.dealMaxTension) {
+    return { ok: false, reason: `tension ${rel.tension.toFixed(2)} too high for a deal` };
+  }
+  const paid = spendPoliticalCapital(nation, m.dealCost);
+  if (!paid.ok) return paid;
+  rel.deal = true;
+  return { ok: true };
+}
+
+function setEmbargo(
+  state: GameState,
+  nation: Nation,
+  target: NationId,
+  on: boolean,
+  content: Content,
+): ActionResult {
+  const rel = findRelation(state, nation.id, target);
+  if (!rel) return { ok: false, reason: `${target} is not a neighbour` };
+  if (!on) {
+    if (rel.embargo !== nation.id) return { ok: false, reason: 'no embargo of yours to lift' };
+    rel.embargo = null;
+    return { ok: true };
+  }
+  if (rel.embargo !== null) return { ok: false, reason: 'embargo already in force' };
+  const paid = spendPoliticalCapital(nation, content.balance.market.embargoCost);
+  if (!paid.ok) return paid;
+  rel.embargo = nation.id;
+  rel.deal = false;
   return { ok: true };
 }

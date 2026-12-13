@@ -3,6 +3,13 @@ import type { TickLength } from '../core/calendar';
 import { Rng } from '../core/rng';
 import { clamp } from '../core/math';
 import type { Content, GovernmentType } from '../content/types';
+import { emptyTrade, initialMarket } from '../systems/market';
+import {
+  calibrateResources,
+  emptyAmounts,
+  initialNationResources,
+  initialProvinceState,
+} from '../systems/resources';
 import { assignNations, generateWorld, worldgenParams } from '../worldgen';
 import type { Province, WorldMap } from '../worldgen';
 import { SCHEMA_VERSION } from './types';
@@ -40,13 +47,13 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
   if (!Number.isInteger(nationCount) || nationCount < 2) {
     throw new Error('A world needs at least 2 nations');
   }
-  const map =
+  const baseMap =
     options.map ??
     generateWorld({
       seed: options.seed,
       provinces: options.provinces ?? defaultProvinceCount(nationCount),
     }).map;
-  const layout = assignNations(map, nationCount);
+  const layout = assignNations(baseMap, nationCount);
 
   const rng = Rng.fromSeed('world', options.seed);
   const e = content.balance.economy;
@@ -54,7 +61,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
 
   const nations: Nation[] = layout.nations.map((seed, i) => {
     const id = `n${String(i + 1).padStart(3, '0')}`;
-    const owned = seed.provinces.map((p) => map.provinces[p] as Province);
+    const owned = seed.provinces.map((p) => baseMap.provinces[p] as Province);
     const population = owned.reduce((a, p) => a + p.population, 0);
     const government: GovernmentType = rng.chance(0.5) ? 'democracy' : 'authoritarian';
     const taxRate = clamp(rng.range(0.2, 0.35), e.minTaxRate, e.maxTaxRate);
@@ -79,6 +86,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         stability: rng.range(0.5, 0.7),
         warSupport: rng.range(0.2, 0.4),
       },
+      stockpile: emptyAmounts(),
+      extraction: 0,
       policy: { taxRate, budget },
       factions: content.factions.map((def) => ({
         id: def.id,
@@ -94,10 +103,39 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         spending: 0,
         welfareEffect: 0.5,
         maxTension: content.balance.interactions.tensionMean,
+        resources: {
+          coverage: 1,
+          production: emptyAmounts(),
+          satisfaction: { food: 1, timber: 1, ore: 1, fuel: 1 },
+          civilianFactor: 1,
+          militaryFactor: 1,
+          health: 1,
+        },
+        trade: emptyTrade(),
       },
     };
   });
   normalisePower(nations);
+  // Scale the map's resources so world supply matches world demand (see calibrateResources).
+  const map = calibrateResources(baseMap, nations, content);
+  const provinceState = initialProvinceState(map);
+  // Starting stockpile and extraction capacity follow from what each nation's land can yield.
+  const [lo, hi] = content.balance.resources.startingCoverage;
+  for (const nation of nations) {
+    const start = initialNationResources(
+      {
+        map,
+        provinceState,
+        tick: 0,
+        config: { tickLength: options.tickLength ?? 'day', startDate },
+      },
+      nation,
+      content,
+      rng.range(lo, hi),
+    );
+    nation.stockpile = start.stockpile;
+    nation.extraction = start.extraction;
+  }
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -107,6 +145,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     tick: 0,
     date: startDate,
     map,
+    provinceState,
+    market: initialMarket(content),
     nations,
     relations: relationsFromMap(map, layout.owner, nations, rng),
   };
@@ -148,6 +188,8 @@ function relationsFromMap(
       b: (nations[k % 1000] as Nation).id,
       tension: clamp(rng.range(0.1, 0.5), 0, 1),
       trade: 0,
+      deal: false,
+      embargo: null,
       border: v.border,
       seaLinks: v.seaLinks,
     }));

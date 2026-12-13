@@ -71,6 +71,7 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
       p.stabilityPerWelfareEffect * drivers.welfareEffect +
       p.stabilityPerExcessTax * excessTax +
       p.stabilityPerTension * drivers.tension +
+      p.stabilityPerFoodShortage * (1 - nation.lastTick.resources.satisfaction.food) +
       content.governments[nation.government].stabilityModifier,
   );
   nation.resources.stability = approach(

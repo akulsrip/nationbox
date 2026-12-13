@@ -13,7 +13,7 @@ const USAGE = `Usage: pnpm world -- [options]
   --land <ratio>    land ratio 0.1-0.8 (default ${worldgenParams.defaults.landRatio})
   --continents <n>  continent count (default ${worldgenParams.defaults.continents})
   --nations <n>     split into this many nations and print them (default 6)
-  --colour <mode>   biome, province or nation (default biome; nation implies political view)
+  --colour <mode>   biome, province, nation or resources (default biome; nation implies political view)
   --out <file>      SVG output (default runs/world-seed-<seed>.svg, "none" to skip)
   --help            show this help
 `;
@@ -71,8 +71,13 @@ function main(): void {
   }
   const seed = Number(values.seed ?? 1);
   const colour = (values.colour ?? 'biome') as ColourMode;
-  if (colour !== 'biome' && colour !== 'province' && colour !== 'nation') {
-    throw new Error('--colour must be biome, province or nation');
+  if (
+    colour !== 'biome' &&
+    colour !== 'province' &&
+    colour !== 'nation' &&
+    colour !== 'resources'
+  ) {
+    throw new Error('--colour must be biome, province, nation or resources');
   }
   const { map, rejected } = generateWorld({
     seed,

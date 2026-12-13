@@ -20,8 +20,13 @@ export function annualOutput(nation: Nation, content: Content): number {
   const e = content.balance.economy;
   const labour = Math.max(e.minLabourFactor, 1 - conscriptionShare(nation, content));
   const stabilityFactor = 0.6 + 0.4 * nation.resources.stability;
+  const inputs = nation.lastTick.resources.civilianFactor;
   return (
-    nation.resources.industry.civilian * e.outputPerCivilianIndustry * labour * stabilityFactor
+    nation.resources.industry.civilian *
+    e.outputPerCivilianIndustry *
+    labour *
+    stabilityFactor *
+    inputs
   );
 }
 
@@ -57,7 +62,11 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
 
   const budget = nation.policy.budget;
   const militarySpend = spending * budget.military;
-  const infraSpend = spending * budget.infrastructure;
+  // Infrastructure money builds civilian industry and extraction capacity (resources system).
+  const infraTotal = spending * budget.infrastructure;
+  const xr = content.balance.resources;
+  const extractionSpend = infraTotal * xr.extractionShareOfInfrastructure;
+  const infraSpend = infraTotal - extractionSpend;
   const welfareSpend = spending * budget.welfare;
 
   // Industry growth and depreciation.
@@ -67,7 +76,14 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
     infraSpend * e.civilianGrowthPerMoney * room -
     r.industry.civilian * e.civilianDepreciation * dt;
   r.industry.military +=
-    militarySpend * e.militaryGrowthPerMoney - r.industry.military * e.militaryDepreciation * dt;
+    militarySpend * e.militaryGrowthPerMoney * nation.lastTick.resources.militaryFactor -
+    r.industry.military * e.militaryDepreciation * dt;
+  nation.extraction = Math.max(
+    0,
+    nation.extraction +
+      extractionSpend * xr.extractionGrowthPerMoney -
+      nation.extraction * xr.extractionDepreciation * dt,
+  );
   r.industry.civilian = Math.max(0, r.industry.civilian);
   r.industry.military = Math.max(0, r.industry.military);
 
@@ -77,7 +93,10 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
   r.manpower = approach(r.manpower, manpowerTarget, dt);
 
   // Population.
-  const growth = e.populationGrowth + e.populationGrowthPerStability * (r.stability - 0.5);
+  // Hunger slows growth, more than proportionally (placeholder: harsher effects are planned for later).
+  const food = nation.lastTick.resources.satisfaction.food;
+  const growth =
+    (e.populationGrowth + e.populationGrowthPerStability * (r.stability - 0.5)) * food * food;
   nation.population = Math.max(0.1, nation.population * (1 + growth * dt));
 
   const welfareEffect = clamp01(

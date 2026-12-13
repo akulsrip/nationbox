@@ -462,3 +462,12 @@ Rejected alternatives:
   graph; GameState now holds the map; relations only between touching nations. Default 6 nations,
   about 75 provinces. Nation start values still come from population only (resources not wired
   into the economy yet).
+- 2026-12-13: Resource economy (M3a) built: provinces yield food/timber (renewable, degrade when
+  overworked) and ore/fuel/uranium/rare metals (finite, deplete); nations hold stockpiles and
+  extraction capacity paid from the infrastructure budget; industry output and military growth
+  depend on input satisfaction; food shortage lowers stability and population growth. Deferred:
+  harsher food-shortage effects, new deposit discovery, era-dependent resource value, trade and
+  prices (M3b). See docs/resources.md.
+- 2026-12-13: International market (M3b) built: world price per traded resource (food, timber, ore, fuel) from unmet buying versus unsold supply; neighbours trade surpluses for money at price plus shipping; trade deals, embargoes and import dependence; AI proposes deals and embargoes with logged reasons. Trade is thin in current balance (see docs/trade.md). Blockades, tariffs, transit trade and negotiation deferred.
+- 2026-12-13: World balance for trade: ore and fuel deposits clustered into a few rich regions, and world supply calibrated to demand at the start (1.3x for food, ore and fuel, 1.5x timber), so some nations export and others depend on imports. Sea trade beyond neighbours still open.
+- 2026-12-13: Food stopgap: placeholder yield growth raised to 2% a year (about doubling in 50 years), and population growth now scales with food satisfaction squared. Real farming tech (mechanisation, fertiliser, irrigation, funded from the research budget so nations that invest grow food faster) is deferred to the tech milestone.

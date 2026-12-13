@@ -1,0 +1,46 @@
+# International market and trade (Milestone 3b)
+
+All numbers are PLACEHOLDERS in `data/balance.json` under `market` and `interactions`. Code is in `sim/src/systems/market.ts`, actions in `sim/src/actions/apply.ts`, AI in `sim/src/ai/decide.ts`.
+
+## Tick order
+
+actions -> interactions (tension) -> every nation **produces** -> **world market** -> every nation **consumes** -> economy and politics. Trading between production and consumption means imports can fix a shortage in the same tick.
+
+## What is traded
+
+Food, timber, ore and fuel, each with one **world price** (`GameState.market.price`). Uranium and rare metals are not traded yet because nothing consumes them. Only **neighbours** trade (a relation exists only between nations that touch by land or sea). There is no transit through third countries.
+
+## Each tick, per resource
+
+1. **Want and offer.** A nation wants to refill a buffer of 0.25 years of demand and offers what it holds above 2 such buffers, each at 12 times the gap per year (so a tick-length independent speed). Dear goods are offered more and bought less (price relative to base, clamped).
+2. **Matching.** Relations are walked in fixed order, matching sellers to buyers. The trade share of a pair is `(1 if a deal, else 0.4) x (1 - 0.8 x tension)`. An **embargo** blocks the pair completely. Buyers pay price plus shipping (5% by land, 20% when only a sea link exists); shipping is lost. A buyer cannot spend more than its treasury. Earlier relations in the list get first pick (a known bias).
+3. **Price.** Unmet buying versus unsold supply pushes the price (`(unmet - unsold) / (unmet + unsold)`, at 2 x per year), which also drifts back to its base (50% of the gap per year). Bounded at 0.4 to 4 times base.
+4. **Dependence.** Per nation and resource, the share of demand met by imports, smoothed over about a year (`lastTick.trade.dependence`).
+
+## Actions (same for player and AI)
+
+- `proposeTradeDeal(nation, target)`: costs political capital; PLACEHOLDER rule: accepted automatically if tension is at most 0.6. A deal lifts the trade share to 1, eases tension slightly and breaks if tension passes 0.8.
+- `setEmbargo(nation, target, on)`: costs political capital to impose; only the imposer can lift it. An embargo adds tension every year and cancels a deal.
+
+Real negotiation, opinion and trust come with the diplomacy milestone.
+
+## AI
+
+A third monthly decision, `trade`: hold, propose a deal (import-dependent nations with input shortages, low tension), impose an embargo (high tension, aggressive leader, rival depends on imports, minus our own dependence and a flat "international disapproval"), or lift one of ours. Reasons are logged like all others.
+
+## World balance (so there is something to trade)
+
+- **Clustering** (`worldgen/resources.ts`): ore and fuel use large-scale noise (about 16 and 20 cells) with a high threshold and a cubic ramp, so deposits form a few rich belts and fields instead of many small ones. Thresholds are in `data/worldgen.json`.
+- **Calibration** (`calibrateResources`, run in `createWorld`): after nations exist, each of food, timber, ore and fuel is scaled by one world-wide factor so that world potential output is `calibration` times world demand at the start (1.3 food, 1.5 timber, 1.3 ore, 1.3 fuel; `data/balance.json`). Shortages are then local, not global. The map is copied, never modified. Uranium and rare metals are left as generated.
+
+## Behaviour to expect
+
+- Most nations end up with deals with all neighbours and no embargoes. Embargoes appear in some seeds when tension runs high.
+- Some nations export ore or fuel and others import it (import dependence 0.1 to 0.3 on some nations). Food runs short world-wide in the late game because population grows (price at its cap), while timber stays cheap. Both are balance placeholders.
+- Trade value over the first 20 years rose from 262 to 971 (seed 42) and from 470 to 528 (seed 7).
+- Trade is still neighbours-only: an exporter cut off from the rest by sea or by other nations cannot sell.
+- The market does not close the structural drift of finite reserves; it only moves what exists.
+
+## Not included
+
+Blockades (war layer), sanctions beyond embargoes, tariffs, transit trade, trade with uranium/rare metals, player-facing negotiation.

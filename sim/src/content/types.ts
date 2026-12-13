@@ -1,3 +1,5 @@
+import type { ResourceId } from '../worldgen/types';
+
 /** Shapes of the JSON content in data/. */
 
 export type FactionId = 'military' | 'business' | 'workers' | 'ideological' | 'regional';
@@ -60,6 +62,7 @@ export interface Balance {
     stabilityTaxThreshold: number;
     stabilityPerExcessTax: number;
     stabilityPerTension: number;
+    stabilityPerFoodShortage: number;
     stabilityAdjustRate: number;
     warSupportBase: number;
     warSupportPerTension: number;
@@ -70,14 +73,54 @@ export interface Balance {
     militaryPowerPerMilitaryRatio: number;
     militaryPowerPerTension: number;
   };
+  resources: {
+    /** World supply / world demand at the start, per resource (see calibrateResources). */
+    calibration: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
+    depletionRatePerYear: number;
+    capacityPerUnit: Record<ResourceId, number>;
+    foodPerMillion: number;
+    yieldGrowthPerYear: number;
+    civilianUse: { timber: number; ore: number; fuel: number };
+    militaryUse: { ore: number; fuel: number };
+    stockDecayPerYear: Record<ResourceId, number>;
+    startingStockYears: number;
+    startingCoverage: [number, number];
+    sustainableCoverage: number;
+    regrowthPerYear: number;
+    overharvestPerYear: number;
+    minHealth: number;
+    minInputFactor: number;
+    extractionDepreciation: number;
+    extractionGrowthPerMoney: number;
+    extractionShareOfInfrastructure: number;
+  };
   interactions: {
     tensionNoise: number;
     tensionMean: number;
     tensionReversion: number;
     tensionPerMilitaryRatio: number;
     tensionPerAggression: number;
-    tradeIntensity: number;
-    tradeGain: number;
+    embargoTensionPerYear: number;
+    dealTensionReliefPerYear: number;
+    dealBreakTension: number;
+  };
+  market: {
+    basePrice: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
+    minPriceFactor: number;
+    maxPriceFactor: number;
+    priceSpeedPerYear: number;
+    priceReversionPerYear: number;
+    tradeSpeedPerYear: number;
+    bufferYears: number;
+    sellAboveBuffers: number;
+    noDealShare: number;
+    tensionPenalty: number;
+    landShipping: number;
+    seaShipping: number;
+    dealCost: number;
+    embargoCost: number;
+    dealMaxTension: number;
+    dependenceSmoothingPerYear: number;
   };
   ai: {
     budgetStep: number;

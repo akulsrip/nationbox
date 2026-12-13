@@ -7,6 +7,8 @@ import { Rng } from './core/rng';
 import { defaultContent } from './content';
 import type { Content } from './content/types';
 import { updateEconomy, updatePoliticalCapital } from './systems/economy';
+import { consumeResources, produceResources } from './systems/resources';
+import { updateMarket } from './systems/market';
 import { updateInteractions } from './systems/interactions';
 import { updatePolitics } from './systems/politics';
 import type { GameState } from './state/types';
@@ -26,7 +28,7 @@ export interface TickResult {
 
 /**
  * Advance the game by one tick. Pure: the input state is never modified.
- * Order: apply actions, nation interactions, per-nation economy then politics, advance the clock.
+ * Order: apply actions, nation interactions, production, world market, per-nation consumption, economy then politics, advance the clock.
  */
 export function tick(
   prev: GameState,
@@ -47,7 +49,10 @@ export function tick(
   updateInteractions(state, rng, content);
   state.rng = rng.state();
 
+  for (const nation of state.nations) produceResources(state, nation, content);
+  updateMarket(state, content);
   for (const nation of state.nations) {
+    consumeResources(state, nation, content);
     updateEconomy(state, nation, content);
     updatePoliticalCapital(state, nation, content);
     updatePolitics(state, nation, content);
