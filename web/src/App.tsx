@@ -9,6 +9,7 @@ import { PanelShell } from './ui/PanelShell';
 import { BudgetPanel } from './ui/panels/BudgetPanel';
 import { CabinetPanel } from './ui/panels/CabinetPanel';
 import { DiplomacyPanel } from './ui/panels/DiplomacyPanel';
+import { TreatiesPanel } from './ui/panels/TreatiesPanel';
 import { EventsPanel } from './ui/panels/EventsPanel';
 import { LawsPanel } from './ui/panels/LawsPanel';
 import { ParliamentPanel } from './ui/panels/ParliamentPanel';
@@ -23,6 +24,7 @@ const PANEL_TITLES: Record<PanelId, string> = {
   budget: 'Budget and taxes',
   cabinet: 'Cabinet',
   events: 'Events and decisions',
+  treaties: 'Treaties and blocs',
   parliament: 'Parliament',
   laws: 'Laws and reforms',
   research: 'Research',
@@ -137,6 +139,7 @@ export function App() {
           open={panel}
           setOpen={setPanel}
           pendingEvents={nation.events.pending.length}
+          pendingOffers={nation.diplomacy.offers.length}
           warCount={
             snap
               ? snap.wars.filter((w) => w.attacker === nation.id || w.defender === nation.id).length
@@ -159,6 +162,8 @@ export function App() {
                 return <CabinetPanel {...props} />;
               case 'events':
                 return <EventsPanel {...props} />;
+              case 'treaties':
+                return <TreatiesPanel {...props} />;
               case 'parliament':
                 return <ParliamentPanel {...props} />;
               case 'laws':

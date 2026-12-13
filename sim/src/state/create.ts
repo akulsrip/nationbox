@@ -166,6 +166,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       laws: startingLaws(government, content),
       lawEffects: emptyLawEffects(),
       events: emptyEvents(),
+      diplomacy: { betrayal: 0, offers: [], nextOfferUid: 1 },
       parliament: {
         seats: {} as ParliamentState['seats'],
         nextElection: null,
@@ -240,6 +241,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     nations,
     relations: relationsFromMap(map, layout.owner, nations, rng, content, backstory.grudge),
     wars: [],
+    blocs: [],
   };
 }
 
@@ -296,15 +298,20 @@ function relationsFromMap(
         a: (grudge[ai] as readonly number[])[bi] as number,
         b: (grudge[bi] as readonly number[])[ai] as number,
       };
+      const tension = clamp(
+        rng.range(0.1, 0.5) * (0.4 + 0.6 * near) +
+          content.balance.backstory.startTensionPerGrudge * (g.a + g.b),
+        0,
+        1,
+      );
+      const dip = content.balance.diplomacy;
       return {
         a: (nations[ai] as Nation).id,
         b: (nations[bi] as Nation).id,
-        tension: clamp(
-          rng.range(0.1, 0.5) * (0.4 + 0.6 * near) +
-            content.balance.backstory.startTensionPerGrudge * (g.a + g.b),
-          0,
-          1,
-        ),
+        tension,
+        opinion: clamp(dip.opinionBase + dip.opinionPerTension * tension, 0, 1),
+        trust: dip.startTrust,
+        treaty: null,
         grudge: g,
         trade: 0,
         deal: false,

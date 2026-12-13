@@ -288,9 +288,15 @@ const DEFAULT_ORDERS: Record<'attacker' | 'defender', WarOrders> = {
 };
 
 /** Start a war. The caller has checked cannotDeclare and paid the political capital. */
-export function startWar(state: GameState, nation: Nation, target: Nation, content: Content): War {
+export function startWar(
+  state: GameState,
+  nation: Nation,
+  target: Nation,
+  content: Content,
+  forced?: CasusBelli,
+): War {
   const w = content.balance.war;
-  const cb = casusBelliAgainst(state, nation, target, content);
+  const cb = forced ?? casusBelliAgainst(state, nation, target, content);
   const war: War = {
     id: `${nation.id}>${target.id}@${state.tick}`,
     attacker: nation.id,
@@ -455,6 +461,11 @@ export function refreshRelations(state: GameState, content: Content): void {
       a,
       b,
       tension: content.balance.interactions.tensionMean,
+      opinion:
+        content.balance.diplomacy.opinionBase +
+        content.balance.diplomacy.opinionPerTension * content.balance.interactions.tensionMean,
+      trust: content.balance.diplomacy.startTrust,
+      treaty: null,
       grudge: { a: 0, b: 0 },
       trade: 0,
       deal: false,

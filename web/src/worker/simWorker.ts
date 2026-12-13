@@ -49,6 +49,9 @@ function run(): void {
     let pauseReason: string | null = null;
     for (let i = 0; i < n; i++) {
       const before = new Set(state.wars.map((w) => w.id));
+      const offersBefore = new Set(
+        state.nations.find((n) => n.id === playerId)?.diplomacy.offers.map((o) => o.uid) ?? [],
+      );
       const result = stepWithAi(state, defaultContent);
       const prev = state;
       state = result.state;
@@ -82,6 +85,14 @@ function run(): void {
             major: false,
           });
         }
+      }
+      for (const o of state.nations.find((n) => n.id === playerId)?.diplomacy.offers ?? []) {
+        if (offersBefore.has(o.uid)) continue;
+        inbox.push({
+          date,
+          text: `${nameOf(o.from)} offers a treaty (${o.kind}). See the Treaties panel.`,
+          major: false,
+        });
       }
       for (const war of state.wars) {
         if (before.has(war.id)) continue;

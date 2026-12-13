@@ -1,4 +1,11 @@
-import type { BranchId, FactionId, LawCategoryId, Ministry, Stance } from '../content/types';
+import type {
+  BranchId,
+  TreatyKind,
+  FactionId,
+  LawCategoryId,
+  Ministry,
+  Stance,
+} from '../content/types';
 import type { BudgetShares, NationId } from '../state/types';
 
 /**
@@ -17,7 +24,11 @@ export type Action =
   | SetFrontOrdersAction
   | ProposePeaceAction
   | ProposeLawAction
-  | ResolveEventAction;
+  | ResolveEventAction
+  | ProposeTreatyAction
+  | BreakTreatyAction
+  | AnswerTreatyAction
+  | JoinWarAction;
 
 export interface SetBudgetAction {
   type: 'setBudget';
@@ -116,4 +127,38 @@ export interface ResolveEventAction {
   nationId: NationId;
   uid: number;
   option: string;
+}
+
+/**
+ * Propose a treaty to a neighbour. An AI target decides at once; a player target gets an offer
+ * to answer. Costs the treaty's political capital (half when refused).
+ */
+export interface ProposeTreatyAction {
+  type: 'proposeTreaty';
+  nationId: NationId;
+  target: NationId;
+  kind: TreatyKind;
+}
+
+/** End the treaty with a nation. The breaker is distrusted by everyone for a while. */
+export interface BreakTreatyAction {
+  type: 'breakTreaty';
+  nationId: NationId;
+  target: NationId;
+}
+
+/** Answer a treaty offer from an AI nation. */
+export interface AnswerTreatyAction {
+  type: 'answerTreaty';
+  nationId: NationId;
+  uid: number;
+  accept: boolean;
+}
+
+/** Honour a treaty: declare war on the enemy of a partner who is at war. */
+export interface JoinWarAction {
+  type: 'joinWar';
+  nationId: NationId;
+  /** The enemy to declare war on. */
+  enemy: NationId;
 }

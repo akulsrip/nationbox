@@ -65,10 +65,28 @@ const pc1 = await stat(1);
 console.log('political capital', pc0, '->', pc1);
 if (pc0 === pc1) throw new Error('political capital did not change after an action');
 
-for (const id of ['cabinet', 'parliament', 'laws', 'research', 'diplomacy', 'military', 'titles']) {
+for (const id of [
+  'cabinet',
+  'parliament',
+  'laws',
+  'treaties',
+  'research',
+  'diplomacy',
+  'military',
+  'titles',
+]) {
   await page.click(`[data-testid=open-${id}]`);
   await page.waitForSelector('[data-testid=panel]');
   await page.screenshot({ path: `${out}/panel-${id}.png` });
+  if (id === 'treaties') {
+    const go = page.locator('button[data-testid^=propose-treaty-]:not([disabled])').first();
+    if ((await go.count()) > 0) {
+      await go.click();
+      await page.waitForSelector('[data-testid=feedback]');
+      console.log('treaty proposal:', await page.locator('[data-testid=feedback]').innerText());
+      await page.screenshot({ path: `${out}/panel-treaties-after.png` });
+    } else console.log('no treaty proposal available to click');
+  }
   if (id === 'parliament') await page.waitForSelector('[data-testid=seatbar]');
   if (id === 'laws') {
     const go = page.locator('button.primary[data-testid^=propose-]:not([disabled])').first();

@@ -38,6 +38,15 @@ export { yearsPerTick } from './systems/economy';
 export { evaluateLaw, ticksPerYear } from './systems/parliament';
 export type { LawVote, VoteParty, VotePosition } from './systems/parliament';
 export { yearsSinceLawChange } from './actions/apply';
+export {
+  TREATY_KINDS,
+  evaluateTreaty,
+  joinOptions,
+  ratifies,
+  sharedThreat,
+  treatyDef,
+} from './systems/diplomacy';
+export type { JoinOption, TreatyEvaluation } from './systems/diplomacy';
 export { eventTemplate, eventPressure, conditionsHold } from './systems/events';
 export type { EventNotice } from './systems/events';
 export { MINISTRIES, skillBalance, skillEffect } from './systems/ministers';
