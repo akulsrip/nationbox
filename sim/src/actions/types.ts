@@ -4,7 +4,12 @@ import type { BudgetShares, NationId } from '../state/types';
  * Everything a player or AI can do. Both use exactly the same actions and rules.
  * Discriminated by `type`; plain data so it can be logged, replayed or sent over a network.
  */
-export type Action = SetBudgetAction | SetTaxRateAction | ProposeTradeDealAction | SetEmbargoAction;
+export type Action =
+  | SetBudgetAction
+  | SetTaxRateAction
+  | ProposeTradeDealAction
+  | SetEmbargoAction
+  | SetTitlePresetAction;
 
 export interface SetBudgetAction {
   type: 'setBudget';
@@ -31,4 +36,11 @@ export interface SetEmbargoAction {
   nationId: NationId;
   target: NationId;
   on: boolean;
+}
+
+/** Change what the nation calls its state and offices. Free: titles are cosmetic. */
+export interface SetTitlePresetAction {
+  type: 'setTitlePreset';
+  nationId: NationId;
+  preset: string;
 }

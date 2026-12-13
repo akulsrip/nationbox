@@ -16,6 +16,13 @@ export function applyAction(state: GameState, action: Action, content: Content):
       return setTaxRate(nation, action.taxRate, content);
     case 'proposeTradeDeal':
       return proposeTradeDeal(state, nation, action.target, content);
+    case 'setTitlePreset': {
+      if (!content.titles.some((p) => p.id === action.preset)) {
+        return { ok: false, reason: `unknown title preset ${action.preset}` };
+      }
+      nation.titlePreset = action.preset;
+      return { ok: true };
+    }
     case 'setEmbargo':
       return setEmbargo(state, nation, action.target, action.on, content);
   }

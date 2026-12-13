@@ -4,7 +4,7 @@ import type { FactionId, GovernmentType } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export type NationId = string;
 
@@ -58,6 +58,8 @@ export interface Nation {
   /** Index into map.cultures: the culture of the capital province. */
   culture: number;
   government: GovernmentType;
+  /** Id of the title preset (data/titles.json) naming the state and its offices. */
+  titlePreset: string;
   /** Controlled by the AI (all nations in Milestone 1). */
   aiControlled: boolean;
   /** Millions of people. */

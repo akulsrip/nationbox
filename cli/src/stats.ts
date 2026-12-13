@@ -1,7 +1,9 @@
+import { defaultContent, stateName } from '@nationbox/sim';
 import type { GameState, ProvinceState } from '@nationbox/sim';
 
 export interface NationSummary {
   id: string;
+  name: string;
   government: string;
   provinces: number;
   population: number;
@@ -121,6 +123,7 @@ export function summarise(
     reservesRemaining: reservesRemaining(state),
     final: state.nations.map((n) => ({
       id: n.id,
+      name: stateName(n, defaultContent),
       government: n.government,
       provinces: n.provinces.length,
       population: n.population,
@@ -154,10 +157,10 @@ export function formatSummary(s: Summary): string {
       )}; deals ${s.market.deals}/${s.market.relations}, embargoes ${s.market.embargoes}; trade value over the run: neighbours ${f(s.market.tradeNeighbours, 0)}, sea routes ${f(s.market.tradeSeaRoutes, 0)}`,
     `AI decisions ${s.decisions.total}, of which changes ${s.decisions.changes} (${f(s.decisions.changeRate * 100, 1)}%), rejected actions ${s.rejectedActions}`,
     '',
-    'id    gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap  cover  food  inputs  trade  imp.dep',
+    'id    name                                 gov            prov   pop   treasury  civ.ind  mil.ind  stab  warsup  pol.cap  cover  food  inputs  trade  imp.dep',
     ...s.final.map(
       (n) =>
-        `${n.id}  ${n.government.padEnd(13)} ${String(n.provinces).padStart(4)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}  ${f(n.coverage)}  ${f(n.foodSatisfaction)}  ${f(n.civilianFactor)}   ${f(n.tradeBalance, 1).padStart(6)}  ${f(n.importDependence)}`,
+        `${n.id}  ${n.name.padEnd(36)} ${n.government.padEnd(13)} ${String(n.provinces).padStart(4)} ${f(n.population, 1).padStart(5)} ${f(n.treasury, 1).padStart(9)} ${f(n.industryCivilian, 1).padStart(8)} ${f(n.industryMilitary, 1).padStart(8)}  ${f(n.stability)}  ${f(n.warSupport)}   ${f(n.politicalCapital, 1).padStart(6)}  ${f(n.coverage)}  ${f(n.foodSatisfaction)}  ${f(n.civilianFactor)}   ${f(n.tradeBalance, 1).padStart(6)}  ${f(n.importDependence)}`,
     ),
   ];
   return lines.join('\n');

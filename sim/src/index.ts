@@ -18,3 +18,4 @@ export { saveState, loadState, stateHash } from './save';
 export * from './worldgen';
 export { potentialOutput, capacityNeeded, annualDemand } from './systems/resources';
 export { initialMarket, proximity, shippingRate } from './systems/market';
+export { titleFor, stateName, TITLE_ROLES } from './systems/titles';

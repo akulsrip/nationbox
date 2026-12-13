@@ -30,6 +30,29 @@ export interface GovernmentDef {
   stabilityModifier: number;
 }
 
+export type TitleRole =
+  | 'headOfState'
+  | 'headOfGovernment'
+  | 'parliament'
+  | 'representative'
+  | 'ministerFinance'
+  | 'ministerInterior'
+  | 'ministerForeign'
+  | 'ministerDefence'
+  | 'ministerIntelligence'
+  | 'ministerIndustry';
+
+/** A naming preset: what a nation calls its state, offices and bodies. */
+export interface TitlePreset {
+  id: string;
+  label: string;
+  /** The government type this preset fits (used when generating AI nations). */
+  government: GovernmentType;
+  /** State name template; {nation} is replaced by the nation's name. */
+  stateForm: string;
+  titles: Record<TitleRole, string>;
+}
+
 export interface Balance {
   economy: {
     outputPerCivilianIndustry: number;
@@ -138,5 +161,6 @@ export interface Balance {
 export interface Content {
   factions: readonly FactionDef[];
   governments: Readonly<Record<GovernmentType, GovernmentDef>>;
+  titles: readonly TitlePreset[];
   balance: Balance;
 }
