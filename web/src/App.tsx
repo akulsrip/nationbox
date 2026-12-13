@@ -3,15 +3,34 @@ import { MapView } from './map/MapView';
 import { ownersOf } from './map/palette';
 import type { MapMode } from './map/palette';
 import { NewGame } from './ui/NewGame';
+import { BottomBar } from './ui/BottomBar';
+import type { PanelId } from './ui/BottomBar';
+import { PanelShell } from './ui/PanelShell';
+import { BudgetPanel } from './ui/panels/BudgetPanel';
+import { CabinetPanel } from './ui/panels/CabinetPanel';
+import { DiplomacyPanel } from './ui/panels/DiplomacyPanel';
+import { MilitaryPanel } from './ui/panels/MilitaryPanel';
+import { ResearchPanel } from './ui/panels/ResearchPanel';
+import { TitlesPanel } from './ui/panels/TitlesPanel';
 import { SidePanel } from './ui/SidePanel';
 import { TopBar } from './ui/TopBar';
 import { useSim } from './useSim';
+
+const PANEL_TITLES: Record<PanelId, string> = {
+  budget: 'Budget and taxes',
+  cabinet: 'Cabinet',
+  research: 'Research',
+  diplomacy: 'Diplomacy and trade',
+  military: 'Military',
+  titles: 'Titles',
+};
 
 export function App() {
   const sim = useSim();
   const [mode, setMode] = useState<MapMode>('political');
   const [selected, setSelected] = useState<number | null>(null);
   const [yours, setYours] = useState<number | null>(null);
+  const [panel, setPanel] = useState<PanelId | null>(null);
   const { world, snap, generate } = sim;
 
   // A first world to look at right away.
@@ -23,12 +42,15 @@ export function App() {
   useEffect(() => {
     setSelected(null);
     setYours(null);
+    setPanel(null);
   }, [world]);
 
   // Space pauses and resumes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.code === 'Space' && yours !== null && !(e.target instanceof HTMLInputElement)) {
+      const t = e.target;
+      if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement) return;
+      if (e.code === 'Space' && yours !== null) {
         e.preventDefault();
         sim.setSpeed(sim.speed === 0 ? 2 : 0);
       }
@@ -69,7 +91,13 @@ export function App() {
           />
         )}
         {world && snap && yours !== null && (
-          <SidePanel map={world.map} snap={snap} selected={selected} yours={yours} />
+          <SidePanel
+            map={world.map}
+            snap={snap}
+            selected={selected}
+            yours={yours}
+            inbox={sim.inbox}
+          />
         )}
         {yours === null && (
           <NewGame
@@ -77,7 +105,11 @@ export function App() {
             hasWorld={world !== null}
             candidate={candidate}
             onGenerate={generate}
-            onStart={() => owner >= 0 && setYours(owner)}
+            onStart={() => {
+              if (owner < 0 || !snap) return;
+              sim.takeOver((snap.nations[owner] as { id: string }).id);
+              setYours(owner);
+            }}
           />
         )}
         {sim.notice && (
@@ -89,6 +121,42 @@ export function App() {
         {sim.error && <div className="notice error">{sim.error}</div>}
         {sim.busy && world && <div className="busy">Generating…</div>}
       </main>
+      {nation && (
+        <BottomBar
+          open={panel}
+          setOpen={setPanel}
+          warCount={
+            snap
+              ? snap.wars.filter((w) => w.attacker === nation.id || w.defender === nation.id).length
+              : 0
+          }
+        />
+      )}
+      {panel && world && snap && nation && snap.view && (
+        <PanelShell
+          title={PANEL_TITLES[panel]}
+          onClose={() => setPanel(null)}
+          feedback={sim.feedback}
+        >
+          {(() => {
+            const props = { snap, map: world.map, nation, view: snap.view, act: sim.act };
+            switch (panel) {
+              case 'budget':
+                return <BudgetPanel {...props} />;
+              case 'cabinet':
+                return <CabinetPanel {...props} />;
+              case 'research':
+                return <ResearchPanel {...props} />;
+              case 'diplomacy':
+                return <DiplomacyPanel {...props} />;
+              case 'military':
+                return <MilitaryPanel {...props} />;
+              case 'titles':
+                return <TitlesPanel {...props} />;
+            }
+          })()}
+        </PanelShell>
+      )}
     </div>
   );
 }

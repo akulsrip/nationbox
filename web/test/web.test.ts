@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld, defaultContent, stepWithAi } from '@nationbox/sim';
 import { MAP_MODES, controllersOf, ownersOf, provinceFills } from '../src/map/palette';
-import { geometryOf, snapshotOf } from '../src/worker/geometry';
+import { geometryOf, playerView, snapshotOf } from '../src/worker/geometry';
 
 const state = createWorld({ seed: 42, nations: 6 }, defaultContent);
 
@@ -60,5 +60,39 @@ describe('palette', () => {
     const after = provinceFills(s.map, { ...snapNow, provinceState: ps }, 'war');
     expect(owner[target]).toBeGreaterThanOrEqual(0);
     expect(after[target]).not.toBe(before[target]);
+  });
+});
+
+describe('player view', () => {
+  const mine = state.nations[0] as (typeof state.nations)[number];
+  const view = playerView(state, mine.id);
+
+  it('lists every neighbour with a refusal or a cost', () => {
+    expect(view).not.toBeNull();
+    const rels = state.relations.filter((r) => r.a === mine.id || r.b === mine.id);
+    expect(view?.neighbours).toHaveLength(rels.length);
+    for (const n of view?.neighbours ?? []) {
+      expect(n.declareCost).toBeGreaterThan(0);
+      expect(['grudge', 'claim', 'none']).toContain(n.casusBelli);
+    }
+  });
+
+  it('covers every research branch', () => {
+    expect(view?.research.map((r) => r.branch).sort()).toEqual([
+      'agriculture',
+      'extraction',
+      'industry',
+      'science',
+    ]);
+  });
+
+  it('has no wars at the start and returns null for an unknown nation', () => {
+    expect(view?.wars).toEqual([]);
+    expect(playerView(state, 'nope')).toBeNull();
+  });
+
+  it('attaches to a snapshot', () => {
+    expect(snapshotOf(state, view).view?.nationId).toBe(mine.id);
+    expect(snapshotOf(state).view).toBeNull();
   });
 });
