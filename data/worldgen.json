@@ -1,6 +1,8 @@
 {
   "_comment": "PLACEHOLDER world generation parameters (Milestone 2). Defaults: 75 provinces (about 12.5 per nation for the default 6 nations), medium land ratio. Tunable through headless runs.",
   "defaults": {
+    "nations": 6,
+    "provincesPerNation": 12.5,
     "provinces": 75,
     "landRatio": 0.35,
     "continents": 3
@@ -50,6 +52,16 @@
   "resources": {
     "reserveScale": 40,
     "yieldScale": 1
+  },
+  "nations": {
+    "minProvinces": 3,
+    "capitalSpacingHops": 3,
+    "attempts": 20,
+    "greatShare": 0.17,
+    "minorShare": 0.5,
+    "weights": { "great": [3, 4.5], "medium": [1.6, 2.4], "minor": [0.7, 1.2] },
+    "enclosureWeight": 2,
+    "populationWeight": 0.5
   },
   "validation": {
     "landRatioTolerance": 0.1,

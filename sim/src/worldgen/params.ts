@@ -2,7 +2,13 @@ import worldgenJson from '../../../data/worldgen.json' with { type: 'json' };
 import biomesJson from '../../../data/biomes.json' with { type: 'json' };
 
 export interface WorldgenParams {
-  defaults: { provinces: number; landRatio: number; continents: number };
+  defaults: {
+    nations: number;
+    provincesPerNation: number;
+    provinces: number;
+    landRatio: number;
+    continents: number;
+  };
   grid: { cellsPerProvince: number; aspect: number; minWidth: number };
   terrain: {
     maskWeight: number;
@@ -37,6 +43,16 @@ export interface WorldgenParams {
     cityPerScoreSquared: number;
   };
   resources: { reserveScale: number; yieldScale: number };
+  nations: {
+    minProvinces: number;
+    capitalSpacingHops: number;
+    attempts: number;
+    greatShare: number;
+    minorShare: number;
+    weights: Record<'great' | 'medium' | 'minor', [number, number]>;
+    enclosureWeight: number;
+    populationWeight: number;
+  };
   validation: { landRatioTolerance: number; minProvinceShare: number; maxAttempts: number };
 }
 
@@ -53,5 +69,5 @@ export interface BiomeDef {
   minElevation?: number;
 }
 
-export const worldgenParams = worldgenJson as WorldgenParams;
+export const worldgenParams = worldgenJson as unknown as WorldgenParams;
 export const biomeDefs = biomesJson.biomes as BiomeDef[];
