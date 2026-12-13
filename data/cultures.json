@@ -1,0 +1,83 @@
+{
+  "_comment": "PLACEHOLDER invented sound sets for procedural names: phoneme inventories plus syllable shapes, loosely shaped by broad patterns (open, clustered, flowing...). Not copied from real languages. A name is onset+vowel(+coda) syllables, optionally with a place suffix.",
+  "cultures": [
+    {
+      "id": "open",
+      "label": "open, vowel-heavy",
+      "onsets": ["l", "m", "n", "r", "v", "s", "t", "k", "sh", "ch"],
+      "vowels": ["a", "e", "i", "o", "u", "ai"],
+      "codas": ["n", "r", "l"],
+      "codaChance": 0.2,
+      "syllables": [1, 2],
+      "placeSuffixes": ["ara", "eli", "oma", "ani"],
+      "suffixChance": 0.3,
+      "countryEndings": ["ora", "ania", "ilia"],
+      "demonymEndings": ["ani", "ese"]
+    },
+    {
+      "id": "clustered",
+      "label": "consonant clusters, hard stops",
+      "onsets": ["br", "kr", "dr", "gr", "st", "sk", "tr", "zh", "v", "k", "d"],
+      "vowels": ["a", "o", "u", "i"],
+      "codas": ["k", "rt", "st", "nd", "g", "rm"],
+      "codaChance": 0.6,
+      "syllables": [1, 2],
+      "placeSuffixes": ["grath", "dorn", "kar", "morn"],
+      "suffixChance": 0.35,
+      "countryEndings": ["ark", "ond", "uria"],
+      "demonymEndings": ["ic", "ar"]
+    },
+    {
+      "id": "flowing",
+      "label": "liquids and glides",
+      "onsets": ["y", "w", "h", "ll", "th", "f", "n", "m"],
+      "vowels": ["a", "e", "ia", "io", "ue", "o"],
+      "codas": ["s", "th", "n", "l"],
+      "codaChance": 0.3,
+      "syllables": [1, 2],
+      "placeSuffixes": ["wen", "ys", "eth", "orn"],
+      "suffixChance": 0.3,
+      "countryEndings": ["eth", "ia", "onn"],
+      "demonymEndings": ["ish", "ai"]
+    },
+    {
+      "id": "sharp",
+      "label": "short, sharp, few vowels",
+      "onsets": ["k", "t", "p", "ts", "z", "kh"],
+      "vowels": ["a", "i", "u", "e"],
+      "codas": ["k", "n", "t", "m"],
+      "codaChance": 0.5,
+      "syllables": [1, 2],
+      "placeSuffixes": ["tuk", "zan", "kimi"],
+      "suffixChance": 0.3,
+      "countryEndings": ["ak", "uzi", "enta"],
+      "demonymEndings": ["i", "uk"]
+    },
+    {
+      "id": "rolling",
+      "label": "rolling, round vowels",
+      "onsets": ["b", "d", "g", "j", "r", "z"],
+      "vowels": ["o", "a", "u", "ou", "oi"],
+      "codas": ["l", "s", "d"],
+      "codaChance": 0.25,
+      "syllables": [1, 2],
+      "placeSuffixes": ["ovia", "ando", "uro"],
+      "suffixChance": 0.35,
+      "countryEndings": ["ovia", "uro", "andia"],
+      "demonymEndings": ["oan", "uri"]
+    },
+    {
+      "id": "airy",
+      "label": "airy, soft fricatives",
+      "onsets": ["f", "h", "s", "th", "v", "w"],
+      "vowels": ["ei", "ai", "e", "a", "y"],
+      "codas": ["r", "n", "th"],
+      "codaChance": 0.3,
+      "syllables": [1, 2],
+      "placeSuffixes": ["iel", "ethra", "aven"],
+      "suffixChance": 0.3,
+      "countryEndings": ["eia", "aven", "ethra"],
+      "demonymEndings": ["in", "eth"]
+    }
+  ]
+}

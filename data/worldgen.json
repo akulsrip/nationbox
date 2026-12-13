@@ -55,6 +55,12 @@
     "oreThreshold": 0.58,
     "fuelThreshold": 0.6
   },
+  "cultures": {
+    "count": 4,
+    "seaSpreadCost": 3,
+    "spreadJitter": 0.6,
+    "nameAttempts": 40
+  },
   "nations": {
     "minProvinces": 3,
     "capitalSpacingHops": 3,

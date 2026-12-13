@@ -48,6 +48,7 @@ export interface WorldgenParams {
     oreThreshold: number;
     fuelThreshold: number;
   };
+  cultures: { count: number; seaSpreadCost: number; spreadJitter: number; nameAttempts: number };
   nations: {
     minProvinces: number;
     capitalSpacingHops: number;

@@ -1,6 +1,7 @@
 import { Rng } from '../core/rng';
 import { placeCities } from './cities';
 import { generateClimate } from './climate';
+import { generateCultures } from './cultures';
 import { buildProvinces } from './provinces';
 import { biomeDefs, worldgenParams } from './params';
 import type { WorldgenParams } from './params';
@@ -48,6 +49,8 @@ function attemptWorld(
     p,
   );
 
+  const cultures = generateCultures(built.provinces, stage('cultures'), p);
+
   return {
     width: dims.width,
     height: dims.height,
@@ -57,6 +60,7 @@ function attemptWorld(
     biomes: biomeDefs.map((b) => b.id),
     provinces: built.provinces,
     landmasses: built.landmasses,
+    cultures,
     meta: { seed, attempt, requestedProvinces: options.provinces },
   };
 }

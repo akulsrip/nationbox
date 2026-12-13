@@ -10,7 +10,13 @@ import {
   initialNationResources,
   initialProvinceState,
 } from '../systems/resources';
-import { assignNations, generateWorld, worldgenParams } from '../worldgen';
+import {
+  assignNations,
+  generateName,
+  generateWorld,
+  soundSetById,
+  worldgenParams,
+} from '../worldgen';
 import type { Province, WorldMap } from '../worldgen';
 import { SCHEMA_VERSION } from './types';
 import type { BudgetShares, GameState, Nation, Relation } from './types';
@@ -59,6 +65,18 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
   const e = content.balance.economy;
   const startDate = parseDate(options.startDate ?? DEFAULT_START_DATE);
 
+  const nameRng = Rng.fromSeed('names', options.seed, 'nations');
+  const usedNames = new Set<string>();
+  const nationNames = layout.nations.map((seed) => {
+    const culture = baseMap.cultures[(baseMap.provinces[seed.capital] as Province).culture];
+    return generateName(
+      soundSetById((culture as { soundSet: string }).soundSet),
+      nameRng,
+      'country',
+      usedNames,
+      worldgenParams.cultures.nameAttempts,
+    );
+  });
   const nations: Nation[] = layout.nations.map((seed, i) => {
     const id = `n${String(i + 1).padStart(3, '0')}`;
     const owned = seed.provinces.map((p) => baseMap.provinces[p] as Province);
@@ -72,7 +90,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
 
     return {
       id,
-      name: `Nation ${i + 1}`,
+      name: nationNames[i] as string,
+      culture: (baseMap.provinces[seed.capital] as Province).culture,
       government,
       aiControlled: true,
       population,

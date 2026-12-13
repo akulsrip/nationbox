@@ -195,6 +195,7 @@ export function buildProvinces(
     provinces.push({
       id,
       name: `Province ${id + 1}`,
+      culture: 0,
       landmass: comps.labels[cells[0] as number] as number,
       cells: cells.length,
       centre: { x: round(sx / cells.length, 3), y: round(sy / cells.length, 3) },

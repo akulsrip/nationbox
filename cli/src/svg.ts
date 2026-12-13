@@ -1,6 +1,6 @@
 import type { WorldMap } from '@nationbox/sim';
 
-export type ColourMode = 'biome' | 'province' | 'nation' | 'resources';
+export type ColourMode = 'biome' | 'province' | 'nation' | 'resources' | 'culture';
 
 /** Muted, printed-map palette (placeholder look; the real map style comes with the front end). */
 const BIOME_COLOURS: Record<string, string> = {
@@ -16,6 +16,11 @@ const BIOME_COLOURS: Record<string, string> = {
   forest: '#9db98a',
   grassland: '#c4d39a',
 };
+
+/** One colour per culture index. */
+function cultureColour(index: number): string {
+  return `hsl(${((index * 97 + 20) % 360).toFixed(0)} 45% 72%)`;
+}
 
 /** Deterministic pastel per province, spread by the golden angle. */
 function provinceColour(id: number): string {
@@ -274,14 +279,16 @@ export function renderSvg(map: WorldMap, mode: ColourMode, owner?: readonly numb
   }));
 
   const resourceFills = mode === 'resources' ? resourceColours(map) : [];
-  if (mode === 'province' || mode === 'nation' || mode === 'resources') {
+  if (mode === 'province' || mode === 'nation' || mode === 'resources' || mode === 'culture') {
     for (const s of shapes) {
       const fill =
         mode === 'resources'
           ? (resourceFills[s.id] as string)
-          : mode === 'nation' && owner
-            ? nationColour(owner[s.id] as number)
-            : provinceColour(s.id);
+          : mode === 'culture'
+            ? cultureColour((map.provinces[s.id] as { culture: number }).culture)
+            : mode === 'nation' && owner
+              ? nationColour(owner[s.id] as number)
+              : provinceColour(s.id);
       out.push(`<path d="${s.d}" fill="${fill}" fill-rule="evenodd"/>`);
     }
   } else {
