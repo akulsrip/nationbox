@@ -2,6 +2,7 @@ import { Rng } from '../core/rng';
 import { placeCities } from './cities';
 import { generateClimate } from './climate';
 import { generateCultures } from './cultures';
+import { buildSeaRoutes } from './seaRoutes';
 import { buildProvinces } from './provinces';
 import { biomeDefs, worldgenParams } from './params';
 import type { WorldgenParams } from './params';
@@ -49,6 +50,7 @@ function attemptWorld(
     p,
   );
 
+  buildSeaRoutes(built.cellProvince, dims.width, dims.height, built.provinces);
   const cultures = generateCultures(built.provinces, stage('cultures'), p);
 
   return {

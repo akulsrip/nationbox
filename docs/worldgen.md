@@ -65,3 +65,14 @@ All numbers and sound sets are PLACEHOLDERS (`data/cultures.json`, `cultures` in
 - **Names:** provinces are named (the name of their main city), then cultures (a demonym-style name like "Cherese"), then nations in `createWorld` from the capital's culture, with a country ending. Names are unique, capitalised, at least four letters, and deterministic in the seed. Naming uses its own random streams, so the map itself is unchanged by it.
 - **Not built yet:** separate city names inside a province, naming-style regeneration for the player's nation, titles ("Republic of ..."), and any gameplay effect of culture (separatism, claims, unrest). The data is there for those.
 - `pnpm world -- --seed 42 --colour culture` shows the culture map and prints the cultures with sample names.
+
+## Sea graph
+
+Code: `sim/src/worldgen/seaRoutes.ts`, run at the end of province building (and again for `--lanes` in the CLI).
+
+- Every coastal province counts as a port. Its "port waters" are the water cells next to its land (8 directions).
+- From those cells a Dijkstra search runs over water cells only, 8 directions, with integer costs (10 straight, 14 diagonal, about sqrt 2), so it is deterministic and exact. It takes the shortest route to the port waters of every other coastal province.
+- The result is `Province.seaRoutes`: `{ id, distance }` in cells, symmetric, sorted by id; empty for inland provinces. Routes never cross land; provinces with no connecting water (an enclosed lake) get no route to each other.
+- `nationSeaRoutes` takes the shortest route over all province pairs of two nations. `seaRoutePath` returns the actual cells of a route.
+- `pnpm world -- --seed 42 --colour nation --lanes` draws the shortest sea route between each pair of nations that share no land border as dashed lines.
+- Not included: ships, ports as buildings, blockable straits, canals and rivers (war layer and later).

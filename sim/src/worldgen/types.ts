@@ -49,6 +49,11 @@ export interface Province {
   neighbours: { id: number; border: number }[];
   /** Provinces on other landmasses within strait range, sorted by id. */
   seaLinks: number[];
+  /**
+   * Shortest route over open water to every other coastal province reachable by water, in cells.
+   * Empty for inland provinces. Sorted by id. Never crosses land.
+   */
+  seaRoutes: { id: number; distance: number }[];
 }
 
 export interface WorldMap {

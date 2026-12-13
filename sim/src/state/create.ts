@@ -14,6 +14,7 @@ import {
   assignNations,
   generateName,
   generateWorld,
+  nationSeaRoutes,
   soundSetById,
   worldgenParams,
 } from '../worldgen';
@@ -173,8 +174,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
 
 /**
  * One relation per pair of nations that touch by land or strait, plus one per pair of
- * non-touching nations that both own a coastal province (sea routes, PLACEHOLDER straight-line
- * distance). Start tension is random, and lower for distant pairs.
+ * non-touching nations with a water route between their coastal provinces (sea routes). Start tension is random, and lower for distant pairs.
  */
 function relationsFromMap(
   map: WorldMap,
@@ -205,20 +205,11 @@ function relationsFromMap(
       if (a < b) entry(a, b).seaLinks += 1;
     }
   }
-  // Sea routes: shortest straight line between coastal provinces, as a fraction of map width.
-  const coastal = map.provinces.filter((p) => p.coastal);
-  for (const p of coastal) {
-    for (const q of coastal) {
-      const a = owner[p.id] as number;
-      const b = owner[q.id] as number;
-      if (a >= b) continue;
-      const d = Math.sqrt(
-        (p.centre.x - q.centre.x) * (p.centre.x - q.centre.x) +
-          (p.centre.y - q.centre.y) * (p.centre.y - q.centre.y),
-      );
-      const e = entry(a, b);
-      e.distance = Math.min(e.distance, d / map.width);
-    }
+  // Sea routes: the shortest real water route between the nations' coastal provinces, as a
+  // fraction of the map width. Pairs with no water between them get no sea relation.
+  for (const [k, route] of nationSeaRoutes(map.provinces, owner)) {
+    const e = entry(Math.floor(k / 1000), k % 1000);
+    e.distance = route.distance / map.width;
   }
   const far = content.balance.market.farDistance;
   return [...pairs.entries()]
@@ -237,7 +228,7 @@ function relationsFromMap(
         border: v.border,
         seaLinks: v.seaLinks,
         // Distance only matters for pairs without a land border.
-        distance: v.border > 0 ? 0 : Number.isFinite(v.distance) ? v.distance : 0,
+        distance: v.border > 0 || !Number.isFinite(v.distance) ? 0 : v.distance,
       };
     });
 }

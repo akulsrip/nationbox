@@ -4,7 +4,7 @@ import type { FactionId, GovernmentType } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export type NationId = string;
 
@@ -32,7 +32,7 @@ export interface GameState {
   market: Market;
   nations: Nation[];
   /**
-   * One entry per unordered pair (a < b) of nations that touch (land border or strait) or can reach each other by sea (both coastal).
+   * One entry per unordered pair (a < b) of nations that touch (land border or strait) or are joined by a sea route.
    * PLACEHOLDER until diplomacy exists.
    */
   relations: Relation[];
@@ -145,8 +145,8 @@ export interface Relation {
   /** Number of sea links between the two nations' provinces. */
   seaLinks: number;
   /**
-   * Sea distance between the closest coastal provinces, as a fraction of the map width (0 for
-   * land neighbours). PLACEHOLDER straight line: a proper sea graph is a required follow-up.
+   * Length of the shortest water route between the closest coastal provinces, as a fraction of
+   * the map width (0 for land neighbours). Routes follow open water and never cross land.
    */
   distance: number;
 }
