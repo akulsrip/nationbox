@@ -770,3 +770,89 @@ td {
 .memo-card .vote.fail {
   color: #a8302a;
 }
+
+/* Panels: consistent tables and form controls */
+.panel-body table {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.panel-body th {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.panel-body tbody tr:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.panel-body td:not(:first-child) {
+  font-variant-numeric: tabular-nums;
+}
+.panel-body input[type='range'] {
+  accent-color: var(--accent);
+}
+.pos {
+  color: var(--green);
+}
+.neg {
+  color: var(--red);
+}
+.stat-hover {
+  cursor: help;
+  border-bottom: 1px dotted var(--ink-soft);
+}
+
+/* Settings popover in the top bar and on the new-game screen */
+.settings-pop {
+  position: relative;
+  margin-left: auto;
+}
+.settings-pop summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper-dark);
+  display: flex;
+}
+.settings-pop summary::-webkit-details-marker {
+  display: none;
+}
+.settings-box {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: 6px;
+  z-index: 30;
+  padding: 10px 12px;
+  min-width: 230px;
+  background: var(--paper-dark);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+.settings-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.settings-fields label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.settings-fields input[type='range'] {
+  width: 110px;
+  padding: 0;
+}
+.speeds {
+  margin-left: 0;
+}
+.newgame .settings-fields {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}

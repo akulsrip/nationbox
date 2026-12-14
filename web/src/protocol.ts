@@ -49,6 +49,8 @@ export interface MapGeometry {
 
 export type ToWorker =
   | { type: 'generate'; seed: number; nations: number; startYear?: number }
+  /** Auto-pause mode (see settings). */
+  | { type: 'settings'; autoPause: 'major' | 'all' | 'off' }
   /** speed 0 pauses; 1 to 4 run faster and faster. */
   | { type: 'speed'; speed: number }
   /** Hand a nation to the player: the AI stops deciding for it. */

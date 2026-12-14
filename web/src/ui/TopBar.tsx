@@ -5,6 +5,7 @@ import { MAP_MODES } from '../map/palette';
 import type { MapMode } from '../map/palette';
 import { Tip } from './Tip';
 import { Icon } from './Icon';
+import { SettingsFields } from './SettingsFields';
 import { money, num, pct } from './format';
 
 interface Props {
@@ -124,6 +125,14 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) 
       ) : (
         <div className="stats muted">Pick a nation to take over</div>
       )}
+      <details className="settings-pop" data-testid="settings">
+        <summary title="Settings">
+          <Icon name="settings" />
+        </summary>
+        <div className="settings-box">
+          <SettingsFields />
+        </div>
+      </details>
       <div className="speeds">
         {SPEEDS.map((x) => (
           <button

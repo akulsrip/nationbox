@@ -3,13 +3,14 @@ import type { Nation } from '@nationbox/sim';
 import { SaveManager } from '../saves/SaveManager';
 import type { SaveStorage } from '../saves/storage';
 import { num } from './format';
+import { SettingsFields } from './SettingsFields';
 
 interface Props {
   busy: boolean;
   hasWorld: boolean;
   /** The nation of the clicked province, if any. */
   candidate: Nation | null;
-  onGenerate: (seed: number, nations: number) => void;
+  onGenerate: (seed: number, nations: number, startYear: number) => void;
   onStart: (permanent: boolean) => void;
   storage: SaveStorage;
   savesVersion: number;
@@ -32,6 +33,7 @@ export function NewGame({
   const [permanent, setPermanent] = useState(false);
   const [seed, setSeed] = useState(42);
   const [nations, setNations] = useState(6);
+  const [year, setYear] = useState(1946);
   return (
     <div className="newgame" data-testid="newgame">
       <h1>NationBox</h1>
@@ -52,8 +54,25 @@ export function NewGame({
           ))}
         </select>
       </label>
+      <label title="Technology, governments and ideologies follow the era. Earliest 1930.">
+        Start year
+        <input
+          type="number"
+          min={1930}
+          max={2020}
+          step={1}
+          value={year}
+          onChange={(e) => setYear(Math.min(2020, Math.max(1930, Number(e.target.value) || 1946)))}
+          data-testid="start-year"
+        />
+      </label>
+      <SettingsFields />
       <div className="buttons">
-        <button disabled={busy} onClick={() => onGenerate(seed, nations)} data-testid="generate">
+        <button
+          disabled={busy}
+          onClick={() => onGenerate(seed, nations, year)}
+          data-testid="generate"
+        >
           {busy ? 'Generating…' : hasWorld ? 'Regenerate' : 'Generate world'}
         </button>
         <button
@@ -61,7 +80,7 @@ export function NewGame({
           onClick={() => {
             const next = Math.floor(Math.random() * 100000);
             setSeed(next);
-            onGenerate(next, nations);
+            onGenerate(next, nations, year);
           }}
           data-testid="random"
         >
