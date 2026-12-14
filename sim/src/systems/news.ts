@@ -133,6 +133,9 @@ export function recordNews(
         kind === 'succession' ? 2 : 3,
       );
     }
+    if (nation.blockade >= 0.3 && before.blockade < 0.3) {
+      add('blockade', [nation.id], nation.id, 'bad', null, 2);
+    }
     if (nation.research.techs.length > before.research.techs.length) {
       const id = nation.research.techs[nation.research.techs.length - 1];
       const label = content.techs.find((t) => t.id === id)?.label ?? String(id);

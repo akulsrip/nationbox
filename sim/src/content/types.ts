@@ -144,6 +144,39 @@ export interface WarBalance {
   truceYears: number;
   /** A war this old with a war score this close to zero ends in a white peace (nobody can move). */
   stalemateYears: number;
+  /** PLACEHOLDER air war (see docs/war.md). */
+  air: {
+    perMilitaryIndustry: number;
+    ore: number;
+    fuel: number;
+    supportEffect: number;
+    attritionPerWeek: number;
+    bombExtraAttrition: number;
+    bombDamagePerWeek: number;
+    maxBombed: number;
+    bombRecoveryPerYear: number;
+  };
+  /** PLACEHOLDER navy and blockades. */
+  navy: {
+    perMilitaryIndustry: number;
+    ore: number;
+    fuel: number;
+    lossPerWeek: number;
+    minNavy: number;
+    blockadeMaxEffect: number;
+  };
+  /** PLACEHOLDER occupation policy and partisans. */
+  occupation: {
+    resistancePerYear: number;
+    cultureBonus: number;
+    decayPerYear: number;
+    policyResistance: Record<'lenient' | 'standard' | 'strict', number>;
+    policyCapital: Record<'lenient' | 'standard' | 'strict', number>;
+    policyStability: Record<'lenient' | 'standard' | 'strict', number>;
+    policyChangeCost: number;
+    supplyPenalty: number;
+    stabilityPerYear: number;
+  };
   stalemateScore: number;
   /** Tension held at least this high between nations at war. */
   warTension: number;
@@ -261,6 +294,7 @@ export interface NewspaperContent {
     | 'coup'
     | 'assassination'
     | 'succession'
+    | 'blockade'
     | 'retracted'
     | 'quiet',
     StoryText & { spin?: string; spinBody?: string }

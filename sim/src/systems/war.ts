@@ -1,4 +1,5 @@
 import { makePuppet } from './pacts';
+import { airSeaRound, airShare, partisanLoad, updateBlockades, updateOccupation } from './fleets';
 import { DAYS_PER_TICK } from '../core/calendar';
 import { clamp, clamp01 } from '../core/math';
 import type { Content, UnitDef, UnitId } from '../content/types';
@@ -312,8 +313,8 @@ export function declarationCost(
 }
 
 const DEFAULT_ORDERS: Record<'attacker' | 'defender', WarOrders> = {
-  attacker: { stance: 'advance', objective: null },
-  defender: { stance: 'defend', objective: null },
+  attacker: { stance: 'advance', airMission: 'support', objective: null },
+  defender: { stance: 'defend', airMission: 'support', objective: null },
 };
 
 /** Start a war. The caller has checked cannotDeclare and paid the political capital. */
@@ -426,6 +427,7 @@ export function makePeace(state: GameState, war: War, content: Content): void {
       ps.occupier = null;
       ps.progress = 0;
       ps.entrench = 0;
+      ps.resistance = 0;
     }
   });
   state.wars = state.wars.filter((w) => w.id !== war.id);
@@ -453,6 +455,7 @@ export function transferProvince(state: GameState, id: number, from: Nation, to:
     ps.occupier = null;
     ps.progress = 0;
     ps.entrench = 0;
+    ps.resistance = 0;
   }
 }
 
@@ -534,8 +537,12 @@ function supplyOf(state: GameState, nation: Nation, content: Content): number {
     if (ps.occupier === nation.id) abroad += 1;
   }
   const stretch = Math.min(w.maxAdvanceSupplyPenalty, w.advanceSupplyPenalty * abroad);
+  const partisans = partisanLoad(state, nation.id).mean * w.occupation.supplyPenalty;
   return clamp(
-    base * (1 - w.occupiedSupplyPenalty * occupiedShare(state, nation)) * (1 - stretch),
+    base *
+      (1 - w.occupiedSupplyPenalty * occupiedShare(state, nation)) *
+      (1 - stretch) *
+      (1 - partisans),
     w.minSupply,
     1,
   );
@@ -547,6 +554,8 @@ function supplyOf(state: GameState, nation: Nation, content: Content): number {
  * Mutates `state` (the caller owns a clone).
  */
 export function updateWars(state: GameState, content: Content): void {
+  updateBlockades(state, content);
+  updateOccupation(state, content);
   if (state.wars.length === 0) return;
   const w = content.balance.war;
   const dpt = DAYS_PER_TICK[state.config.tickLength];
@@ -580,6 +589,17 @@ export function updateWars(state: GameState, content: Content): void {
       };
       const sa = strength(att);
       const sd = strength(def);
+      // Air superiority helps the side that holds the sky (when its mission is support).
+      const airA = airShare(att, def, content);
+      const supportA = war.orders.attacker.airMission === 'support' ? 1 : 0;
+      const supportD = war.orders.defender.airMission === 'support' ? 1 : 0;
+      const gA = 1 + w.air.supportEffect * supportA * (airA - 0.5) * 2;
+      const gD = 1 + w.air.supportEffect * supportD * (0.5 - airA) * 2;
+      sa.attack *= gA;
+      sa.defence *= gA;
+      sd.attack *= gD;
+      sd.defence *= gD;
+      airSeaRound(war, att, def, k, content);
       // Spread each side's forces over its fronts, favouring the pairs toward its objective.
       const weights = (side: 'attacker' | 'defender'): number[] => {
         const obj = war.orders[side].objective;
@@ -678,8 +698,22 @@ export function updateWars(state: GameState, content: Content): void {
     for (const ps of state.provinceState) if (ps.occupier === n.id) held += 1;
     n.resources.politicalCapital = Math.max(
       0,
-      n.resources.politicalCapital - w.occupationPoliticalCapitalPerYear * held * dtYears,
+      n.resources.politicalCapital -
+        w.occupationPoliticalCapitalPerYear *
+          held *
+          dtYears *
+          w.occupation.policyCapital[n.occupationPolicy],
     );
+    // Partisans and a harsh policy cost the occupier stability.
+    const load = partisanLoad(state, n.id);
+    if (load.held > 0) {
+      n.resources.stability = clamp01(
+        n.resources.stability -
+          dtYears *
+            (w.occupation.stabilityPerYear * load.mean +
+              w.occupation.policyStability[n.occupationPolicy]),
+      );
+    }
   }
 
   // Automatic surrender when a side has been overrun, else keep the wars going.

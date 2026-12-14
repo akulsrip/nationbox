@@ -64,9 +64,20 @@ See the military branch in docs/tech.md. Techs raise attack, defence, supply and
 mobilisation; motorised divisions are unlocked by a tech. Armour and artillery do not get their
 own tech effects, only the general attack and defence multipliers.
 
+## Air, navy and occupation (placeholder numbers, `balance.war.air`, `.navy`, `.occupation`)
+
+Code in `sim/src/systems/fleets.ts`. Save schema v25 (`Nation.air`, `.navy`, `.bombed`, `.blockade`, `.occupationPolicy`, `WarOrders.airMission`, `ProvinceState.resistance`).
+
+- **Air.** Air strength follows military industry (0.25 per point, higher at war), costing ore and fuel, and is raised by the attack techs. Per war you set an air mission (`setAirMission`): `support` gives the side holding the sky up to +-15% on attack and defence in front combat, `bomb` makes the side with the larger air force (above 50%) cut the enemy's industrial output by up to 4% a week (capped at 40%, healing 50% a year). Air forces wear each other down every round, bombing missions twice as fast. No separate air techs yet.
+- **Navy and blockades.** Coastal nations build a navy (0.12 per point of military industry). An enemy navy with the larger share (and at least 0.5 strength) blockades a coastal nation: sea-route trade is cut by up to 80% (`Nation.blockade`, recomputed every tick), land trade is not. Fleets wear each other down in proportion to the enemy's share. A `blockade` news story appears when it passes 30%. Naval invasions are not built: wars still only form between nations that touch.
+- **Occupation policy** (`setOccupationPolicy`, 1 political capital to change): lenient (+30% resistance, 30% cheaper to hold), standard, strict (-40% resistance, 50% more political capital to hold and a small stability drain). The task wording "strict brings more yield" was not built: occupied provinces yield nothing in this model.
+- **Partisans.** Each occupied province builds resistance (0.5 a year, +0.5 against an alien culture, times the policy), which fades when the owner holds it again. The occupier's front supply drops by up to 30% with the mean resistance, and its stability by 6% a year at full resistance. Peace and province transfers reset resistance.
+- **AI.** The monthly war decision also chooses the air mission (bomb when the sky is 60% ours) and the occupation policy (strict above 50% resistance, lenient below 20%), with logged reasons.
+- **Web.** The Military panel shows air, navy, bombing and blockade, the policy selector, an air mission selector per war and the partisan summary. Map overlays for blockade and resistance are not built.
+
 ## Deferred
 
-Generals and coup risk, encirclement, air and sea war, blockades and naval invasions,
-partisans and rebellions as fronts, nukes, nuclear techs, alliances
-and blocs (wars are one nation against one), full elimination of a nation (a rump of
-`minProvincesLeft` provinces always survives), peace terms other than territory, and reparations.
+Generals and coup risk, encirclement, naval invasions, partisan fronts and rebellions, nukes,
+nuclear techs, air techs, alliances and blocs (wars are one nation against one), full elimination
+of a nation (a rump of `minProvincesLeft` provinces always survives), peace terms other than
+territory and puppets, and reparations.

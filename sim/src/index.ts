@@ -28,6 +28,7 @@ export {
   ultimatumAccepted,
 } from './systems/pacts';
 export type { Demand } from './systems/pacts';
+export { airShare, isCoastal, partisanLoad } from './systems/fleets';
 export { creditOf, debtOf, initialMarket, proximity, shippingRate } from './systems/market';
 export { titleFor, stateName, TITLE_ROLES } from './systems/titles';
 export {
