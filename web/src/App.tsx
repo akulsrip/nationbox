@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { formatDate } from '@nationbox/sim';
 import { MapView } from './map/MapView';
 import { ownersOf } from './map/palette';
 import type { MapMode } from './map/palette';
@@ -9,6 +10,7 @@ import { PanelShell } from './ui/PanelShell';
 import { BudgetPanel } from './ui/panels/BudgetPanel';
 import { CabinetPanel } from './ui/panels/CabinetPanel';
 import { DiplomacyPanel } from './ui/panels/DiplomacyPanel';
+import { SavesPanel } from './ui/panels/SavesPanel';
 import { IntelligencePanel } from './ui/panels/IntelligencePanel';
 import { TreatiesPanel } from './ui/panels/TreatiesPanel';
 import { EventsPanel } from './ui/panels/EventsPanel';
@@ -27,6 +29,7 @@ const PANEL_TITLES: Record<PanelId, string> = {
   events: 'Events and decisions',
   treaties: 'Treaties and blocs',
   intelligence: 'Intelligence',
+  saves: 'Save and load',
   parliament: 'Parliament',
   laws: 'Laws and reforms',
   research: 'Research',
@@ -42,6 +45,8 @@ export function App() {
   const [yours, setYours] = useState<number | null>(null);
   const [panel, setPanel] = useState<PanelId | null>(null);
   const { world, snap, generate } = sim;
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
 
   // A first world to look at right away.
   useEffect(() => {
@@ -51,8 +56,11 @@ export function App() {
   // A new world clears the selection and any chosen nation.
   useEffect(() => {
     setSelected(null);
-    setYours(null);
     setPanel(null);
+    // A loaded game arrives with its player nation already chosen.
+    const loaded = sim.loadedPlayer;
+    const index = loaded ? (snapRef.current?.nations.findIndex((n) => n.id === loaded) ?? -1) : -1;
+    setYours(index >= 0 ? index : null);
   }, [world]);
 
   // A major event pauses the game and opens the Events panel.
@@ -120,9 +128,13 @@ export function App() {
             hasWorld={world !== null}
             candidate={candidate}
             onGenerate={generate}
-            onStart={() => {
+            storage={sim.storage}
+            savesVersion={sim.savesVersion}
+            saveStatus={sim.saveStatus}
+            onLoad={sim.load}
+            onStart={(permanent) => {
               if (owner < 0 || !snap) return;
-              sim.takeOver((snap.nations[owner] as { id: string }).id);
+              sim.takeOver((snap.nations[owner] as { id: string }).id, permanent);
               setYours(owner);
             }}
           />
@@ -164,6 +176,22 @@ export function App() {
                 return <CabinetPanel {...props} />;
               case 'events':
                 return <EventsPanel {...props} />;
+              case 'saves':
+                return (
+                  <SavesPanel
+                    nation={nation}
+                    date={formatDate(snap.date)}
+                    permanent={sim.permanent}
+                    storage={sim.storage}
+                    savesVersion={sim.savesVersion}
+                    saveStatus={sim.saveStatus}
+                    onSave={sim.save}
+                    onLoad={(text) => {
+                      setPanel(null);
+                      sim.load(text);
+                    }}
+                  />
+                );
               case 'intelligence':
                 return <IntelligencePanel {...props} />;
               case 'treaties':

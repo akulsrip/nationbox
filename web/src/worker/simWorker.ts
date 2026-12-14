@@ -9,11 +9,17 @@ import {
 } from '@nationbox/sim';
 import type { GameState } from '@nationbox/sim';
 import type { FromWorker, InboxItem, ToWorker } from '../protocol';
+import type { SaveHeader } from '../saves/format';
 import { geometryOf, playerView, snapshotOf } from './geometry';
+import { packSave, unpackSave } from '../saves/format';
 
 /** The simulation runs here, off the main thread. The page only sends commands and reads snapshots. */
 let state: GameState | null = null;
 let playerId: string | null = null;
+/** Permanent (ironman) game: one save slot, autosaved, never loaded back. */
+let permanent = false;
+let lastAutosaveYear: number | null = null;
+let lastAutosaveAt = 0;
 let speed = 0;
 let timer: ReturnType<typeof setInterval> | null = null;
 let lastPost = 0;
@@ -24,6 +30,36 @@ const TICKS_PER_STEP = [0, 1, 5, 20, 60];
 const send = (m: FromWorker): void => (self as unknown as Worker).postMessage(m);
 
 const nameOf = (id: string): string => state?.nations.find((n) => n.id === id)?.name ?? id;
+
+function autosave(): void {
+  if (!state || !playerId) return;
+  lastAutosaveAt = Date.now();
+  lastAutosaveYear = state.date.year;
+  send(
+    buildSave(
+      permanent ? 'permanent' : 'autosave',
+      permanent ? 'Permanent game' : 'Autosave',
+      'autosave',
+    ),
+  );
+}
+
+function buildSave(id: string, label: string, kind: 'manual' | 'autosave'): FromWorker {
+  if (!state || !playerId) throw new Error('There is no game to save yet.');
+  const nation = state.nations.find((n) => n.id === playerId);
+  const header: SaveHeader = {
+    format: 'nationbox-save',
+    version: 1,
+    label,
+    savedAt: new Date().toISOString(),
+    mode: permanent ? 'permanent' : 'regular',
+    kind,
+    nationId: playerId,
+    nation: nation?.name ?? playerId,
+    date: formatDate(state.date),
+  };
+  return { type: 'saveData', id, text: packSave(header, state), header };
+}
 
 function post(): void {
   if (!state) return;
@@ -134,10 +170,12 @@ function run(): void {
     if (pauseReason) {
       speed = 0;
       stop();
+      autosave();
       post();
       send({ type: 'autoPause', reason: pauseReason });
       return;
     }
+    if (playerId && state && state.date.year !== lastAutosaveYear) autosave();
     if (Date.now() - lastPost >= 100) {
       lastPost = Date.now();
       post();
@@ -151,6 +189,8 @@ onmessage = (event: MessageEvent<ToWorker>) => {
     if (m.type === 'generate') {
       speed = 0;
       playerId = null;
+      permanent = false;
+      lastAutosaveYear = null;
       stop();
       send({ type: 'generating' });
       state = createWorld({ seed: m.seed, nations: m.nations }, defaultContent);
@@ -159,15 +199,45 @@ onmessage = (event: MessageEvent<ToWorker>) => {
         map: state.map,
         geometry: geometryOf(state),
         snapshot: snapshotOf(state),
+        playerId: null,
+        permanent: false,
       });
     } else if (m.type === 'speed') {
       speed = m.speed;
+      // Pausing is a natural moment to write the autosave (at most every few seconds).
+      if (speed === 0 && playerId && Date.now() - lastAutosaveAt > 3000) autosave();
       run();
       post();
     } else if (m.type === 'takeOver' && state) {
       playerId = m.nationId;
+      permanent = m.permanent === true;
+      lastAutosaveYear = state.date.year;
       state = takeControl(state, m.nationId);
       post();
+    } else if (m.type === 'save') {
+      send(buildSave(m.id, m.label, m.kind));
+    } else if (m.type === 'load') {
+      let loaded: ReturnType<typeof unpackSave>;
+      try {
+        loaded = unpackSave(m.text);
+      } catch (e) {
+        send({ type: 'loadError', message: e instanceof Error ? e.message : String(e) });
+        return;
+      }
+      stop();
+      speed = 0;
+      state = loaded.state;
+      playerId = loaded.header.nationId;
+      permanent = loaded.header.mode === 'permanent';
+      lastAutosaveYear = state.date.year;
+      send({
+        type: 'world',
+        map: state.map,
+        geometry: geometryOf(state),
+        snapshot: snapshotOf(state, playerView(state, playerId)),
+        playerId,
+        permanent,
+      });
     } else if (m.type === 'actions' && state && playerId) {
       // Only the player's own nation can be commanded from the page.
       const mine = m.actions.filter((a) => a.nationId === playerId);

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { Nation } from '@nationbox/sim';
+import { SaveManager } from '../saves/SaveManager';
+import type { SaveStorage } from '../saves/storage';
 import { num } from './format';
 
 interface Props {
@@ -8,11 +10,26 @@ interface Props {
   /** The nation of the clicked province, if any. */
   candidate: Nation | null;
   onGenerate: (seed: number, nations: number) => void;
-  onStart: () => void;
+  onStart: (permanent: boolean) => void;
+  storage: SaveStorage;
+  savesVersion: number;
+  saveStatus: string | null;
+  onLoad: (text: string) => void;
 }
 
 /** New-game flow: generate (and regenerate) a world, click a nation, take it over. */
-export function NewGame({ busy, hasWorld, candidate, onGenerate, onStart }: Props) {
+export function NewGame({
+  busy,
+  hasWorld,
+  candidate,
+  onGenerate,
+  onStart,
+  storage,
+  savesVersion,
+  saveStatus,
+  onLoad,
+}: Props) {
+  const [permanent, setPermanent] = useState(false);
   const [seed, setSeed] = useState(42);
   const [nations, setNations] = useState(6);
   return (
@@ -61,11 +78,28 @@ export function NewGame({ busy, hasWorld, candidate, onGenerate, onStart }: Prop
             {candidate.provinces.length} provinces, {num(candidate.population)} M people,{' '}
             {candidate.government}.
           </p>
-          <button className="primary" onClick={onStart} data-testid="start">
+          <label
+            className="muted"
+            title="One save slot, autosaved, never loaded back to an earlier point. Replaces an existing permanent save."
+          >
+            <input
+              type="checkbox"
+              checked={permanent}
+              onChange={(e) => setPermanent(e.target.checked)}
+              data-testid="permanent"
+            />{' '}
+            Permanent mode (no loading earlier saves)
+          </label>
+          <br />
+          <button className="primary" onClick={() => onStart(permanent)} data-testid="start">
             Take over {candidate.name}
           </button>
         </div>
       )}
+      <details data-testid="saved-games">
+        <summary>Saved games</summary>
+        <SaveManager storage={storage} version={savesVersion} onLoad={onLoad} status={saveStatus} />
+      </details>
     </div>
   );
 }

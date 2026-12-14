@@ -222,6 +222,32 @@ await page.screenshot({ path: `${out}/nation-panel.png` });
 await page.getByText('AI', { exact: true }).click();
 await page.screenshot({ path: `${out}/decisions.png` });
 
+// Save, run on, load back, then reload the page and continue from the autosave.
+const dateA = await page.locator('[data-testid=date]').innerText();
+await page.click('[data-testid=open-saves]');
+await page.waitForSelector('[data-testid=save-manager]');
+await page.click('[data-testid=save-new]');
+await page.locator('[data-testid^=save-manual-]').first().waitFor();
+await page.screenshot({ path: `${out}/panel-saves.png` });
+await page.keyboard.press('Escape');
+await page.click('[data-testid=speed-3]');
+await page.waitForTimeout(1500);
+await page.click('[data-testid=speed-0]');
+const dateB = await page.locator('[data-testid=date]').innerText();
+if (dateB === dateA) throw new Error('clock did not advance before loading');
+await page.click('[data-testid=open-saves]');
+await page.locator('button[data-testid^=load-manual-]').first().click();
+await page.locator('[data-testid=date]', { hasText: dateA }).waitFor({ timeout: 20000 });
+console.log('loaded back to', dateA, 'from', dateB);
+await page.reload();
+await page.waitForSelector('[data-testid=newgame]');
+await page.click('[data-testid=saved-games] summary');
+await page.locator('[data-testid=load-autosave]').waitFor();
+await page.screenshot({ path: `${out}/newgame-saves.png` });
+await page.click('[data-testid=load-autosave]');
+await page.waitForSelector('[data-testid=side]');
+console.log('continued from the autosave after a reload');
+
 await browser.close();
 if (errors.length) {
   console.log('console errors:\n' + errors.join('\n'));

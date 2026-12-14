@@ -1,3 +1,4 @@
+import type { SaveHeader } from './saves/format';
 import type {
   Action,
   ActionOutcome,
@@ -51,13 +52,27 @@ export type ToWorker =
   /** speed 0 pauses; 1 to 4 run faster and faster. */
   | { type: 'speed'; speed: number }
   /** Hand a nation to the player: the AI stops deciding for it. */
-  | { type: 'takeOver'; nationId: string }
+  | { type: 'takeOver'; nationId: string; permanent?: boolean }
+  /** Build a save file of the running game and send it back as `saveData`. */
+  | { type: 'save'; id: string; label: string; kind: SaveHeader['kind'] }
+  /** Replace the running game with the one in a save file. */
+  | { type: 'load'; text: string }
   /** Player actions, applied at once (also while paused). */
   | { type: 'actions'; actions: Action[] };
 
 export type FromWorker =
   | { type: 'generating' }
-  | { type: 'world'; map: WorldMap; geometry: MapGeometry; snapshot: Snapshot }
+  | {
+      type: 'world';
+      map: WorldMap;
+      geometry: MapGeometry;
+      snapshot: Snapshot;
+      /** Set when a saved game was loaded: the nation the player rules. */
+      playerId: string | null;
+      permanent: boolean;
+    }
+  | { type: 'saveData'; id: string; text: string; header: SaveHeader }
+  | { type: 'loadError'; message: string }
   | { type: 'snapshot'; snapshot: Snapshot }
   /** The sim wants the clock stopped (a war started or ended). */
   | { type: 'autoPause'; reason: string }
