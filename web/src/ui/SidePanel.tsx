@@ -5,6 +5,7 @@ import type { InboxItem, Snapshot } from '../protocol';
 import { FINITE_LABELS, ownersOf } from '../map/palette';
 import { NewsTab } from './NewsTab';
 import { Flag } from './Flag';
+import { Tip } from './Tip';
 import { memoKind, money, num, pct } from './format';
 import { fogNumber, knowledge, knowledgeLabel } from './fog';
 
@@ -140,7 +141,18 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
               <dt>Population</dt>
               <dd>{num(nation.population)} M</dd>
               <dt>Output</dt>
-              <dd>{money(nation.lastTick.output)}</dd>
+              <dd>
+                <Tip
+                  lines={[
+                    ['Revenue (tax)', money(nation.lastTick.revenue)],
+                    ['Upkeep', `-${money(nation.lastTick.upkeep)}`],
+                    ['Spending', `-${money(nation.lastTick.spending)}`],
+                    ['Tax rate', pct(nation.policy.taxRate)],
+                  ]}
+                >
+                  <span className="stat-hover">{money(nation.lastTick.output)}</span>
+                </Tip>
+              </dd>
               <dt>Intelligence</dt>
               <dd data-testid="knowledge">
                 {knowledgeLabel(know)} ({pct(know)})

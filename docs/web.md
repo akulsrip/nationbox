@@ -119,3 +119,10 @@ Tooltip breakdowns show only what the sim exposes.
 - Nation names are Lora small caps, letter-spaced, sized by province count and laid along the nation's longer axis (clamped to about 30 degrees), each with its flag to the left.
 - Flags are procedural (`web/src/map/flag.ts`): a pure function of the nation id (6 layouts, 3 colours from a 9-colour palette) returning plain shapes drawn by both Pixi (map) and SVG (`web/src/ui/Flag.tsx`, side panel). The customise-country screen will edit them later.
 - Hover outlines a province in white; selection is amber; your own nation is outlined in light blue.
+
+## Panels, sound and settings (UI polish, part 3)
+
+- Panel tables share one look (small caps headers, tabular figures, row hover); `.pos` and `.neg` colour good and bad values. The Nation tab output figure has a hover breakdown (revenue, upkeep, spending, tax rate).
+- Settings (`web/src/settings.ts`, kept in localStorage, not in saves): auto-pause (`major` default, `all` also pauses on every inbox message, `off` never, except that being overthrown always pauses), sound volume and mute. They appear on the new-game screen and in a gear popover in the top bar. The worker gets the auto-pause mode through a `settings` message.
+- The new-game screen has a start-year field (1930 to 2020, default 1946); `?year=` in the address still works as a fallback.
+- Sound effects are synthesised with Web Audio (`web/src/sound.ts`): a soft click on every button, a chime when the game auto-pauses, a low alarm when a war is declared. No audio files and no music. No keyboard shortcuts or tutorial (Luka's decision); Space still pauses.

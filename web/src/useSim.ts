@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Action, WorldMap } from '@nationbox/sim';
 import { PERMANENT_ID, indexedDbStorage } from './saves/storage';
 import type { SaveStorage } from './saves/storage';
+import { getSettings } from './settings';
+import { sounds } from './sound';
 import type { FromWorker, InboxItem, MapGeometry, Snapshot, ToWorker } from './protocol';
 
 /** The result of the player's last action, shown in the panel it came from. */
@@ -38,6 +40,7 @@ export function useSim(storage: SaveStorage = defaultStorage) {
   useEffect(() => {
     const w = new Worker(new URL('./worker/simWorker.ts', import.meta.url), { type: 'module' });
     worker.current = w;
+    w.postMessage({ type: 'settings', autoPause: getSettings().autoPause } satisfies ToWorker);
     w.onmessage = (e: MessageEvent<FromWorker>) => {
       const m = e.data;
       if (m.type === 'generating') setBusy(true);
@@ -63,6 +66,8 @@ export function useSim(storage: SaveStorage = defaultStorage) {
       } else if (m.type === 'autoPause') {
         setSpeedState(0);
         setNotice(m.reason);
+        if (/declared war/.test(m.reason)) sounds.alarm();
+        else sounds.chime();
       } else if (m.type === 'inbox') {
         setInbox((old) => [...m.items.slice().reverse(), ...old].slice(0, 100));
       } else if (m.type === 'outcomes') {
@@ -97,11 +102,12 @@ export function useSim(storage: SaveStorage = defaultStorage) {
   }, []);
 
   const post = (m: ToWorker): void => worker.current?.postMessage(m);
-  const generate = useCallback((seed: number, nations: number) => {
+  const generate = useCallback((seed: number, nations: number, startYear?: number) => {
     setNotice(null);
     setError(null);
     // Optional `?year=1995` in the page address picks the start year (testing and early start-year setting).
-    const year = Number(new URLSearchParams(window.location.search).get('year'));
+    const urlYear = Number(new URLSearchParams(window.location.search).get('year'));
+    const year = startYear ?? urlYear;
     worker.current?.postMessage({
       type: 'generate',
       seed,
@@ -159,6 +165,8 @@ export function useSim(storage: SaveStorage = defaultStorage) {
     savesVersion,
     storage,
     act,
+    setAutoPause: (autoPause: 'major' | 'all' | 'off') =>
+      worker.current?.postMessage({ type: 'settings', autoPause } satisfies ToWorker),
     dismissNotice: () => setNotice(null),
   };
 }

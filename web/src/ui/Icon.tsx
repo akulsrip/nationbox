@@ -23,6 +23,8 @@ const PATHS: Record<string, string> = {
   intelligence: 'M2 12s4-7 10-7s10 7 10 7s-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6z',
   military: 'M5 21L19 7M15 5l4 0l0 4M9 5L5 5l0 4M5 19l4-4M19 19l-4-4',
   titles: 'M5 5h14v10H5zM9 19h6M12 15v4',
+  settings:
+    'M12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
   saves: 'M5 4h12l2 2v14H5zM8 4v5h8V4M8 20v-6h8v6',
 };
 

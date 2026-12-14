@@ -20,6 +20,7 @@ let playerId: string | null = null;
 let permanent = false;
 let lastAutosaveYear: number | null = null;
 let lastAutosaveAt = 0;
+let autoPauseMode: 'major' | 'all' | 'off' = 'major';
 let speed = 0;
 let timer: ReturnType<typeof setInterval> | null = null;
 let lastPost = 0;
@@ -86,6 +87,7 @@ function run(): void {
     const inbox: InboxItem[] = [];
     let pauseReason: string | null = null;
     for (let i = 0; i < n; i++) {
+      const inboxBefore = inbox.length;
       const before = new Set(state.wars.map((w) => w.id));
       const offersBefore = new Set(
         state.nations.find((n) => n.id === playerId)?.diplomacy.offers.map((o) => o.uid) ?? [],
@@ -173,6 +175,11 @@ function run(): void {
         inbox.push({ date, text, major: true });
         pauseReason = pauseReason ?? text;
       }
+      const gameOverNow = !!state.gameOver && !prev.gameOver;
+      if (autoPauseMode === 'off' && !gameOverNow) pauseReason = null;
+      else if (autoPauseMode === 'all' && !pauseReason && inbox.length > inboxBefore) {
+        pauseReason = (inbox[inbox.length - 1] as InboxItem).text;
+      }
       if (pauseReason) break;
       if (Date.now() - started > 80) break;
     }
@@ -196,6 +203,10 @@ function run(): void {
 onmessage = (event: MessageEvent<ToWorker>) => {
   const m = event.data;
   try {
+    if (m.type === 'settings') {
+      autoPauseMode = m.autoPause;
+      return;
+    }
     if (m.type === 'generate') {
       speed = 0;
       playerId = null;

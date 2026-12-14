@@ -3,6 +3,8 @@ import { formatDate } from '@nationbox/sim';
 import { MapView } from './map/MapView';
 import { ownersOf } from './map/palette';
 import type { MapMode } from './map/palette';
+import { useSettings } from './settings';
+import { sounds } from './sound';
 import { NewGame } from './ui/NewGame';
 import { BottomBar } from './ui/BottomBar';
 import type { PanelId } from './ui/BottomBar';
@@ -81,6 +83,19 @@ export function App() {
   useEffect(() => {
     if (sim.notice?.startsWith('Event:')) setPanel('events');
   }, [sim.notice]);
+
+  // A soft click on every button, and the auto-pause setting follows the settings store.
+  const settings = useSettings();
+  useEffect(() => {
+    sim.setAutoPause(settings.autoPause);
+  }, [settings.autoPause]);
+  useEffect(() => {
+    const onClick = (e: MouseEvent): void => {
+      if (e.target instanceof Element && e.target.closest('button')) sounds.click();
+    };
+    window.addEventListener('click', onClick);
+    return () => window.removeEventListener('click', onClick);
+  }, []);
 
   // Space pauses and resumes.
   useEffect(() => {
