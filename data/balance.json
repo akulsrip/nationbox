@@ -22,7 +22,9 @@
     "maxTaxRate": 0.6
   },
   "politics": {
-    "maxPoliticalCapital": 100,
+    "maxPoliticalCapital": 60,
+    "politicalCapitalComfort": 20,
+    "politicalCapitalBleedPerYear": 0.3,
     "budgetChangeCost": 1,
     "taxChangeCost": 5,
     "stabilityBase": 0.15,
@@ -107,9 +109,10 @@
     "extractionShareOfInfrastructure": 0.4
   },
   "research": {
-    "_comment": "PLACEHOLDER (research). Research spending becomes points (pointsPerMoney, times science techs) split over the five branches by the nation's priorities; the branch's next tech unlocks when progress reaches its cost. Cost = tech cost * (output / referenceOutput) * (1 + aheadPenaltyPerYear * years ahead of the historical year) * (1 - catch-up for related nations that have it).",
+    "_comment": "PLACEHOLDER (research). Research spending becomes points (pointsPerMoney, times science techs) split over the five branches by the nation's priorities; the branch's next tech unlocks when progress reaches its cost. Cost = tech cost * costScale * (output / referenceOutput) * (1 + aheadPenaltyPerYear * years ahead of the historical year) * (1 - catch-up for related nations that have it).",
     "pointsPerMoney": 0.3,
     "referenceOutput": 50,
+    "costScale": 1,
     "aheadPenaltyPerYear": 0.2,
     "catchupPerNation": 0.1,
     "catchupCap": 0.3,

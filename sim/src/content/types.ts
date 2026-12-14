@@ -436,6 +436,10 @@ export interface Balance {
   };
   politics: {
     maxPoliticalCapital: number;
+    /** Capital above this slowly drains (unspent influence goes stale). */
+    politicalCapitalComfort: number;
+    /** Share of the capital above the comfort level lost per year. */
+    politicalCapitalBleedPerYear: number;
     budgetChangeCost: number;
     taxChangeCost: number;
     stabilityBase: number;
@@ -495,6 +499,8 @@ export interface Balance {
     pointsPerMoney: number;
     /** Annual output of a reference-sized economy: tech costs scale with output / this. */
     referenceOutput: number;
+    /** Multiplier on every tech cost (tree size versus pacing). */
+    costScale: number;
     /** Extra cost per year a tech is researched ahead of its historical year (soft gating). */
     aheadPenaltyPerYear: number;
     /** Cost cut per related nation that already has the tech, up to the cap. */

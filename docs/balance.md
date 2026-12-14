@@ -14,7 +14,7 @@ outside its band. Options: `--seeds 1,2,3`, `--years 30`, `--nations 6`. The met
 | stab.min  | lowest stability any nation ever had                                    | at least 0.25 |
 | cap%      | share of time the worst traded price sat at its cap                     | under 5%      |
 | reserves% | finite reserves left at year 50 (of the start total, finds not counted) | 20 to 50%     |
-| techs     | techs unlocked per nation at year 50                                    | 7 to 12       |
+| techs     | techs unlocked per nation at year 50                                    | 12 to 18      |
 | res.share | mean research share of the budget (information, no band)                | n/a           |
 | trade%    | annualised value traded as a share of total output                      | 5 to 15%      |
 | zero$%    | nations with an empty treasury at year 50                               | under 33%     |
@@ -120,3 +120,15 @@ Trade roughly doubled (mean about 3% of output, was 1.4%) but did not reach 5 to
 Also fixed a backstory test that assumed a province changes hands only once.
 
 **Decision (Luka):** the trade band is lowered to 2 to 8% for now. A richer market (credit, transit trade, more tradable goods) is a possible later follow-up.
+
+## Political capital and tech count (after the military branch)
+
+- **Political capital:** the AI spends its capital, the player may not, so it sat at the cap of 100. The cap is now 60 and capital above 20 bleeds 30% of the excess a year
+  (`politics.maxPoliticalCapital`, `politicalCapitalComfort`, `politicalCapitalBleedPerYear`).
+  With the 9 to 12 a year governments earn, an unspent stock settles near the cap, so the cap does
+  most of the work and the bleed only softens the approach. Spending nations are unaffected.
+- **Tech count:** the 7 to 12 band was set for 19 techs; the tree has 27 now. Raising all tech
+  costs (`research.costScale`) barely moved the count (the AI just funds research harder) and
+  pushed more nations to zero treasury (50 to 67% of runs vs 33%), so costScale stays at 1 and
+  the band is now 12 to 18 techs at year 50 (start techs included). Nations land at 15.5 to 17.
+- Other known misses are unchanged (price caps, trade share, reserves, zero treasuries: noisy).
