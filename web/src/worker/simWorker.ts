@@ -203,7 +203,14 @@ onmessage = (event: MessageEvent<ToWorker>) => {
       lastAutosaveYear = null;
       stop();
       send({ type: 'generating' });
-      state = createWorld({ seed: m.seed, nations: m.nations }, defaultContent);
+      state = createWorld(
+        {
+          seed: m.seed,
+          nations: m.nations,
+          ...(m.startYear ? { startDate: `${m.startYear}-01-01` } : {}),
+        },
+        defaultContent,
+      );
       send({
         type: 'world',
         map: state.map,

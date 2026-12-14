@@ -100,7 +100,14 @@ export function useSim(storage: SaveStorage = defaultStorage) {
   const generate = useCallback((seed: number, nations: number) => {
     setNotice(null);
     setError(null);
-    worker.current?.postMessage({ type: 'generate', seed, nations } satisfies ToWorker);
+    // Optional `?year=1995` in the page address picks the start year (testing and early start-year setting).
+    const year = Number(new URLSearchParams(window.location.search).get('year'));
+    worker.current?.postMessage({
+      type: 'generate',
+      seed,
+      nations,
+      ...(Number.isFinite(year) && year >= 1900 ? { startYear: year } : {}),
+    } satisfies ToWorker);
   }, []);
   const setSpeed = useCallback((speed: number) => {
     setNotice(null);

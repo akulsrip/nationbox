@@ -27,3 +27,7 @@ The AI no longer issues an ultimatum to a neighbour it proposed a treaty to in t
 ## Balance
 
 8 seeds, 50 years: 0 rejected actions; the same known misses as before (zero-treasury, some seeds with price caps, reserves/techs/trade in one or two seeds). Fuel growth was cut from 2.5% to 1.2% per tech after the first run pushed prices to the cap.
+
+## Browser check (headless Chromium, 1946 and 1995 starts)
+
+Ideology map mode (with a legend), typed and computer memo styles, the official stamp on law documents and the Events panel were checked in screenshots. This found and fixed: the top bar and bottom bar overflowed at 1400 px wide after the new buttons (they now wrap). `?year=1995` in the page address picks the start year (used for the check; a proper start-year setting is part of UI polish).
