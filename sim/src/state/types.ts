@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 25;
+export const SCHEMA_VERSION = 26;
 
 export type NationId = string;
 
@@ -87,6 +87,9 @@ export interface Leader {
 /** Orders for one side of a war: what its forces do along the fronts. */
 /** What a side's air force does in a war: support the fronts, or bomb the enemy's industry. */
 export type AirMission = 'support' | 'bomb';
+
+/** Answer to rebels: leave them, put them down by force, or give in to their demands. */
+export type RebelPolicy = 'tolerate' | 'suppress' | 'concede';
 
 /** How an occupier treats occupied provinces: lenient breeds more resistance, strict costs more to hold. */
 export type OccupationPolicy = 'lenient' | 'standard' | 'strict';
@@ -219,6 +222,12 @@ export interface Nation {
   /** 0..1 share of sea trade cut off by an enemy navy this tick. */
   blockade: number;
   occupationPolicy: OccupationPolicy;
+  /** How the government answers rebel provinces (see systems/rebels.ts). */
+  rebelPolicy: RebelPolicy;
+  /** Years of rule the leader is spared, from decrees; resets with a new leader. */
+  fatigueRelief: number;
+  /** The last province to break away from this nation, or null. */
+  lastSecession: { tick: number; to: NationId } | null;
   /** The nation this one is a puppet (client state) of, or null. */
   overlord: NationId | null;
   /** Nations this one sanctions: no trade with them, and partners' trade with them is cut. */
@@ -348,6 +357,10 @@ export interface ProvinceState {
   progress: number;
   /** 0..1 partisan resistance against an occupier; zero while the owner holds the province. */
   resistance: number;
+  /** 0..1 rebel control of the province; from 0.5 the rebels hold it (see systems/rebels.ts). */
+  rebels: number;
+  /** Years the rebels have held the province almost entirely; long enough and it secedes. */
+  rebelYears: number;
 }
 
 export interface Resources {
@@ -499,6 +512,8 @@ export type NewsKind =
   | 'assassination'
   | 'succession'
   | 'blockade'
+  | 'rebellion'
+  | 'secession'
   | 'rumour';
 
 /** One notable thing that happened (or, for a planted rumour, was claimed to happen). */

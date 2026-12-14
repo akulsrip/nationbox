@@ -1,5 +1,13 @@
-import { airShare, defaultContent, partisanLoad, totalForces } from '@nationbox/sim';
-import type { AirMission, OccupationPolicy, Stance } from '@nationbox/sim';
+import {
+  airShare,
+  defaultContent,
+  fatigueOf,
+  partisanLoad,
+  rebelProvinces,
+  rebelShare,
+  totalForces,
+} from '@nationbox/sim';
+import type { AirMission, OccupationPolicy, RebelPolicy, Stance } from '@nationbox/sim';
 import { num, pct } from '../format';
 import type { PanelProps } from './types';
 
@@ -12,6 +20,9 @@ const STANCES: { id: Stance; label: string }[] = [
 export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
   const peaceCost = defaultContent.balance.war.peaceCost;
   const load = partisanLoad(snap, nation.id);
+  const rebelList = rebelProvinces(snap, nation);
+  const heldShare = rebelShare({ map, provinceState: snap.provinceState }, nation, defaultContent);
+  const fatigue = fatigueOf(snap, nation, defaultContent);
   const wars = snap.wars.filter((w) => w.attacker === nation.id || w.defender === nation.id);
   const name = (id: string): string => snap.nations.find((n) => n.id === id)?.name ?? id;
   return (
@@ -57,6 +68,36 @@ export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
           supply and costs stability.
         </p>
       )}
+      <h3>Rebels at home</h3>
+      {rebelList.length === 0 ? (
+        <p className="muted" data-testid="rebels">
+          No province has rebels. Leader fatigue is {pct(fatigue)}.
+        </p>
+      ) : (
+        <p className="muted" data-testid="rebels">
+          Rebels are active in {rebelList.length} provinces, holding {pct(heldShare)} of your
+          people. Held provinces yield nothing and cost stability; years of control make them break
+          away. Leader fatigue is {pct(fatigue)}.
+        </p>
+      )}
+      <label className="slider">
+        <span>Answer to rebels</span>
+        <select
+          value={nation.rebelPolicy}
+          onChange={(e) =>
+            act({
+              type: 'setRebelPolicy',
+              nationId: nation.id,
+              policy: e.target.value as RebelPolicy,
+            })
+          }
+          data-testid="rebel-policy"
+        >
+          <option value="tolerate">Tolerate</option>
+          <option value="suppress">Suppress (costs revenue, unrest returns)</option>
+          <option value="concede">Concede (costs more, unrest fades)</option>
+        </select>
+      </label>
       <h3>Wars</h3>
       {wars.length === 0 && (
         <p className="muted">You are at peace. Declare war from the Diplomacy panel.</p>

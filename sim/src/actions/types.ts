@@ -10,6 +10,7 @@ import type {
 import type {
   AirMission,
   OccupationPolicy,
+  RebelPolicy,
   BudgetShares,
   NationId,
   PactKind,
@@ -28,6 +29,7 @@ export type Action =
   | SetTariffAction
   | SetAirMissionAction
   | SetOccupationPolicyAction
+  | SetRebelPolicyAction
   | ProposePactAction
   | CancelPactAction
   | ProposeContractAction
@@ -275,6 +277,13 @@ export interface SetAirMissionAction {
   nationId: NationId;
   warId: string;
   mission: AirMission;
+}
+
+/** Choose how the government answers rebel provinces (free to change; it costs revenue to run). */
+export interface SetRebelPolicyAction {
+  type: 'setRebelPolicy';
+  nationId: NationId;
+  policy: RebelPolicy;
 }
 
 /** Change how occupied provinces are treated (costs political capital to change). */

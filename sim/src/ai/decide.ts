@@ -1,6 +1,13 @@
 import { clamp } from '../core/math';
 import { Rng } from '../core/rng';
-import type { BudgetCategory, GameState, Nation, NationId, PendingEvent } from '../state/types';
+import type {
+  BudgetCategory,
+  GameState,
+  Nation,
+  NationId,
+  PendingEvent,
+  RebelPolicy,
+} from '../state/types';
 import { BUDGET_CATEGORIES, TRADED } from '../state/types';
 import type { Action } from '../actions/types';
 import type { BranchId, Content, DecreeDef, OperationId } from '../content/types';
@@ -25,6 +32,7 @@ import { conscriptionShare, yearsPerTick } from '../systems/economy';
 import { annualDemand } from '../systems/resources';
 import { proximity } from '../systems/market';
 import { airShare, partisanLoad } from '../systems/fleets';
+import { rebelProvinces } from '../systems/rebels';
 import {
   cannotContract,
   cannotUltimatum,
@@ -1489,6 +1497,30 @@ function warOptions(
         action: { type: 'setOccupationPolicy', nationId: nation.id, policy: wanted },
       });
     }
+  }
+  // Rebels at home: put them down, give in, or ignore them.
+  const rebelIds = rebelProvinces(state, nation);
+  const wantedRebel: RebelPolicy =
+    rebelIds.length === 0
+      ? 'tolerate'
+      : nation.government === 'democracy' || nation.resources.stability < 0.3
+        ? 'concede'
+        : 'suppress';
+  if (wantedRebel !== nation.rebelPolicy) {
+    options.push({
+      choice: `rebel policy: ${wantedRebel}`,
+      reasons: [
+        {
+          factor:
+            rebelIds.length === 0
+              ? 'no rebels left'
+              : `${rebelIds.length} provinces have rebels (${nation.government})`,
+          contribution: 0.3 + 0.2 * Math.min(1, rebelIds.length / 2),
+        },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: { type: 'setRebelPolicy', nationId: nation.id, policy: wantedRebel },
+    });
   }
   return options;
 }

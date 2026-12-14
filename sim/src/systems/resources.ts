@@ -34,6 +34,8 @@ export function initialProvinceState(map: WorldMap): ProvinceState[] {
     occupier: null,
     entrench: 0,
     resistance: 0,
+    rebels: 0,
+    rebelYears: 0,
     progress: 0,
   }));
 }
@@ -58,6 +60,7 @@ export function potentialOutput(
     const ps = state.provinceState[id];
     if (!map || !ps) throw new Error(`Province ${id} missing`);
     if (ps.occupier && ps.occupier !== nation.id) continue; // held by an enemy: yields nothing
+    if (ps.rebels >= 0.5) continue; // held by rebels: yields nothing
     total.food += map.resources.food * ps.health.food * foodFactor;
     total.timber += map.resources.timber * ps.health.timber * timberFactor;
     for (const r of FINITE)
@@ -129,6 +132,7 @@ export function produceResources(state: GameState, nation: Nation, content: Cont
     const ps = state.provinceState[id] as ProvinceState;
     if (!map) continue;
     if (ps.occupier && ps.occupier !== nation.id) continue;
+    if (ps.rebels >= 0.5) continue;
     for (const r of FINITE) {
       const take =
         Math.min(ps.reserves[r], (map.resources[r] + ps.found[r]) * x.depletionRatePerYear) *

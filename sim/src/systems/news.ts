@@ -136,6 +136,18 @@ export function recordNews(
     if (nation.blockade >= 0.3 && before.blockade < 0.3) {
       add('blockade', [nation.id], nation.id, 'bad', null, 2);
     }
+    const rebelCount = nation.provinces.filter(
+      (id) => (state.provinceState[id]?.rebels ?? 0) >= content.balance.rebels.holdAt,
+    ).length;
+    const rebelBefore = before.provinces.filter(
+      (id) => (prev.provinceState[id]?.rebels ?? 0) >= content.balance.rebels.holdAt,
+    ).length;
+    if (rebelCount > 0 && rebelBefore === 0) {
+      add('rebellion', [nation.id], nation.id, 'bad', null, 2);
+    }
+    if (nation.lastSecession && nation.lastSecession.tick !== before.lastSecession?.tick) {
+      add('secession', [nation.id, nation.lastSecession.to], nation.id, 'bad', null, 3);
+    }
     if (nation.research.techs.length > before.research.techs.length) {
       const id = nation.research.techs[nation.research.techs.length - 1];
       const label = content.techs.find((t) => t.id === id)?.label ?? String(id);

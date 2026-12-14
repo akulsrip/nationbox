@@ -295,6 +295,8 @@ export interface NewspaperContent {
     | 'assassination'
     | 'succession'
     | 'blockade'
+    | 'rebellion'
+    | 'secession'
     | 'retracted'
     | 'quiet',
     StoryText & { spin?: string; spinBody?: string }
@@ -625,6 +627,44 @@ export interface Balance {
     techNoise: number;
   };
   /** PLACEHOLDER leader, coup and assassination numbers (data/balance.json "leaders"). */
+  /** PLACEHOLDER rebellions, secession and incumbency fatigue (see systems/rebels.ts). */
+  rebels: {
+    /** Rebels grow in a province whose unrest is above unrestThreshold while stability is below stabilityThreshold. */
+    unrestThreshold: number;
+    stabilityThreshold: number;
+    growPerYear: number;
+    decayPerYear: number;
+    /** Rebels at or above this control the province (no yield). */
+    holdAt: number;
+    /** Rebels at or above this for secedeYears (and stability below secedeStability) break the province away. */
+    secedeAt: number;
+    secedeYears: number;
+    secedeStability: number;
+    /** A nation never secedes below this many provinces. */
+    minProvinces: number;
+    /** Suppress: rebels lost per year, unrest regained per year, revenue share paid per year. */
+    suppressPerYear: number;
+    suppressUnrestPerYear: number;
+    suppressCost: number;
+    /** Concede: rebels and unrest lost per year, revenue share paid per year. */
+    concedePerYear: number;
+    concedeUnrestPerYear: number;
+    concedeCost: number;
+    /** Stability target change per share of population under rebel control (negative). */
+    stabilityPerRebelShare: number;
+    /** Stability target bonus while conceding to rebels (appeasement). */
+    concedeStability: number;
+    /** Years a nation must wait after losing a province before it can lose another. */
+    secessionCooldownYears: number;
+    /** Supply lost at full rebel share. */
+    supplyPenalty: number;
+    /** Stability lost by the nation when a province secedes. */
+    secessionStability: number;
+    /** Fatigue = (years in office - relief) / fatigueYears, capped at 1. */
+    fatigueYears: number;
+    stabilityPerFatigue: number;
+    coupPerFatigue: number;
+  };
   leaders: {
     /** Age range of a new leader. */
     minAge: number;
@@ -800,6 +840,8 @@ export interface EventEffects {
   civilianIndustry?: number;
   /** Approval change per faction; `minister` is the target minister's faction, `all` every faction. */
   approval?: Partial<Record<FactionId | 'minister' | 'all', number>>;
+  /** Years of rule the leader is spared in the eyes of the public (eases incumbency fatigue). */
+  fatigue?: number;
   /** Added to the parliamentary mandate (an election campaign). */
   mandate?: number;
   /** Replace the target minister at no political capital cost. */
