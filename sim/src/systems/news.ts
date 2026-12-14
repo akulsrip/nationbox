@@ -4,6 +4,7 @@ import type { GameState, NewsEntry, NewsKind, Nation, NationId } from '../state/
 import type { TickEvent } from '../tick';
 import { visibleUnrest } from './cultures';
 import { DAYS_PER_TICK } from '../core/calendar';
+import { propagandaRunning } from './decrees';
 import { knowledgeOf } from './intel';
 import { relationOf, warScore } from './war';
 
@@ -351,7 +352,8 @@ export function domesticPaper(
 ): DomesticPaper {
   const b = content.balance.newspaper;
   const rng = Rng.fromSeed('domestic', state.seed, issue, nation.id);
-  const level = Math.min(2, Math.max(0, pressLevel(nation)));
+  // A home propaganda drive puts the papers under the official line while it lasts.
+  const level = propagandaRunning(nation) ? 0 : Math.min(2, Math.max(0, pressLevel(nation)));
   const press = level === 2 ? 'free' : level === 1 ? 'licensed' : 'state';
   const stories: DomesticStory[] = [];
   const matching = content.newspaper.domestic.filter((d) => whenHolds(d.when, nation, state));

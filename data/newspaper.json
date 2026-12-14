@@ -139,6 +139,11 @@
       "polarity": "bad",
       "headline": "Regional rallies challenge {a}",
       "spin": "{a}: 'folk festivals' held in the provinces"
+    },
+    "propagandaBacklash": {
+      "polarity": "bad",
+      "headline": "Public mocks the government's propaganda",
+      "spin": "Government praises public spirit"
     }
   },
   "domestic": [

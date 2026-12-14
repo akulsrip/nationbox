@@ -48,6 +48,14 @@ export {
   treatyDef,
 } from './systems/diplomacy';
 export type { JoinOption, TreatyEvaluation } from './systems/diplomacy';
+export {
+  cannotIssue,
+  decreeCooldownLeft,
+  decreeCost,
+  decreeDef,
+  decreeMoney,
+  propagandaRunning,
+} from './systems/decrees';
 export { eventTemplate, eventPressure, conditionsHold } from './systems/events';
 export type { EventNotice } from './systems/events';
 export { domesticPaper, issueOf, issueTicks, pressLevel, worldPaper } from './systems/news';

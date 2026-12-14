@@ -535,6 +535,41 @@
           "default": true
         }
       ]
+    },
+    {
+      "id": "propagandaBacklash",
+      "title": "Propaganda backfires",
+      "text": "People saw through the campaign and the jokes are not kind.",
+      "severity": "minor",
+      "chancePerYear": 0,
+      "cooldownYears": 1,
+      "when": {},
+      "options": [
+        {
+          "id": "apologise",
+          "label": "Tone it down",
+          "text": "Let the papers breathe.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "ideological": -0.03
+            }
+          },
+          "default": true
+        },
+        {
+          "id": "brazen",
+          "label": "Double down",
+          "text": "Insist the line was true.",
+          "cost": 3,
+          "effects": {
+            "approval": {
+              "ideological": -0.08
+            },
+            "stability": 0.01
+          }
+        }
+      ]
     }
   ]
 }

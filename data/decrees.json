@@ -1,0 +1,155 @@
+{
+  "_comment": "PLACEHOLDER decrees. cost = political capital (costByGovernment overrides it per government type); money = share of yearly revenue paid at once in addition to any treasuryYears; cooldownYears before it can be issued again; governments limits who can issue it. effects are the same as event option effects (a modifier makes it a campaign that lasts years; schedule can plant a later backlash event).",
+  "decrees": [
+    {
+      "id": "rally",
+      "name": "Rally the nation",
+      "text": "Speeches, parades and a call for unity.",
+      "cost": 6,
+      "cooldownYears": 3,
+      "effects": {
+        "warSupport": 0.12,
+        "stability": 0.03
+      }
+    },
+    {
+      "id": "publicWorks",
+      "name": "Public works drive",
+      "text": "Roads, housing and jobs, paid from the treasury.",
+      "cost": 4,
+      "cooldownYears": 4,
+      "effects": {
+        "treasuryYears": -0.15,
+        "civilianIndustry": 0.01,
+        "approval": {
+          "workers": 0.08,
+          "business": 0.03
+        }
+      }
+    },
+    {
+      "id": "crackdown",
+      "name": "Crack down on dissent",
+      "text": "Arrests and bans keep the streets quiet, for now.",
+      "cost": 5,
+      "costByGovernment": {
+        "authoritarian": 2,
+        "monarchy": 3
+      },
+      "cooldownYears": 3,
+      "effects": {
+        "stability": 0.06,
+        "approval": {
+          "workers": -0.08,
+          "ideological": -0.08,
+          "regional": -0.04
+        }
+      }
+    },
+    {
+      "id": "militaryPay",
+      "name": "Military pay rise",
+      "text": "Better pay and new barracks for the army.",
+      "cost": 4,
+      "cooldownYears": 3,
+      "effects": {
+        "treasuryYears": -0.08,
+        "approval": {
+          "military": 0.12
+        }
+      }
+    },
+    {
+      "id": "taxHoliday",
+      "name": "Tax holiday for business",
+      "text": "Factories and traders keep more of their profit.",
+      "cost": 4,
+      "cooldownYears": 4,
+      "effects": {
+        "treasuryYears": -0.1,
+        "approval": {
+          "business": 0.12
+        }
+      }
+    },
+    {
+      "id": "regionalFund",
+      "name": "Regional development fund",
+      "text": "Money for the provinces that feel forgotten.",
+      "cost": 4,
+      "cooldownYears": 3,
+      "effects": {
+        "treasuryYears": -0.08,
+        "stability": 0.01,
+        "approval": {
+          "regional": 0.12
+        }
+      }
+    },
+    {
+      "id": "austerity",
+      "name": "Austerity decree",
+      "text": "Cut spending to refill the treasury.",
+      "cost": 5,
+      "cooldownYears": 4,
+      "effects": {
+        "treasuryYears": 0.12,
+        "stability": -0.02,
+        "approval": {
+          "workers": -0.1
+        }
+      }
+    },
+    {
+      "id": "nationalProject",
+      "name": "National project",
+      "text": "A grand project to give people something to be proud of.",
+      "cost": 8,
+      "cooldownYears": 6,
+      "effects": {
+        "treasuryYears": -0.2,
+        "stability": 0.04,
+        "warSupport": 0.04,
+        "approval": {
+          "all": 0.03
+        }
+      }
+    },
+    {
+      "id": "electionCampaign",
+      "name": "Election campaign",
+      "text": "Tour the country and win over the voters before the next election.",
+      "cost": 8,
+      "cooldownYears": 4,
+      "governments": ["democracy"],
+      "effects": {
+        "treasuryYears": -0.05,
+        "mandate": 0.15
+      }
+    },
+    {
+      "id": "propagandaDrive",
+      "name": "Home propaganda drive",
+      "text": "A two-year campaign in the press and on the radio. The papers print the official line while it lasts, and people may resent it afterwards.",
+      "cost": 6,
+      "cooldownYears": 6,
+      "effects": {
+        "approval": {
+          "ideological": 0.06
+        },
+        "modifier": {
+          "label": "Propaganda drive",
+          "years": 2,
+          "stability": 0.04
+        },
+        "schedule": [
+          {
+            "event": "propagandaBacklash",
+            "delayYears": 2.5,
+            "chance": 0.6
+          }
+        ]
+      }
+    }
+  ]
+}

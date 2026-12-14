@@ -26,6 +26,7 @@ export type Action =
   | ProposePeaceAction
   | ProposeLawAction
   | ResolveEventAction
+  | IssueDecreeAction
   | ProposeTreatyAction
   | BreakTreatyAction
   | AnswerTreatyAction
@@ -122,6 +123,13 @@ export interface ProposeLawAction {
   level: number;
   /** Pay extra to win over one faction's vote. */
   concession?: FactionId;
+}
+
+/** Issue a decree or start a campaign from data/decrees.json; costs political capital (and money). */
+export interface IssueDecreeAction {
+  type: 'issueDecree';
+  nationId: NationId;
+  decree: string;
 }
 
 /** Choose an option for a pending event; costs the option's political capital. */

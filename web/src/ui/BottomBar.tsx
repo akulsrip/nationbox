@@ -10,6 +10,7 @@ export type PanelId =
   | 'intelligence'
   | 'saves'
   | 'military'
+  | 'decrees'
   | 'titles';
 
 export const PANELS: { id: PanelId; label: string }[] = [
@@ -18,6 +19,7 @@ export const PANELS: { id: PanelId; label: string }[] = [
   { id: 'events', label: 'Events' },
   { id: 'parliament', label: 'Parliament' },
   { id: 'laws', label: 'Laws' },
+  { id: 'decrees', label: 'Decrees' },
   { id: 'research', label: 'Research' },
   { id: 'diplomacy', label: 'Diplomacy' },
   { id: 'treaties', label: 'Treaties' },

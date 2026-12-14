@@ -9,6 +9,7 @@ import type { PanelId } from './ui/BottomBar';
 import { PanelShell } from './ui/PanelShell';
 import { BudgetPanel } from './ui/panels/BudgetPanel';
 import { CabinetPanel } from './ui/panels/CabinetPanel';
+import { DecreesPanel } from './ui/panels/DecreesPanel';
 import { DiplomacyPanel } from './ui/panels/DiplomacyPanel';
 import { SavesPanel } from './ui/panels/SavesPanel';
 import { IntelligencePanel } from './ui/panels/IntelligencePanel';
@@ -32,6 +33,7 @@ const PANEL_TITLES: Record<PanelId, string> = {
   saves: 'Save and load',
   parliament: 'Parliament',
   laws: 'Laws and reforms',
+  decrees: 'Decrees and campaigns',
   research: 'Research',
   diplomacy: 'Diplomacy and trade',
   military: 'Military',
@@ -238,6 +240,8 @@ export function App() {
                 return <DiplomacyPanel {...props} />;
               case 'military':
                 return <MilitaryPanel {...props} />;
+              case 'decrees':
+                return <DecreesPanel {...props} />;
               case 'titles':
                 return <TitlesPanel {...props} />;
             }
