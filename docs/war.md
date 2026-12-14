@@ -58,10 +58,15 @@ days to weeks), typically a small neighbour that is overrun slowly; no rejected 
 treasuries, trade and prices stay where the balancing pass left them (`pnpm balance`, which now
 also prints wars started and war-years).
 
+## Military techs and the motorised division
+
+See the military branch in docs/tech.md. Techs raise attack, defence, supply and the speed of
+mobilisation; motorised divisions are unlocked by a tech. Armour and artillery do not get their
+own tech effects, only the general attack and defence multipliers.
+
 ## Deferred
 
 Generals and coup risk, encirclement, air and sea war, blockades and naval invasions,
-partisans and rebellions as fronts, nukes, military techs (the `attack` and `defence` tech effects
-exist but no tech uses them yet: a fifth research branch would change research balance), alliances
+partisans and rebellions as fronts, nukes, nuclear techs, alliances
 and blocs (wars are one nation against one), full elimination of a nation (a rump of
 `minProvincesLeft` provinces always survives), peace terms other than territory, and reparations.

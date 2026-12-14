@@ -2,7 +2,13 @@ import type { BranchId, Content, EraDef, TechDef, TechEffectKind } from '../cont
 import type { GameState, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
 
-export const BRANCH_IDS: readonly BranchId[] = ['agriculture', 'industry', 'extraction', 'science'];
+export const BRANCH_IDS: readonly BranchId[] = [
+  'agriculture',
+  'industry',
+  'extraction',
+  'science',
+  'military',
+];
 
 /** The techs of a branch in research order (file order is chain order). */
 export function branchTechs(branch: BranchId, content: Content): TechDef[] {

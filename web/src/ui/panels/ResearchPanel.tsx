@@ -9,6 +9,7 @@ const BRANCH_LABEL: Record<BranchId, string> = {
   industry: 'Industry',
   extraction: 'Extraction',
   science: 'Science',
+  military: 'Military',
 };
 
 export function ResearchPanel({ nation, view, act }: PanelProps) {

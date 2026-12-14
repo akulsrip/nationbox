@@ -136,7 +136,7 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     state,
     nation,
     'research',
-    researchOptions(nation, content, rng, pcAfterCabinet),
+    researchOptions(state, nation, content, rng, pcAfterCabinet),
     content,
   );
   const researchCost = researchPick.action ? content.balance.research.priorityChangeCost : 0;
@@ -808,7 +808,13 @@ function foodTightness(nation: Nation, content: Content): number {
 }
 
 /** Shift research priority between branches, or hold. Wants follow what the nation is short of. */
-function researchOptions(nation: Nation, content: Content, rng: Rng, pc: number): Option[] {
+function researchOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
   const r = content.balance.research;
   const noise = content.balance.ai.noise;
   const options: Option[] = [
@@ -831,6 +837,10 @@ function researchOptions(nation: Nation, content: Content, rng: Rng, pc: number)
     ],
     extraction: [{ factor: 'low extraction coverage', contribution: 1.5 * (1 - last.coverage) }],
     science: [{ factor: 'research is slow', contribution: 0.4 }],
+    military: [
+      { factor: 'at war', contribution: warsOf(state, nation.id).length > 0 ? 1.2 : 0 },
+      { factor: 'rivals nearby', contribution: 0.3 },
+    ],
   };
   for (const to of BRANCH_IDS) {
     const finished = nextTech(nation, to, content) === undefined;

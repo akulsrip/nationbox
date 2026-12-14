@@ -73,7 +73,7 @@ export interface EraDef {
   techBaseline: number;
 }
 
-export type BranchId = 'agriculture' | 'industry' | 'extraction' | 'science';
+export type BranchId = 'agriculture' | 'industry' | 'extraction' | 'science' | 'military';
 
 export type TechEffectKind =
   | 'foodYield'
@@ -82,7 +82,11 @@ export type TechEffectKind =
   | 'extractionEfficiency'
   | 'researchSpeed'
   | 'attack'
-  | 'defence';
+  | 'defence'
+  /** Raises supply (ore and fuel go further at the front). */
+  | 'supply'
+  /** Raises the speed of rebuilding divisions at war. */
+  | 'mobilisation';
 
 export interface TechDef {
   id: string;
@@ -95,7 +99,7 @@ export interface TechDef {
   effects: { kind: TechEffectKind; amount: number }[];
 }
 
-export type UnitId = 'infantry' | 'armour' | 'artillery';
+export type UnitId = 'infantry' | 'armour' | 'artillery' | 'motorised';
 
 /** A division type (data/units.json). Strengths are per division, before stance, terrain and supply. */
 export interface UnitDef {
@@ -107,8 +111,10 @@ export interface UnitDef {
   manpower: number;
   ore: number;
   fuel: number;
-  /** Share of newly built divisions that are of this type; shares sum to 1. */
+  /** Share of newly built divisions that are of this type; shares sum to 1 over all types. */
   buildShare: number;
+  /** Tech a nation needs before it builds this type; its share goes to the other types until then. */
+  requiresTech?: string;
 }
 
 export type Stance = 'hold' | 'defend' | 'advance';

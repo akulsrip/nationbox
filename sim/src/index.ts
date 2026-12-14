@@ -72,6 +72,8 @@ export type { BackstoryResult } from './state/backstory';
 export {
   armyStrength,
   atWar,
+  buildMix,
+  initialForces,
   casusBelliAgainst,
   cannotDeclare,
   declarationCost,

@@ -15,7 +15,7 @@ import { claimedShare } from './cultures';
 import { yearsPerTick } from './economy';
 import { techMultiplier } from './research';
 
-const UNIT_IDS: readonly UnitId[] = ['infantry', 'armour', 'artillery'];
+const UNIT_IDS: readonly UnitId[] = ['infantry', 'armour', 'artillery', 'motorised'];
 
 /**
  * PLACEHOLDER war layer (see docs/war.md and data/balance.json "war"). Forces follow military
@@ -24,19 +24,35 @@ const UNIT_IDS: readonly UnitId[] = ['infantry', 'armour', 'artillery'];
  */
 
 export function emptyForces(): Record<UnitId, number> {
-  return { infantry: 0, armour: 0, artillery: 0 };
+  return { infantry: 0, armour: 0, artillery: 0, motorised: 0 };
 }
 
-/** Divisions a nation keeps in peacetime, in the data's unit mix. */
-export function initialForces(military: number, content: Content): Record<UnitId, number> {
+/**
+ * The mix of newly built divisions for a nation with these techs: each unlocked type's
+ * buildShare, scaled so the shares sum to 1 (a locked type's share goes to the others).
+ */
+export function buildMix(techs: readonly string[], content: Content): Map<UnitId, number> {
+  const open = content.units.filter((u) => !u.requiresTech || techs.includes(u.requiresTech));
+  const sum = open.reduce((a, u) => a + u.buildShare, 0) || 1;
+  const out = new Map<UnitId, number>();
+  for (const u of open) out.set(u.id, u.buildShare / sum);
+  return out;
+}
+
+/** Divisions a nation keeps in peacetime, in the mix its techs allow. */
+export function initialForces(
+  military: number,
+  techs: readonly string[],
+  content: Content,
+): Record<UnitId, number> {
   const total = military * content.balance.war.divisionsPerMilitaryIndustry;
   const out = emptyForces();
-  for (const u of content.units) out[u.id] = total * u.buildShare;
+  for (const [id, share] of buildMix(techs, content)) out[id] = total * share;
   return out;
 }
 
 export function totalForces(nation: Nation): number {
-  return nation.forces.infantry + nation.forces.armour + nation.forces.artillery;
+  return UNIT_IDS.reduce((a, id) => a + nation.forces[id], 0);
 }
 
 function unit(content: Content, id: UnitId): UnitDef {
@@ -91,16 +107,23 @@ export function updateForces(state: GameState, nation: Nation, content: Content)
   }
   const wanted =
     (target - total) *
-    Math.min(1, w.buildRatePerYear * (atWar ? w.mobilisationBuildFactor : 1) * dt);
+    Math.min(
+      1,
+      w.buildRatePerYear *
+        (atWar ? w.mobilisationBuildFactor * techMultiplier(nation, 'mobilisation', content) : 1) *
+        dt,
+    );
   if (wanted <= 0) return;
   // What one new division of the standard mix costs.
   let manpower = 0;
   let ore = 0;
   let fuel = 0;
+  const mix = buildMix(nation.research.techs, content);
   for (const u of content.units) {
-    manpower += u.buildShare * u.manpower;
-    ore += u.buildShare * u.ore;
-    fuel += u.buildShare * u.fuel;
+    const share = mix.get(u.id) ?? 0;
+    manpower += share * u.manpower;
+    ore += share * u.ore;
+    fuel += share * u.fuel;
   }
   let n = wanted;
   if (manpower > 0) n = Math.min(n, nation.resources.manpower / manpower);
@@ -110,7 +133,7 @@ export function updateForces(state: GameState, nation: Nation, content: Content)
   nation.resources.manpower = Math.max(0, nation.resources.manpower - n * manpower);
   nation.stockpile.ore = Math.max(0, nation.stockpile.ore - n * ore);
   nation.stockpile.fuel = Math.max(0, nation.stockpile.fuel - n * fuel);
-  for (const u of content.units) nation.forces[u.id] += n * u.buildShare;
+  for (const [id, share] of mix) nation.forces[id] += n * share;
 }
 
 // --- Queries -------------------------------------------------------------------------------
@@ -489,7 +512,7 @@ export function refreshRelations(state: GameState, content: Content): void {
 function supplyOf(state: GameState, nation: Nation, content: Content): number {
   const w = content.balance.war;
   const sat = nation.lastTick.resources.satisfaction;
-  const base = (sat.ore + sat.fuel) / 2;
+  const base = Math.min(1, ((sat.ore + sat.fuel) / 2) * techMultiplier(nation, 'supply', content));
   // Supply thins as armies advance: every province held abroad stretches the lines.
   let abroad = 0;
   for (const ps of state.provinceState) {

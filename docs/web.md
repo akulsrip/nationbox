@@ -65,11 +65,20 @@ starting or ending still auto-pauses the clock, with a different message when yo
 attacked. Without the AI spending it, your political capital builds up, so changes become
 affordable.
 
+## Front arrows
+
+In the War map mode each offensive objective is drawn as an arrow from the province an advance
+starts in (the own-held neighbour with the longest shared border, or across a strait) to the
+objective. Your own arrow is blue. An enemy arrow is drawn in its nation's colour only when your
+knowledge of that nation (`knowledgeOf`) is at least 0.5, so the fog rules apply. To aim an
+offensive, drag from a province of yours that borders an enemy province into that province
+(other drags pan the map); this sends the same `setFrontOrders` action as the Military panel and
+keeps your stance. Arrow logic is in `web/src/map/arrows.ts`.
+
 ## Not in this slice
 
 Intelligence, the newspaper, minimap, auto-pause settings (on or off), save
-and load in the UI, the paper-texture shader map, army and front arrows (orders are set from the
-Military panel), and the real flags, fonts and typewriter styling. Border widths scale with zoom.
+and load in the UI, the paper-texture shader map, army cards and battle reports, and the real flags, fonts and typewriter styling. Border widths scale with zoom.
 Tooltip breakdowns show only what the sim exposes.
 
 ## Saving and loading

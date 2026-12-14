@@ -81,7 +81,7 @@ describe('research', () => {
   it('turns research spending into unlocked techs, carrying surplus over', () => {
     const state = copy(makeWorld(42, 6));
     const n = state.nations[0]!;
-    n.research.priorities = { agriculture: 1, industry: 0, extraction: 0, science: 0 };
+    n.research.priorities = { agriculture: 1, industry: 0, extraction: 0, science: 0, military: 0 };
     n.research.progress.agriculture = 1e6;
     const before = n.research.techs.length;
     const after = tick(state).state.nations[0]!;
@@ -146,7 +146,7 @@ describe('research priorities action', () => {
         {
           type: 'setResearchPriorities',
           nationId: n.id,
-          priorities: { agriculture: 2, industry: 1, extraction: 1, science: 0 },
+          priorities: { agriculture: 2, industry: 1, extraction: 1, science: 0, military: 0 },
         },
       ],
     });
@@ -158,8 +158,8 @@ describe('research priorities action', () => {
     expect(ok.state.nations[0]!.resources.politicalCapital).toBeLessThan(10);
 
     for (const bad of [
-      { agriculture: -1, industry: 1, extraction: 1, science: 1 },
-      { agriculture: 0, industry: 0, extraction: 0, science: 0 },
+      { agriculture: -1, industry: 1, extraction: 1, science: 1, military: 1 },
+      { agriculture: 0, industry: 0, extraction: 0, science: 0, military: 0 },
     ]) {
       const res = tick(state, {
         actions: [{ type: 'setResearchPriorities', nationId: n.id, priorities: bad }],

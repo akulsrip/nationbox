@@ -111,6 +111,10 @@ export function App() {
             selected={selected}
             yours={yours}
             onSelect={setSelected}
+            onOrder={(warId, objective, stance) =>
+              nation &&
+              sim.act({ type: 'setFrontOrders', nationId: nation.id, warId, stance, objective })
+            }
           />
         )}
         {world && snap && yours !== null && (

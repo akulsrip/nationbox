@@ -107,7 +107,7 @@
     "extractionShareOfInfrastructure": 0.4
   },
   "research": {
-    "_comment": "PLACEHOLDER (research). Research spending becomes points (pointsPerMoney, times science techs) split over the four branches by the nation's priorities; the branch's next tech unlocks when progress reaches its cost. Cost = tech cost * (output / referenceOutput) * (1 + aheadPenaltyPerYear * years ahead of the historical year) * (1 - catch-up for related nations that have it).",
+    "_comment": "PLACEHOLDER (research). Research spending becomes points (pointsPerMoney, times science techs) split over the five branches by the nation's priorities; the branch's next tech unlocks when progress reaches its cost. Cost = tech cost * (output / referenceOutput) * (1 + aheadPenaltyPerYear * years ahead of the historical year) * (1 - catch-up for related nations that have it).",
     "pointsPerMoney": 0.3,
     "referenceOutput": 50,
     "aheadPenaltyPerYear": 0.2,
