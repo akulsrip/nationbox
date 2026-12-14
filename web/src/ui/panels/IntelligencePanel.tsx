@@ -18,6 +18,7 @@ const TARGET_OPS: OperationId[] = [
   'sabotage',
   'fundRebels',
   'propaganda',
+  'assassinate',
 ];
 const SHORT: Record<OperationId, string> = {
   gatherIntel: 'Gather',
@@ -26,6 +27,7 @@ const SHORT: Record<OperationId, string> = {
   fundRebels: 'Rebels',
   propaganda: 'Propaganda',
   counterIntel: 'Counter',
+  assassinate: 'Assassinate',
 };
 
 export function IntelligencePanel({ snap, map, nation, act }: PanelProps) {

@@ -633,6 +633,31 @@ function intelOptions(
       }
     }
   }
+  for (const w of wars) {
+    const enemy = w.attacker === nation.id ? w.defender : w.attacker;
+    if (!ready('assassinate', enemy)) continue;
+    options.push({
+      choice: `assassinate the leader of ${enemy}`,
+      reasons: [
+        { factor: 'at war', contribution: 0.5 },
+        { factor: 'aggressive leader', contribution: 0.4 * nation.traits.aggressive },
+        {
+          factor: 'chance of success',
+          contribution:
+            0.2 *
+            successChance(
+              nation,
+              enemyNation(state, enemy),
+              operationDef(content, 'assassinate'),
+              content,
+            ),
+        },
+        { factor: 'grave diplomatic risk', contribution: -0.9 },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: { type: 'runOperation', nationId: nation.id, op: 'assassinate', target: enemy },
+    });
+  }
   const surplus = nation.resources.treasury > nation.lastTick.revenue * 0.5;
   if (
     nation.intel.share < b.defaultShare * 2 &&
@@ -656,6 +681,10 @@ function intelOptions(
     });
   }
   return options;
+}
+
+function enemyNation(state: GameState, id: NationId): Nation {
+  return state.nations.find((n) => n.id === id) as Nation;
 }
 
 /** PLACEHOLDER event decision: weigh each option's effects like a nation would. */

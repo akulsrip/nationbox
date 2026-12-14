@@ -60,6 +60,24 @@
     "quiet": {
       "headline": "A quiet month",
       "body": "Little of note happened in the world this month."
+    },
+    "coup": {
+      "headline": "Coup in {a}: army seizes power",
+      "body": "Troops took the capital overnight. The old leadership is gone and the borders are reported closed.",
+      "spin": "{a}: army restores order",
+      "spinBody": "The new leadership calls the change necessary and orderly."
+    },
+    "assassination": {
+      "headline": "{a}: leader assassinated",
+      "body": "The leader was killed in an attack. Who is behind it is not yet known.",
+      "spin": "{a}: leader dies, successor named",
+      "spinBody": "The government asks for calm and announces a new leader."
+    },
+    "succession": {
+      "headline": "{a} has a new leader",
+      "body": "A change at the top, by death, defeat at the polls or the end of a term, brings new faces to the capital.",
+      "spin": "{a}: smooth transfer of leadership",
+      "spinBody": "The government stresses continuity."
     }
   },
   "events": {

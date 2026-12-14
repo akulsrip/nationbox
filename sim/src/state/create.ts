@@ -7,6 +7,7 @@ import { initialParliament } from '../systems/parliament';
 import { clamp, clamp01 } from '../core/math';
 import { runBackstory } from './backstory';
 import type { Content, EraDef, GovernmentType } from '../content/types';
+import { startingLeader } from '../systems/leaders';
 import { generateCabinet } from '../systems/ministers';
 import { startingTechs } from '../systems/research';
 import { initialForces } from '../systems/war';
@@ -106,6 +107,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       0,
     ) / layout.nations.length;
   const cabinetRng = Rng.fromSeed('ministers', options.seed);
+  const leaderRng = Rng.fromSeed('leaders', options.seed);
   const nations: Nation[] = layout.nations.map((seed, i) => {
     const id = `n${String(i + 1).padStart(3, '0')}`;
     const owned = seed.provinces.map((p) => baseMap.provinces[p] as Province);
@@ -124,10 +126,12 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     );
     const startTechs = startingTechs(era, startDate.year, rawLevel, content);
 
+    const culture = (baseMap.provinces[seed.capital] as Province).culture;
+    const traits = { aggressive: rng.next(), cautious: rng.next() };
     return {
       id,
       name: nationNames[i] as string,
-      culture: (baseMap.provinces[seed.capital] as Province).culture,
+      culture,
       government,
       titlePreset: pickPreset(government, titleRng, era, content),
       techLevel: startTechs.length / Math.max(1, content.techs.length),
@@ -190,7 +194,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         lastElection: 0,
         mandate: 0,
       },
-      traits: { aggressive: rng.next(), cautious: rng.next() },
+      leader: startingLeader(baseMap, culture, startDate.year, traits, leaderRng, content),
+      traits,
       recentDecisions: [],
       lastTick: {
         output: civilian * e.outputPerCivilianIndustry,
@@ -260,6 +265,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     relations: relationsFromMap(map, layout.owner, nations, rng, content, backstory.grudge),
     wars: [],
     blocs: [],
+    gameOver: null,
   };
 }
 

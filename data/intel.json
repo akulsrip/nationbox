@@ -57,6 +57,18 @@
       "base": 0.55
     },
     {
+      "id": "assassinate",
+      "name": "Assassinate the leader",
+      "description": "Try to have the target's leader killed. A success installs a new leader; an exposed attempt is a grave incident.",
+      "hostile": true,
+      "needsTarget": true,
+      "cost": 8,
+      "money": 0.03,
+      "minNetwork": 0.6,
+      "base": 0.25,
+      "exposeFactor": 2.5
+    },
+    {
       "id": "counterIntel",
       "name": "Counter-intelligence",
       "description": "Hunt foreign agents at home: lowers the success of operations against you for a while.",

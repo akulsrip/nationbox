@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 21;
+export const SCHEMA_VERSION = 22;
 
 export type NationId = string;
 
@@ -54,6 +54,29 @@ export interface GameState {
   wars: War[];
   /** Alliance and trade blocs founded during play. */
   blocs: Bloc[];
+  /** Set when the player's nation falls to a coup or an assassination. */
+  gameOver: GameOver | null;
+}
+
+/** How the player's rule ended (the world keeps running). */
+export interface GameOver {
+  nationId: NationId;
+  cause: 'coup' | 'assassination';
+  tick: number;
+}
+
+/** How a leader came to power. */
+export type LeaderCause = 'start' | 'election' | 'death' | 'coup' | 'assassination';
+
+/** A nation's leader. The nation's `traits` copy the leader's, so a new leader shifts the AI. */
+export interface Leader {
+  name: string;
+  /** Year of birth (fractional). The player's leader is ageless. */
+  birthYear: number;
+  /** Year (fractional) the leader took office. */
+  sinceYear: number;
+  cause: LeaderCause;
+  traits: { aggressive: number; cautious: number };
 }
 
 /** Orders for one side of a war: what its forces do along the fronts. */
@@ -145,7 +168,9 @@ export interface Nation {
   events: EventsState;
   diplomacy: DiplomacyState;
   intel: IntelState;
-  /** PLACEHOLDER leader traits (0..1), standing in for leader personality. */
+  /** The current leader (see systems/leaders.ts). */
+  leader: Leader;
+  /** The leader's personality traits (0..1), copied from `leader.traits` when the leader changes. */
   traits: { aggressive: number; cautious: number };
   /** Most recent AI decisions with their reasons, newest last. */
   recentDecisions: DecisionRecord[];
@@ -409,6 +434,9 @@ export type NewsKind =
   | 'tech'
   | 'incident'
   | 'resignation'
+  | 'coup'
+  | 'assassination'
+  | 'succession'
   | 'rumour';
 
 /** One notable thing that happened (or, for a planted rumour, was claimed to happen). */

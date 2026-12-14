@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Action, WorldMap } from '@nationbox/sim';
-import { indexedDbStorage } from './saves/storage';
+import { PERMANENT_ID, indexedDbStorage } from './saves/storage';
 import type { SaveStorage } from './saves/storage';
 import type { FromWorker, InboxItem, MapGeometry, Snapshot, ToWorker } from './protocol';
 
@@ -33,6 +33,7 @@ export function useSim(storage: SaveStorage = defaultStorage) {
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [savesVersion, setSavesVersion] = useState(0);
   const storageRef = useRef(storage);
+  const permanentRef = useRef(false);
 
   useEffect(() => {
     const w = new Worker(new URL('./worker/simWorker.ts', import.meta.url), { type: 'module' });
@@ -43,14 +44,23 @@ export function useSim(storage: SaveStorage = defaultStorage) {
       else if (m.type === 'world') {
         setLoadedPlayer(m.playerId);
         setPermanent(m.permanent);
+        permanentRef.current = m.permanent;
         setWorld({ map: m.map, geometry: m.geometry });
         setSnap(m.snapshot);
         setSpeedState(0);
         setBusy(false);
         setInbox([]);
         setFeedback(null);
-      } else if (m.type === 'snapshot') setSnap(m.snapshot);
-      else if (m.type === 'autoPause') {
+      } else if (m.type === 'snapshot') {
+        setSnap(m.snapshot);
+        if (m.snapshot.gameOver && permanentRef.current) {
+          permanentRef.current = false;
+          storageRef.current
+            .remove(PERMANENT_ID)
+            .then(() => setSavesVersion((v) => v + 1))
+            .catch(() => undefined);
+        }
+      } else if (m.type === 'autoPause') {
         setSpeedState(0);
         setNotice(m.reason);
       } else if (m.type === 'inbox') {
@@ -99,6 +109,7 @@ export function useSim(storage: SaveStorage = defaultStorage) {
   }, []);
   const takeOver = useCallback((nationId: string, permanentGame = false) => {
     setPermanent(permanentGame);
+    permanentRef.current = permanentGame;
     worker.current?.postMessage({
       type: 'takeOver',
       nationId,

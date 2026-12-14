@@ -454,3 +454,23 @@ td {
 .paper .story.retracted h3 {
   font-style: italic;
 }
+
+.gameover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(244, 239, 228, 0.7);
+  z-index: 20;
+}
+.gameover .card {
+  max-width: 420px;
+  border: 2px solid #b03a2e;
+  background: var(--paper);
+  padding: 16px 20px;
+}
+.gameover .row {
+  display: flex;
+  gap: 10px;
+}
