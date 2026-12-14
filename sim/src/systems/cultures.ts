@@ -2,6 +2,7 @@ import { approach, clamp, clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
+import { provinceLiving } from './population';
 import { secretPolice } from './intel';
 import { skillBalance } from './ministers';
 
@@ -64,7 +65,9 @@ export function updateUnrest(state: GameState, nation: Nation, content: Content)
         : clamp01(
             c.unrestBase +
               (kin.has(p.culture) ? c.unrestPerKin : 0) +
-              c.unrestPerInstability * instability,
+              c.unrestPerInstability * instability +
+              content.balance.population.unrestPerPoverty *
+                Math.max(0, 0.5 - provinceLiving(state, nation, id)),
           );
     ps.unrest = approach(ps.unrest, target, c.unrestAdjustRate * dt);
     weighted += ps.unrest * p.population;

@@ -9,6 +9,7 @@ import { runBackstory } from './backstory';
 import type { Content, EraDef, GovernmentType } from '../content/types';
 import { startingLeader } from '../systems/leaders';
 import { startingOwnership } from '../systems/ownership';
+import { initialPopulation } from '../systems/population';
 import { generateCabinet } from '../systems/ministers';
 import { startingTechs } from '../systems/research';
 import { initialForces } from '../systems/war';
@@ -185,6 +186,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       blockade: 0,
       occupationPolicy: 'standard',
       ownership: startingOwnership(government),
+      pop: initialPopulation(),
       rebelPolicy: 'tolerate',
       fatigueRelief: 0,
       lastSecession: null,

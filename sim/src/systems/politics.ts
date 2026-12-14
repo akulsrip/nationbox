@@ -7,6 +7,7 @@ import { skillBalance } from './ministers';
 import { conscriptionShare, yearsPerTick } from './economy';
 import { occupiedShare, warsOf } from './war';
 import { rebelStability } from './rebels';
+import { classOpinion } from './population';
 
 /** Current values of every input a faction approval formula may use (see data/factions.json). */
 export function approvalDrivers(nation: Nation, content: Content): Record<ApprovalDriver, number> {
@@ -46,6 +47,12 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
     for (const key of Object.keys(def.approval) as (ApprovalDriver | 'base')[]) {
       if (key === 'base') continue;
       target += (def.approval[key] ?? 0) * drivers[key];
+    }
+    const pop = classOpinion(nation, faction.id);
+    if (pop !== null) {
+      target =
+        (1 - content.balance.population.factionBlend) * target +
+        content.balance.population.factionBlend * pop;
     }
     faction.approval = approach(
       faction.approval,
