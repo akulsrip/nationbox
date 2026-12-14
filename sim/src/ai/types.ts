@@ -23,6 +23,7 @@ export interface DecisionRecord {
     | 'event'
     | 'decree'
     | 'pact'
+    | 'build'
     | 'diplomacy'
     | 'intel';
   choice: string;

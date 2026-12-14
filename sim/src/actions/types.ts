@@ -9,6 +9,7 @@ import type {
 } from '../content/types';
 import type {
   AirMission,
+  BuildingKind,
   OccupationPolicy,
   RebelPolicy,
   BudgetShares,
@@ -30,6 +31,7 @@ export type Action =
   | SetAirMissionAction
   | SetOccupationPolicyAction
   | SetRebelPolicyAction
+  | BuildAction
   | ProposePactAction
   | CancelPactAction
   | ProposeContractAction
@@ -277,6 +279,14 @@ export interface SetAirMissionAction {
   nationId: NationId;
   warId: string;
   mission: AirMission;
+}
+
+/** Raise one level of a building (farm, mine or factory) in one of your provinces. */
+export interface BuildAction {
+  type: 'build';
+  nationId: NationId;
+  province: number;
+  kind: BuildingKind;
 }
 
 /** Choose how the government answers rebel provinces (free to change; it costs revenue to run). */

@@ -15,10 +15,20 @@ import { atWar } from './war';
 import { yearsPerTick } from './economy';
 import { isSanctioned, runContracts, sanctionFactor } from './pacts';
 
+const zeroTraded = (): Record<TradedResource, number> => ({
+  food: 0,
+  timber: 0,
+  ore: 0,
+  fuel: 0,
+  goods: 0,
+  uranium: 0,
+  rareMetals: 0,
+});
+
 export const emptyTrade = (): NationTickStats['trade'] => ({
-  imports: { food: 0, timber: 0, ore: 0, fuel: 0 },
-  exports: { food: 0, timber: 0, ore: 0, fuel: 0 },
-  dependence: { food: 0, timber: 0, ore: 0, fuel: 0 },
+  imports: zeroTraded(),
+  exports: zeroTraded(),
+  dependence: zeroTraded(),
   balance: 0,
 });
 
@@ -117,16 +127,21 @@ export function updateMarket(state: GameState, content: Content): void {
 
   for (const nation of state.nations) {
     nation.lastTick.trade = {
-      imports: { food: 0, timber: 0, ore: 0, fuel: 0 },
-      exports: { food: 0, timber: 0, ore: 0, fuel: 0 },
+      imports: zeroTraded(),
+      exports: zeroTraded(),
       dependence: nation.lastTick.trade.dependence,
       balance: 0,
     };
   }
   for (const rel of state.relations) rel.trade = 0;
   const demand = state.nations.map((nation) => annualDemand(nation, content));
-  const spendLeft = state.nations.map((nation) => nation.resources.treasury);
-  const importedNow = state.nations.map(() => ({ food: 0, timber: 0, ore: 0, fuel: 0 }));
+  // A buyer may also spend part of this tick's income, which arrives right after (updateEconomy).
+  const spendLeft = state.nations.map(
+    (nation) =>
+      Math.max(0, nation.resources.treasury - m.cashFloorYears * nation.lastTick.revenue) +
+      m.incomeAdvance * nation.lastTick.revenue * dt,
+  );
+  const importedNow = state.nations.map(() => zeroTraded());
   const moneyNet = state.nations.map(() => 0);
 
   // Long-term supply contracts are filled before the open market.

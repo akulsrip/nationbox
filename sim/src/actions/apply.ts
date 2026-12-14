@@ -27,6 +27,7 @@ import {
 } from '../systems/diplomacy';
 import { cannotRun, runOperation, setIntel } from '../systems/intel';
 import { cannotIssue, issueDecree } from '../systems/decrees';
+import { build } from '../systems/construction';
 import {
   cancelContract,
   cancelPact,
@@ -226,6 +227,8 @@ export function applyAction(state: GameState, action: Action, content: Content):
       nation.occupationPolicy = action.policy;
       return { ok: true };
     }
+    case 'build':
+      return build(state, nation, action.province, action.kind, content);
     case 'setRebelPolicy': {
       if (!['tolerate', 'suppress', 'concede'].includes(action.policy)) {
         return { ok: false, reason: `unknown rebel policy ${String(action.policy)}` };

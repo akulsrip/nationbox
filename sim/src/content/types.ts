@@ -545,7 +545,7 @@ export interface Balance {
   };
   resources: {
     /** World supply / world demand at the start, per resource (see calibrateResources). */
-    calibration: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
+    calibration: Record<'food' | 'timber' | 'ore' | 'fuel' | 'uranium' | 'rareMetals', number>;
     depletionRatePerYear: number;
     /** PLACEHOLDER deposit discovery (see systems/discovery.ts). */
     discovery: {
@@ -566,7 +566,44 @@ export interface Balance {
     foodPerMillion: number;
     civilianUse: { timber: number; ore: number; fuel: number };
     militaryUse: { ore: number; fuel: number };
-    stockDecayPerYear: Record<ResourceId, number>;
+    /**
+     * PLACEHOLDER manufactured goods and advanced inputs. Goods: civilian industry makes
+     * perCivilian goods a year each (x input factor, civilian-output techs, factories); people want
+     * demandPerMillion x population x (1 + demandPerTech x techs). Rare metals: industry uses
+     * rarePerIndustryTech per unit of industry per tech known. Uranium: civilian industry uses
+     * uraniumPerIndustryTech per unit per industry-branch tech.
+     */
+    advanced: {
+      goodsPerCivilian: number;
+      goodsDemandPerMillion: number;
+      goodsDemandPerTech: number;
+      rarePerIndustryTech: number;
+      uraniumPerIndustryTech: number;
+      /** Stability target change per unit of goods shortage (negative). */
+      stabilityPerGoodsShortage: number;
+      /** Share of military growth lost at zero rare-metal supply. */
+      rareMilitaryPenalty: number;
+      /** Share of research speed lost at zero rare-metal supply. */
+      rareResearchPenalty: number;
+      /** Share of civilian output lost at zero uranium supply (power). */
+      uraniumCivilianPenalty: number;
+    };
+    /** PLACEHOLDER province construction (see systems/construction.ts). */
+    construction: {
+      maxLevel: number;
+      /** Cost of the first level, in years of revenue; each further level costs one more times this. */
+      costYears: Record<'farm' | 'mine' | 'factory', number>;
+      /** Yearly upkeep as a share of the building's cost. */
+      upkeepShare: number;
+      /** Yield bonus per level: farm = food and timber, mine = finite output, factory = goods. */
+      farmBonus: number;
+      mineBonus: number;
+      factoryBonus: number;
+      /** The AI spends at most this share of its treasury on one build, and only above this many years of revenue in reserve. */
+      aiSpendShare: number;
+      aiReserveYears: number;
+    };
+    stockDecayPerYear: Record<ResourceId | 'goods', number>;
     startingStockYears: number;
     startingCoverage: [number, number];
     sustainableCoverage: number;
@@ -732,7 +769,10 @@ export interface Balance {
     dealBreakTension: number;
   };
   market: {
-    basePrice: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
+    basePrice: Record<
+      'food' | 'timber' | 'ore' | 'fuel' | 'goods' | 'uranium' | 'rareMetals',
+      number
+    >;
     minPriceFactor: number;
     maxPriceFactor: number;
     priceSpeedPerYear: number;
@@ -749,6 +789,10 @@ export interface Balance {
     /** Distance (map widths) at which sea trade share bottoms out and arms-race tension fades. */
     farDistance: number;
     minSeaShare: number;
+    /** Share of one tick's income a buyer may spend before it arrives. */
+    incomeAdvance: number;
+    /** Years of revenue a buyer keeps in the treasury instead of spending it on imports. */
+    cashFloorYears: number;
     creditLimitYears: number;
     creditMinTrust: number;
     creditMinOpinion: number;
