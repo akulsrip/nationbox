@@ -256,6 +256,9 @@ export interface WarBalance {
     /** Share of the war score deficit that makes the AI sue for peace. */
     sueScore: number;
     sueWarSupport: number;
+    /** Added to the urge to declare war once the whole world has been at peace for peaceRestYears. */
+    peaceRestlessness: number;
+    peaceRestYears: number;
   };
 }
 

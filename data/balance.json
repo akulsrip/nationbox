@@ -473,7 +473,9 @@
       "cautious": -0.6,
       "advanceRatio": 1.2,
       "sueScore": 0.1,
-      "sueWarSupport": 0.3
+      "sueWarSupport": 0.3,
+      "peaceRestlessness": 0.6,
+      "peaceRestYears": 10
     },
     "maxAdvancePerWeek": 0.025
   },
