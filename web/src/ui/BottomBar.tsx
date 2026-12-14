@@ -18,7 +18,8 @@ export type PanelId =
   | 'agreements'
   | 'ownership'
   | 'population'
-  | 'titles';
+  | 'titles'
+  | 'opposition';
 
 export const PANELS: { id: PanelId; label: string }[] = [
   { id: 'budget', label: 'Budget' },
@@ -39,6 +40,7 @@ export const PANELS: { id: PanelId; label: string }[] = [
   { id: 'military', label: 'Military' },
   { id: 'titles', label: 'Titles' },
   { id: 'saves', label: 'Save / Load' },
+  { id: 'opposition', label: 'Opposition' },
 ];
 
 /** The bottom bar groups the panels; every panel appears in exactly one group. */
@@ -58,6 +60,12 @@ const GROUPS: { name: string; tone: string; ids: PanelId[] }[] = [
   { name: 'Game', tone: 'blue', ids: ['saves'] },
 ];
 
+/** While in opposition the player cannot run the nation: only these panels are offered. */
+const OPPOSITION_GROUPS: typeof GROUPS = [
+  { name: 'Opposition', tone: 'violet', ids: ['opposition', 'parliament', 'population'] },
+  { name: 'Game', tone: 'blue', ids: ['saves'] },
+];
+
 export function BottomBar({
   open,
   setOpen,
@@ -65,6 +73,7 @@ export function BottomBar({
   pendingEvents,
   pendingOffers,
   pendingPacts,
+  opposition,
 }: {
   open: PanelId | null;
   setOpen: (p: PanelId | null) => void;
@@ -72,10 +81,11 @@ export function BottomBar({
   pendingEvents: number;
   pendingOffers: number;
   pendingPacts: number;
+  opposition: boolean;
 }) {
   return (
     <footer className="bottombar" data-testid="bottombar">
-      {GROUPS.map((g) => (
+      {(opposition ? OPPOSITION_GROUPS : GROUPS).map((g) => (
         <div key={g.name} className={`bargroup ${g.tone}`}>
           <span className="bargroup-name">{g.name}</span>
           <div className="bargroup-buttons">

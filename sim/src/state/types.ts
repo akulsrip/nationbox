@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 30;
+export const SCHEMA_VERSION = 31;
 
 export type NationId = string;
 
@@ -61,6 +61,31 @@ export interface GameState {
   nextContractId: number;
   /** Set when the player's nation falls to a coup or an assassination. */
   gameOver: GameOver | null;
+  /** Set while the player, voted out of office, leads the opposition (see systems/opposition.ts). */
+  opposition: Opposition | null;
+}
+
+/** The player out of power: the nation is AI-run and the player works to win the next election. */
+export interface Opposition {
+  /** The nation the player once led. */
+  nationId: NationId;
+  /** The player's own character, restored if they win back office. */
+  leader: Leader;
+  sinceTick: number;
+  /** 0..1: the player's standing with the voters. */
+  support: number;
+  /** The opposition's own political capital. */
+  politicalCapital: number;
+  /** Factions promised something for the next election. */
+  deals: FactionId[];
+  lastExposeTick: number;
+  lastConfidenceTick: number;
+  /** Law categories already opposed, with the tick of the change that was opposed. */
+  opposed: Partial<Record<LawCategoryId, number>>;
+  /** Elections lost while in opposition. */
+  lost: number;
+  /** Support that will be lost later (false accusations coming to light). */
+  backlashes: { at: number; amount: number }[];
 }
 
 /** How the player's rule ended (the world keeps running). */

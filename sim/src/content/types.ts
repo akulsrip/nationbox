@@ -810,6 +810,46 @@ export interface Balance {
     /** Share of the old leader's traits an heir keeps in a monarchy. */
     heirTraitShare: number;
   };
+  /** PLACEHOLDER opposition play (data/balance.json "opposition"; see docs/opposition.md). */
+  opposition: {
+    startSupport: number;
+    startCapital: number;
+    capitalPerYear: number;
+    capitalCap: number;
+    /** Share of the gap between support and the government's disapproval closed each year. */
+    driftPerYear: number;
+    campaignCost: number;
+    campaignGain: number;
+    /** Event templates that count as a real scandal to expose. */
+    scandalTemplates: string[];
+    exposeCostReal: number;
+    exposeCostFalse: number;
+    exposeGainReal: number;
+    exposeGainFalse: number;
+    exposeApprovalReal: number;
+    exposeApprovalFalse: number;
+    /** Chance a false accusation backfires: support is lost now and again a year later. */
+    falseBackfireChance: number;
+    backfireLoss: number;
+    exposeCooldownYears: number;
+    opposeCost: number;
+    opposeGain: number;
+    opposeApproval: number;
+    /** Only a law changed within this many years can be opposed. */
+    opposeWindowYears: number;
+    dealCost: number;
+    maxDeals: number;
+    dealBonus: number;
+    confidenceCost: number;
+    confidenceCooldownYears: number;
+    confidenceFailLoss: number;
+    /** Election win chance: 0.5 + winSlope x (support - mandate) + dealBonus per deal. */
+    winSlope: number;
+    winMin: number;
+    winMax: number;
+    /** Share of support lost after an election defeat. */
+    defeatLoss: number;
+  };
   ministers: {
     /** Max fractional swing (at skill 0 or 1) of the finance, defence and industry effects. */
     skillEffect: number;

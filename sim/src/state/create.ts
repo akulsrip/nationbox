@@ -297,6 +297,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     contracts: [],
     nextContractId: 1,
     gameOver: null,
+    opposition: null,
   };
 }
 

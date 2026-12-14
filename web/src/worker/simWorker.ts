@@ -132,6 +132,39 @@ function run(): void {
           });
         }
       }
+      // Opposition play: losing or winning an election, and scandals in the government.
+      {
+        const oppNow = state.opposition;
+        const oppBefore = prev.opposition;
+        const place = nameOf(oppNow?.nationId ?? oppBefore?.nationId ?? '');
+        if (!oppBefore && oppNow && oppNow.nationId === playerId) {
+          const text = `You lost the election. You now lead the opposition in ${place}: build support and win the next one.`;
+          inbox.push({ date, text, major: true });
+          pauseReason = text;
+        } else if (oppBefore && !oppNow && !state.gameOver) {
+          const text = `You won the election and are back in office in ${place}.`;
+          inbox.push({ date, text, major: true });
+          pauseReason = text;
+        } else if (oppBefore && oppNow && oppNow.lost > oppBefore.lost) {
+          const text = `You lost the election again. The opposition continues in ${place}.`;
+          inbox.push({ date, text, major: true });
+          pauseReason = text;
+        }
+        if (oppNow) {
+          for (const e of result.events) {
+            if (
+              e.type === 'eventPending' &&
+              e.notice.nationId === oppNow.nationId &&
+              defaultContent.balance.opposition.scandalTemplates.includes(e.notice.template)
+            ) {
+              const tpl = eventTemplate(defaultContent, e.notice.template);
+              const text = `Scandal in the government of ${place}: ${tpl.title}. You can expose it.`;
+              inbox.push({ date, text, major: true });
+              pauseReason = pauseReason ?? text;
+            }
+          }
+        }
+      }
       if (state.gameOver && !prev.gameOver && state.gameOver.nationId === playerId) {
         const text =
           state.gameOver.cause === 'coup'

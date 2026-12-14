@@ -30,6 +30,7 @@ import { cannotIssue, issueDecree } from '../systems/decrees';
 import { build } from '../systems/construction';
 import { setOwnership } from '../systems/ownership';
 import { answerPactOffer } from '../systems/offers';
+import { applyOppositionAction } from '../systems/opposition';
 import {
   cancelContract,
   cancelPact,
@@ -188,6 +189,12 @@ export function applyAction(state: GameState, action: Action, content: Content):
       applyOption(state, nation, pending, option, content, false);
       return { ok: true };
     }
+    case 'campaign':
+    case 'exposeScandal':
+    case 'opposeLaw':
+    case 'strikeDeal':
+    case 'callConfidenceVote':
+      return applyOppositionAction(state, action, content);
     case 'issueDecree': {
       const why = cannotIssue(state, nation, action.decree, content);
       if (why) return { ok: false, reason: why };

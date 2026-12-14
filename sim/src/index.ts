@@ -7,6 +7,7 @@ export * from './core/clone';
 export * from './content';
 export * from './state/types';
 export * from './state/create';
+export { governmentOf, realScandal, winChance as oppositionWinChance } from './systems/opposition';
 export { ageOf, coupChancePerYear, yearOf } from './systems/leaders';
 export * from './actions/types';
 export * from './ai/types';
