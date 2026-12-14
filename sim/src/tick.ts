@@ -17,6 +17,7 @@ import { updateForces, updateWars } from './systems/war';
 import { updateInteractions } from './systems/interactions';
 import { updateUnrest } from './systems/cultures';
 import { updateDiplomacy } from './systems/diplomacy';
+import { updatePacts } from './systems/pacts';
 import { updateEvents } from './systems/events';
 import type { EventNotice } from './systems/events';
 import { recordNews } from './systems/news';
@@ -66,6 +67,8 @@ export function tick(
   const rng = new Rng(state.rng);
   updateInteractions(state, rng, content);
   updateDiplomacy(state, content);
+  const pactRng = Rng.fromSeed('pacts', state.seed, state.tick);
+  updatePacts(state, content, () => pactRng.next());
   for (const r of updateCabinet(state, rng, content))
     events.push({ type: 'ministerResigned', ...r });
   updateDiscovery(state, rng, content);

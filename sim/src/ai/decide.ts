@@ -1,7 +1,7 @@
 import { clamp } from '../core/math';
 import { Rng } from '../core/rng';
 import type { BudgetCategory, GameState, Nation, NationId, PendingEvent } from '../state/types';
-import { BUDGET_CATEGORIES } from '../state/types';
+import { BUDGET_CATEGORIES, TRADED } from '../state/types';
 import type { Action } from '../actions/types';
 import type { BranchId, Content, DecreeDef, OperationId } from '../content/types';
 import { cannotIssue, decreeCost, decreeDef } from '../systems/decrees';
@@ -24,6 +24,13 @@ import { evaluateLaw } from '../systems/parliament';
 import { conscriptionShare, yearsPerTick } from '../systems/economy';
 import { annualDemand } from '../systems/resources';
 import { proximity } from '../systems/market';
+import {
+  cannotContract,
+  cannotUltimatum,
+  contractableAmount,
+  evaluatePact,
+} from '../systems/pacts';
+import type { Demand } from '../systems/pacts';
 import {
   armyStrength,
   cannotDeclare,
@@ -218,8 +225,35 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     decreePick.action?.type === 'issueDecree'
       ? decreeCost(nation, decreeDef(content, decreePick.action.decree) as DecreeDef)
       : 0;
+  const pcBeforePact = pcBeforeDecree - decreeSpent;
+  const pactPick = pick(
+    state,
+    nation,
+    'pact',
+    pactOptions(state, nation, content, rng, pcBeforePact),
+    content,
+  );
+  out.decisions.push(pactPick.record);
+  // An ultimatum is moot if a war was declared on the same neighbour this very tick.
+  const warDeclared = out.actions.some((a) => a.type === 'declareWar');
+  const pa =
+    pactPick.action?.type === 'issueUltimatum' && warDeclared ? undefined : pactPick.action;
+  if (pa) out.actions.push(pa);
+  const pactCost = !pa
+    ? 0
+    : pa.type === 'proposePact'
+      ? pa.pact === 'freeTrade'
+        ? content.balance.pacts.freeTradeCost
+        : content.balance.pacts.intelSharingCost
+      : pa.type === 'proposeContract'
+        ? content.balance.pacts.contractCost
+        : pa.type === 'setSanction' && pa.on
+          ? content.balance.pacts.sanctionCost
+          : pa.type === 'issueUltimatum'
+            ? content.balance.pacts.ultimatumCost
+            : 0;
   // Pending events: one decision each, spending what political capital is left.
-  let pcForEvents = pcBeforeDecree - decreeSpent;
+  let pcForEvents = pcBeforePact - pactCost;
   for (const pending of nation.events.pending) {
     const eventPick = pick(
       state,
@@ -696,6 +730,175 @@ function intelOptions(
         focus: nation.intel.focus,
       },
     });
+  }
+  return options;
+}
+
+/**
+ * PLACEHOLDER pact decision (free trade, intel sharing, supply contracts, sanctions, ultimatums)
+ * toward AI-controlled neighbours; ultimatums read the target through the believed (fogged) view.
+ */
+function pactOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
+  const p = content.balance.pacts;
+  const noise = content.balance.ai.noise;
+  const options: Option[] = [
+    { choice: 'make no new pact', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  const own = meanDependence(nation);
+  const mine = armyStrength(nation, content);
+  const jitter = (): Reason => ({ factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise });
+  for (const rel of state.relations) {
+    if (rel.a !== nation.id && rel.b !== nation.id) continue;
+    const otherId = rel.a === nation.id ? rel.b : rel.a;
+    const other = state.nations.find((n) => n.id === otherId);
+    if (!other || !other.aiControlled || warBetween(state, nation.id, otherId)) continue;
+
+    if (!rel.pacts.includes('freeTrade') && rel.deal && pc >= p.freeTradeCost) {
+      if (evaluatePact(state, nation.id, otherId, 'freeTrade', content).accepts) {
+        options.push({
+          choice: `free trade with ${otherId}`,
+          reasons: [
+            { factor: 'import dependence', contribution: 0.8 * own },
+            { factor: 'good relations', contribution: 0.8 * (rel.opinion - 0.5) },
+            { factor: 'business favours open trade', contribution: 0.3 },
+            { factor: 'political cost', contribution: -0.02 * p.freeTradeCost },
+            jitter(),
+          ],
+          action: { type: 'proposePact', nationId: nation.id, target: otherId, pact: 'freeTrade' },
+        });
+      }
+    }
+    if (rel.treaty && !rel.pacts.includes('intelSharing') && pc >= p.intelSharingCost) {
+      if (evaluatePact(state, nation.id, otherId, 'intelSharing', content).accepts) {
+        options.push({
+          choice: `share intelligence with ${otherId}`,
+          reasons: [
+            { factor: 'treaty partner', contribution: 0.4 },
+            { factor: 'little knowledge of others', contribution: 0.3 },
+            { factor: 'political cost', contribution: -0.02 * p.intelSharingCost },
+            jitter(),
+          ],
+          action: {
+            type: 'proposePact',
+            nationId: nation.id,
+            target: otherId,
+            pact: 'intelSharing',
+          },
+        });
+      }
+    }
+    // Supply contracts: buy what we lack, sell what we have to spare.
+    if (pc >= p.contractCost && !rel.embargo) {
+      for (const r of TRADED) {
+        const short = nation.lastTick.trade.dependence[r];
+        const wantBuy = short > 0.05;
+        const spare = contractableAmount(nation, r, content);
+        const terms = (sells: boolean) => {
+          const base = sells ? spare : contractableAmount(other, r, content);
+          return {
+            resource: r,
+            amount: base * p.contractMaxShare * 0.8,
+            years: 5,
+            sells,
+          };
+        };
+        const buyTerms = terms(false);
+        if (wantBuy && cannotContract(state, nation, otherId, buyTerms, content) === null) {
+          options.push({
+            choice: `contract to buy ${r} from ${otherId}`,
+            reasons: [
+              { factor: 'import dependence', contribution: 1.5 * short },
+              { factor: 'good relations', contribution: 0.6 * (rel.opinion - 0.5) },
+              { factor: 'political cost', contribution: -0.02 * p.contractCost },
+              jitter(),
+            ],
+            action: {
+              type: 'proposeContract',
+              nationId: nation.id,
+              target: otherId,
+              ...buyTerms,
+            },
+          });
+        }
+        const sellTerms = terms(true);
+        if (
+          nation.stockpile[r] > annualDemand(nation, content)[r] * 0.5 &&
+          cannotContract(state, nation, otherId, sellTerms, content) === null
+        ) {
+          options.push({
+            choice: `contract to sell ${r} to ${otherId}`,
+            reasons: [
+              { factor: 'stockpile above need', contribution: 0.5 },
+              { factor: 'good relations', contribution: 0.5 * (rel.opinion - 0.5) },
+              { factor: 'political cost', contribution: -0.02 * p.contractCost },
+              jitter(),
+            ],
+            action: {
+              type: 'proposeContract',
+              nationId: nation.id,
+              target: otherId,
+              ...sellTerms,
+            },
+          });
+        }
+      }
+    }
+    // Sanctions against a rival.
+    if (
+      pc >= p.sanctionCost &&
+      !nation.sanctions.includes(otherId) &&
+      rel.embargo === null &&
+      rel.tension > 0.5
+    ) {
+      options.push({
+        choice: `sanction ${otherId}`,
+        reasons: [
+          { factor: 'high tension with target', contribution: 1.2 * (rel.tension - 0.5) },
+          { factor: 'aggressive leader', contribution: 0.4 * (nation.traits.aggressive - 0.5) },
+          { factor: 'we depend on imports', contribution: -1.2 * own },
+          { factor: 'political cost', contribution: -0.02 * p.sanctionCost },
+          jitter(),
+        ],
+        action: { type: 'setSanction', nationId: nation.id, target: otherId, on: true },
+      });
+    }
+    // Ultimatums: only against a clearly weaker neighbour, judged through the fog.
+    if (pc >= p.ultimatumCost && rel.border > 0) {
+      const believed = believedArmy(state, nation.id, other, content);
+      const ratio = mine / Math.max(1e-6, believed);
+      const demands: Demand[] = ['puppet', 'province', 'tribute'];
+      for (const demand of demands) {
+        const need =
+          demand === 'puppet'
+            ? p.ultimatumPuppetRatio
+            : demand === 'province'
+              ? p.ultimatumProvinceRatio
+              : p.ultimatumTributeRatio;
+        if (ratio < need || cannotUltimatum(state, nation, otherId, demand, content) !== null) {
+          continue;
+        }
+        const poor = nation.resources.treasury < nation.lastTick.revenue * 0.3 ? 0.5 : 0;
+        options.push({
+          choice: `ultimatum to ${otherId}: ${demand}`,
+          reasons: [
+            { factor: 'army advantage', contribution: 0.5 * Math.min(2, ratio / need - 1) },
+            { factor: 'aggressive leader', contribution: 0.9 * (nation.traits.aggressive - 0.5) },
+            { factor: 'old grudges', contribution: 0.6 * (rel.grudge.a + rel.grudge.b) },
+            { factor: 'thin treasury', contribution: demand === 'tribute' ? poor : 0 },
+            { factor: 'cautious leader', contribution: -0.6 * (nation.traits.cautious - 0.5) },
+            { factor: 'political cost', contribution: -0.03 * p.ultimatumCost },
+            jitter(),
+          ],
+          action: { type: 'issueUltimatum', nationId: nation.id, target: otherId, demand },
+        });
+      }
+    }
   }
   return options;
 }

@@ -27,6 +27,15 @@ import {
 } from '../systems/diplomacy';
 import { cannotRun, runOperation, setIntel } from '../systems/intel';
 import { cannotIssue, issueDecree } from '../systems/decrees';
+import {
+  cancelContract,
+  cancelPact,
+  issueUltimatum,
+  proposeContract,
+  proposePact,
+  releasePuppet,
+  setSanction,
+} from '../systems/pacts';
 import { applyOption, eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
 import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
@@ -194,6 +203,31 @@ export function applyAction(state: GameState, action: Action, content: Content):
     }
     case 'setEmbargo':
       return setEmbargo(state, nation, action.target, action.on, content);
+    case 'proposePact':
+      return proposePact(state, nation, action.target, action.pact, content);
+    case 'cancelPact':
+      return cancelPact(state, nation, action.target, action.pact, content);
+    case 'proposeContract':
+      return proposeContract(
+        state,
+        nation,
+        action.target,
+        {
+          resource: action.resource,
+          amount: action.amount,
+          years: action.years,
+          sells: action.sells,
+        },
+        content,
+      );
+    case 'cancelContract':
+      return cancelContract(state, nation, action.id, content);
+    case 'setSanction':
+      return setSanction(state, nation, action.target, action.on, content);
+    case 'issueUltimatum':
+      return issueUltimatum(state, nation, action.target, action.demand, content);
+    case 'releasePuppet':
+      return releasePuppet(state, nation, action.target, content);
     case 'setTariff': {
       const m = content.balance.market;
       if (!Number.isFinite(action.rate) || action.rate < 0 || action.rate > m.maxTariff) {

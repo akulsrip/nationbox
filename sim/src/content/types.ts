@@ -370,6 +370,40 @@ export interface Balance {
     /** Knowledge below which the AI prefers scouting before declaring war. */
     scoutBeforeWar: number;
   };
+  pacts: {
+    freeTradeCost: number;
+    intelSharingCost: number;
+    freeTradeScore: number;
+    intelSharingScore: number;
+    freeTradeMinOpinion: number;
+    intelSharingMinOpinion: number;
+    cancelTrustLoss: number;
+    intelShareFactor: number;
+    contractCost: number;
+    contractMinYears: number;
+    contractMaxYears: number;
+    contractMaxShare: number;
+    contractMinOpinion: number;
+    contractMinTrust: number;
+    contractMissedLimitYears: number;
+    contractBreachTrustLoss: number;
+    contractBreachBetrayal: number;
+    sanctionCost: number;
+    sanctionPartnerShare: number;
+    sanctionTensionPerYear: number;
+    ultimatumCost: number;
+    ultimatumTributeYears: number;
+    ultimatumTributeRatio: number;
+    ultimatumProvinceRatio: number;
+    ultimatumPuppetRatio: number;
+    ultimatumRefuseTension: number;
+    ultimatumRefuseOpinion: number;
+    ultimatumAcceptOpinion: number;
+    puppetTributeShare: number;
+    puppetBreakPerYear: number;
+    puppetWinScore: number;
+    releaseOpinion: number;
+  };
   diplomacy: {
     startTrust: number;
     opinionRate: number;

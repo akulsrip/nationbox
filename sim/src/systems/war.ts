@@ -1,3 +1,4 @@
+import { makePuppet } from './pacts';
 import { DAYS_PER_TICK } from '../core/calendar';
 import { clamp, clamp01 } from '../core/math';
 import type { Content, UnitDef, UnitId } from '../content/types';
@@ -286,6 +287,11 @@ export function cannotDeclare(
   const rel = relationOf(state, nation.id, target.id);
   if (!rel || (rel.border <= 0 && rel.seaLinks <= 0)) return 'no land or strait border';
   if (warBetween(state, nation.id, target.id)) return 'already at war';
+  if (nation.overlord === target.id) return 'cannot attack your overlord';
+  if (target.overlord === nation.id) return 'cannot attack your puppet';
+  if (nation.overlord && !warBetween(state, nation.overlord, target.id)) {
+    return "a puppet only fights its overlord's wars";
+  }
   if (state.tick < rel.truceUntil) return 'truce in force';
   const cost = declarationCost(state, nation, target, content);
   if (nation.resources.politicalCapital < cost) return `needs ${cost} political capital`;
@@ -400,6 +406,14 @@ export function makePeace(state: GameState, war: War, content: Content): void {
       transferProvince(state, id, loser, winner);
       moved += 1;
     }
+    if (
+      attScore !== 0 &&
+      Math.abs(attScore) >= content.balance.pacts.puppetWinScore &&
+      !loser.overlord &&
+      !winner.overlord
+    ) {
+      makePuppet(state, winner, loser);
+    }
     const rel = relationOf(state, winner.id, loser.id);
     if (rel) {
       if (rel.a === loser.id) rel.grudge.a = clamp01(rel.grudge.a + p.grudgePerLoss);
@@ -426,7 +440,7 @@ export function makePeace(state: GameState, war: War, content: Content): void {
 }
 
 /** Move a province (and its share of the population) from one nation to another. */
-function transferProvince(state: GameState, id: number, from: Nation, to: Nation): void {
+export function transferProvince(state: GameState, id: number, from: Nation, to: Nation): void {
   const pop = provincePopulation(state, id);
   const fromTotal = from.provinces.reduce((a, p) => a + provincePopulation(state, p), 0);
   const moved = fromTotal > 0 ? (from.population * pop) / fromTotal : 0;
@@ -489,6 +503,7 @@ export function refreshRelations(state: GameState, content: Content): void {
         content.balance.diplomacy.opinionPerTension * content.balance.interactions.tensionMean,
       trust: content.balance.diplomacy.startTrust,
       treaty: null,
+      pacts: [],
       grudge: { a: 0, b: 0 },
       trade: 0,
       deal: false,

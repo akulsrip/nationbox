@@ -177,6 +177,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       lawEffects: emptyLawEffects(),
       events: emptyEvents(),
       tariff: 0,
+      overlord: null,
+      sanctions: [],
       diplomacy: { betrayal: 0, offers: [], nextOfferUid: 1 },
       intel: {
         share: content.balance.intel.defaultShare,
@@ -267,6 +269,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     wars: [],
     blocs: [],
     loans: [],
+    contracts: [],
+    nextContractId: 1,
     gameOver: null,
   };
 }
@@ -338,6 +342,7 @@ function relationsFromMap(
         opinion: clamp(dip.opinionBase + dip.opinionPerTension * tension, 0, 1),
         trust: dip.startTrust,
         treaty: null,
+        pacts: [],
         grudge: g,
         trade: 0,
         deal: false,
