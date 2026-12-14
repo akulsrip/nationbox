@@ -63,7 +63,7 @@ export function generateResources(
         low *
         deposit(fbm(x / 20, y / 20, salt + 53, 3), p.resources.fuelThreshold) *
         (def.id === 'ice' ? 0 : 1);
-      fields.uranium[i] = hilly * deposit(fbm(x / 5, y / 5, salt + 59, 3), 0.72);
+      fields.uranium[i] = hilly * deposit(fbm(x / 5, y / 5, salt + 59, 3), 0.68);
       fields.rareMetals[i] = band(e, 0.3, 0.8) * deposit(fbm(x / 5, y / 5, salt + 61, 3), 0.7);
     }
   }

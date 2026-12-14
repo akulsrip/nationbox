@@ -254,7 +254,12 @@ export function consumeResources(state: GameState, nation: Nation, content: Cont
   for (const r of TRADED) {
     const stock = nation.stockpile[r];
     const wanted = demand[r] * dt;
-    const used = Math.min(stock, wanted);
+    // A nation that could build the bomb keeps a small uranium reserve out of reach of power use.
+    const reserve =
+      r === 'uranium' && nation.research.techs.includes('nuclear_fission')
+        ? content.balance.nuclear.uraniumReserve
+        : 0;
+    const used = Math.min(Math.max(0, stock - reserve), wanted);
     satisfaction[r] = wanted > 0 ? used / wanted : 1;
     nation.stockpile[r] = stock - used;
   }

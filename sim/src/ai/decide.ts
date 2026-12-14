@@ -81,10 +81,13 @@ interface Option {
 
 const HOLD_BIAS = 0.08;
 
+/** The AI never lets agriculture fall below this share of research. */
+const AGRICULTURE_FLOOR = 0.15;
+
 /** The share of research each branch is aimed at by the AI (the rest follows needs). */
 const RESEARCH_TARGET: Record<BranchId, number> = {
-  agriculture: 0.24,
-  industry: 0.24,
+  agriculture: 0.26,
+  industry: 0.22,
   extraction: 0.2,
   science: 0.2,
   military: 0.08,
@@ -1511,6 +1514,9 @@ function researchOptions(
     const finished = nextTech(nation, to, content) === undefined;
     for (const from of BRANCH_IDS) {
       if (from === to || share[from] < r.priorityStep) continue;
+      // Farming keeps a floor, so food techs never dry up.
+      if (from === 'agriculture' && share.agriculture - r.priorityStep < AGRICULTURE_FLOOR)
+        continue;
       const reasons: Reason[] = [
         ...want[to].map((x) => ({ factor: `${to}: ${x.factor}`, contribution: x.contribution })),
         ...want[from].map((x) => ({

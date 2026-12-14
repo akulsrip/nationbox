@@ -18,7 +18,7 @@ Research now has eight branches (default split 20/20/20/20 on the first four, mi
 
 ## Programme and arsenal (`systems/nuclear.ts`)
 
-- `startNuclearProgramme` (needs fission, costs 6 political capital) starts it. Each year it costs
+- `startNuclearProgramme` (needs fission, costs 4 political capital) starts it. Each year it costs
   12% of revenue and 0.04 uranium (progress scales with how much uranium is on hand, so nations
   without uranium must import it) and fills in about 6 years, faster with research speed.
 - When complete and `atomic_weapons` is known, the first weapon is tested publicly (news story,
@@ -54,3 +54,10 @@ effect) and be played down or blamed on a minister.
 
 Non-proliferation treaties, nuclear winter, missile defence beyond a delivery penalty, bluffing
 and nuclear threats, allied retaliation (the outrage is the only reaction), naval invasions.
+
+## Follow-up tuning (Luka)
+
+Uranium deposits are a little commoner (noise threshold 0.72 to 0.68). Nations that know fission
+keep 0.2 uranium out of reach of power use, so a programme can draw on it. The programme costs
+4 political capital (6 was never affordable for the AI, which spends capital as it comes). The AI
+never lets agriculture fall under 15% of research (target 26%).

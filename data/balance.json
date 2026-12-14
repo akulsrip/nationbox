@@ -701,8 +701,8 @@
     "aiRiskThreshold": 0.08
   },
   "nuclear": {
-    "_comment": "PLACEHOLDER (nuclear). A programme (startNuclearProgramme: programmeCost political capital, needs fission) fills 1/yearsToBuild a year times research speed while it can pay moneyPerYearShare of revenue and uraniumPerYear uranium; the first weapon also needs the atomic weapons tech and is tested publicly (testOpinion hit with everyone). Then warheadsPerYear are added up to maxWarheads. Others find out about a programme at revealPerYearPerKnowledge x knowledge a year. A strike (launchStrike, cooldownDays apart) uses the best delivery (bomber, missile, submarine) with its reliability, cut by the target's air force (airDefence) or missile defence tech (missileDefence); on success the province is devastated (heals devastationDecayPerYear a year), casualtyShare of its population dies, the target's forces lose forceLossShare and take the stability and war support hits; the user suffers outrage (opinion and trust) and a home shock. A failed strike still costs the warhead and failedStrikeShare of the outrage. AI deterrence: weight deterrence on a nuclear-armed target, umbrella on a nuclear ally of the target.",
-    "programmeCost": 6,
+    "_comment": "PLACEHOLDER (nuclear). A programme (startNuclearProgramme: programmeCost political capital, needs fission) fills 1/yearsToBuild a year times research speed while it can pay moneyPerYearShare of revenue and uraniumPerYear uranium; the first weapon also needs the atomic weapons tech and is tested publicly (testOpinion hit with everyone). Then warheadsPerYear are added up to maxWarheads. Others find out about a programme at revealPerYearPerKnowledge x knowledge a year. A strike (launchStrike, cooldownDays apart) uses the best delivery (bomber, missile, submarine) with its reliability, cut by the target's air force (airDefence) or missile defence tech (missileDefence); on success the province is devastated (heals devastationDecayPerYear a year), casualtyShare of its population dies, the target's forces lose forceLossShare and take the stability and war support hits; the user suffers outrage (opinion and trust) and a home shock. A failed strike still costs the warhead and failedStrikeShare of the outrage. AI deterrence: weight deterrence on a nuclear-armed target, umbrella on a nuclear ally of the target. Nations with fission keep uraniumReserve of uranium out of reach of power use, so a programme can draw on it.",
+    "programmeCost": 4,
     "yearsToBuild": 6,
     "moneyPerYearShare": 0.12,
     "uraniumPerYear": 0.04,
@@ -732,6 +732,7 @@
     "deterrence": 2.5,
     "umbrella": 1.2,
     "aiLaunchLosing": 3,
-    "aiLaunchBase": -4
+    "aiLaunchBase": -4,
+    "uraniumReserve": 0.2
   }
 }

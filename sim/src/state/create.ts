@@ -145,8 +145,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       research: {
         techs: startTechs,
         priorities: {
-          agriculture: 0.24,
-          industry: 0.24,
+          agriculture: 0.26,
+          industry: 0.22,
           extraction: 0.2,
           science: 0.2,
           military: 0.08,

@@ -824,6 +824,7 @@ export interface Balance {
     yearsToBuild: number;
     moneyPerYearShare: number;
     uraniumPerYear: number;
+    uraniumReserve: number;
     warheadsPerYear: number;
     maxWarheads: number;
     cooldownDays: number;
