@@ -46,6 +46,8 @@ export type Action =
   | SetTitlePresetAction
   | SetMinisterAction
   | AppointGeneralAction
+  | StartNuclearProgrammeAction
+  | LaunchStrikeAction
   | FireGeneralAction
   | SetResearchPrioritiesAction
   | DeclareWarAction
@@ -115,6 +117,20 @@ export interface SetMinisterAction {
   type: 'setMinister';
   nationId: NationId;
   ministry: Ministry;
+}
+
+/** Begin a nuclear weapons programme (needs nuclear fission; costs political capital, then money and uranium). */
+export interface StartNuclearProgrammeAction {
+  type: 'startNuclearProgramme';
+  nationId: NationId;
+}
+
+/** Strike an enemy province with a nuclear weapon (only in a war; a very heavy step). */
+export interface LaunchStrikeAction {
+  type: 'launchStrike';
+  nationId: NationId;
+  warId: string;
+  province: number;
 }
 
 /** Put a general in command of this nation's side of a war (free). */

@@ -8,6 +8,15 @@ export * from './content';
 export * from './state/types';
 export * from './state/create';
 export { governmentOf, realScandal, winChance as oppositionWinChance } from './systems/opposition';
+export {
+  bestDelivery,
+  cannotStartProgramme,
+  cannotStrike,
+  deliveries,
+  deterrenceOf,
+  publiclyNuclear,
+  warheadCount,
+} from './systems/nuclear';
 export { generalAge, generalRisk, generalScore, commanderEffect } from './systems/generals';
 export { ageOf, coupChancePerYear, yearOf } from './systems/leaders';
 export * from './actions/types';

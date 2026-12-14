@@ -14,7 +14,7 @@ outside its band. Options: `--seeds 1,2,3`, `--years 30`, `--nations 6`. The met
 | stab.min  | lowest stability any nation ever had                                    | at least 0.25 |
 | cap%      | share of time the worst traded price sat at its cap                     | under 5%      |
 | reserves% | finite reserves left at year 50 (of the start total, finds not counted) | 20 to 50%     |
-| techs     | techs unlocked per nation at year 50                                    | 12 to 18      |
+| techs     | techs unlocked per nation at year 50                                    | 15 to 22      |
 | res.share | mean research share of the budget (information, no band)                | n/a           |
 | trade%    | annualised value traded as a share of total output                      | 5 to 15%      |
 | zero$%    | nations with an empty treasury at year 50                               | under 33%     |
@@ -132,3 +132,11 @@ Also fixed a backstory test that assumed a province changes hands only once.
   pushed more nations to zero treasury (50 to 67% of runs vs 33%), so costScale stays at 1 and
   the band is now 12 to 18 techs at year 50 (start techs included). Nations land at 15.5 to 17.
 - Other known misses are unchanged (price caps, trade share, reserves, zero treasuries: noisy).
+
+## After the nuclear and air/naval branches (placeholder numbers)
+
+Research has eight branches and 42 techs, so the tech-count band is now 15 to 22. Demand for
+goods, rare metals, timber and ore counts only the civilian and military tech base (air, naval and
+nuclear techs add none), and the AI's tech-lag signal ignores them too. Price caps came back in
+2 of 8 seeds (about 12 to 14% of the time); the AI starts nuclear programmes rarely or never in
+the default worlds (it needs uranium on hand, so uranium-poor nations stay out). See `docs/nuclear.md`.

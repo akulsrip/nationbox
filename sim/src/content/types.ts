@@ -73,7 +73,8 @@ export interface EraDef {
   techBaseline: number;
 }
 
-export type BranchId = 'agriculture' | 'industry' | 'extraction' | 'science' | 'military';
+export type BranchId =
+  'agriculture' | 'industry' | 'extraction' | 'science' | 'military' | 'air' | 'naval' | 'nuclear';
 
 export type TechEffectKind =
   | 'foodYield'
@@ -82,6 +83,10 @@ export type TechEffectKind =
   | 'extractionEfficiency'
   | 'researchSpeed'
   | 'attack'
+  /** Raises air strength and air superiority. */
+  | 'airPower'
+  /** Raises naval strength and blockade power. */
+  | 'navyPower'
   | 'defence'
   /** Raises supply (ore and fuel go further at the front). */
   | 'supply'
@@ -294,6 +299,9 @@ export interface NewspaperContent {
     | 'incident'
     | 'resignation'
     | 'rumour'
+    | 'nuclearProgramme'
+    | 'nuclearTest'
+    | 'nuclearStrike'
     | 'coup'
     | 'assassination'
     | 'succession'
@@ -810,6 +818,37 @@ export interface Balance {
     /** Share of the old leader's traits an heir keeps in a monarchy. */
     heirTraitShare: number;
   };
+  /** PLACEHOLDER nuclear weapons (data/balance.json "nuclear"; see docs/nuclear.md). */
+  nuclear: {
+    programmeCost: number;
+    yearsToBuild: number;
+    moneyPerYearShare: number;
+    uraniumPerYear: number;
+    uraniumReserve: number;
+    warheadsPerYear: number;
+    maxWarheads: number;
+    cooldownDays: number;
+    reliability: { bomber: number; missile: number; submarine: number };
+    airDefence: number;
+    missileDefence: number;
+    failedStrikeShare: number;
+    devastationDecayPerYear: number;
+    casualtyShare: number;
+    forceLossShare: number;
+    targetStability: number;
+    targetWarSupport: number;
+    userStability: number;
+    userWarSupport: number;
+    userApproval: number;
+    outrageOpinion: number;
+    outrageTrust: number;
+    testOpinion: number;
+    revealPerYearPerKnowledge: number;
+    deterrence: number;
+    umbrella: number;
+    aiLaunchLosing: number;
+    aiLaunchBase: number;
+  };
   /** PLACEHOLDER generals (data/balance.json "generals"; see docs/generals.md). */
   generals: {
     count: number;
@@ -1017,6 +1056,10 @@ export interface EventConditions {
   unrestAbove?: number;
   /** Law category at or below a level. */
   lawAtMost?: Partial<Record<LawCategoryId, number>>;
+  /** The nation knows this tech. */
+  tech?: string;
+  /** The nation has a nuclear programme or arsenal. */
+  nuclearProgramme?: boolean;
 }
 
 export interface EventEffects {
@@ -1031,6 +1074,8 @@ export interface EventEffects {
   civilianIndustry?: number;
   /** Approval change per faction; `minister` is the target minister's faction, `all` every faction. */
   approval?: Partial<Record<FactionId | 'minister' | 'all', number>>;
+  /** Contaminate a random province of the nation (devastation raised to at least this). */
+  contaminate?: number;
   /** Years of rule the leader is spared in the eyes of the public (eases incumbency fatigue). */
   fatigue?: number;
   /** Added to the parliamentary mandate (an election campaign). */

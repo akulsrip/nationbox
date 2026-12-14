@@ -570,6 +570,115 @@
           }
         }
       ]
+    },
+    {
+      "id": "reactor_accident",
+      "title": "Reactor accident",
+      "text": "A power reactor fails and releases radiation over the surrounding countryside. Evacuations are under way.",
+      "severity": "major",
+      "chancePerYear": 0.012,
+      "cooldownYears": 10.0,
+      "when": {
+        "tech": "nuclear_fission"
+      },
+      "options": [
+        {
+          "id": "contain",
+          "label": "Evacuate and contain",
+          "text": "Spend heavily on evacuation and clean-up.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.3,
+            "contaminate": 0.5,
+            "stability": -0.03,
+            "population": -0.002
+          }
+        },
+        {
+          "id": "coverup",
+          "label": "Play it down",
+          "text": "Minimise the damage and the reporting.",
+          "cost": 2,
+          "effects": {
+            "contaminate": 0.8,
+            "population": -0.01,
+            "stability": -0.06,
+            "approval": {
+              "all": -0.04
+            },
+            "schedule": [
+              {
+                "event": "scapegoatBacklash",
+                "delayYears": 3,
+                "chance": 0.5
+              }
+            ]
+          },
+          "default": true
+        },
+        {
+          "id": "blame",
+          "label": "Blame the industry minister",
+          "text": "Dismiss the minister for lax safety rules.",
+          "cost": 3,
+          "effects": {
+            "fireMinister": true,
+            "contaminate": 0.6,
+            "treasuryYears": -0.15,
+            "stability": -0.04,
+            "approval": {
+              "minister": -0.1
+            },
+            "schedule": [
+              {
+                "event": "scapegoatBacklash",
+                "delayYears": 3,
+                "chance": 0.7
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_accident",
+      "title": "Nuclear test accident",
+      "text": "A test of the nuclear programme goes wrong and contaminates a region. Foreign powers are asking questions.",
+      "severity": "major",
+      "chancePerYear": 0.04,
+      "cooldownYears": 4.0,
+      "when": {
+        "nuclearProgramme": true
+      },
+      "options": [
+        {
+          "id": "open",
+          "label": "Admit and clean up",
+          "text": "Admit the accident and pay for the clean-up.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.2,
+            "contaminate": 0.4,
+            "stability": -0.02
+          }
+        },
+        {
+          "id": "secret",
+          "label": "Keep it secret",
+          "text": "Seal off the region and deny everything.",
+          "cost": 2,
+          "effects": {
+            "contaminate": 0.7,
+            "population": -0.008,
+            "stability": -0.05,
+            "approval": {
+              "workers": -0.05,
+              "ideological": -0.05
+            }
+          },
+          "default": true
+        }
+      ]
     }
   ]
 }

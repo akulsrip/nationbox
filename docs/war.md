@@ -79,6 +79,10 @@ Code in `sim/src/systems/fleets.ts`. Save schema v25 (`Nation.air`, `.navy`, `.b
 
 Each side has a commander that moves attack, defence and supply; see `docs/generals.md`.
 
+## Nuclear weapons
+
+See `docs/nuclear.md`.
+
 ## Deferred
 
 Generals and coup risk, encirclement, naval invasions, partisan fronts and rebellions, nukes,

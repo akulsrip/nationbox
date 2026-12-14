@@ -16,8 +16,8 @@ export const isCoastal = (state: Pick<GameState, 'map'>, nation: Nation): boolea
 
 /** The attacker's share of the combined air power of two nations, 0..1 (0.5 when neither has any). */
 export function airShare(a: Nation, b: Nation, content: Content): number {
-  const x = a.air * techMultiplier(a, 'attack', content);
-  const y = b.air * techMultiplier(b, 'attack', content);
+  const x = a.air * techMultiplier(a, 'attack', content) * techMultiplier(a, 'airPower', content);
+  const y = b.air * techMultiplier(b, 'attack', content) * techMultiplier(b, 'airPower', content);
   return x + y > 1e-9 ? x / (x + y) : 0.5;
 }
 
@@ -39,10 +39,16 @@ export function updateFleets(state: GameState, nation: Nation, content: Content)
     nation.stockpile.fuel = Math.max(0, nation.stockpile.fuel - n * cost.fuel);
     return have + n;
   };
-  nation.air = grow(nation.air, military * w.air.perMilitaryIndustry * boost, w.air);
+  nation.air = grow(
+    nation.air,
+    military * w.air.perMilitaryIndustry * boost * techMultiplier(nation, 'airPower', content),
+    w.air,
+  );
   nation.navy = grow(
     nation.navy,
-    coastal ? military * w.navy.perMilitaryIndustry * boost : 0,
+    coastal
+      ? military * w.navy.perMilitaryIndustry * boost * techMultiplier(nation, 'navyPower', content)
+      : 0,
     w.navy,
   );
   nation.bombed = Math.max(0, nation.bombed - w.air.bombRecoveryPerYear * dt);
