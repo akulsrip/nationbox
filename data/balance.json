@@ -118,7 +118,7 @@
       "uraniumPerIndustryTech": 0.0006,
       "stabilityPerGoodsShortage": -0.08,
       "rareMilitaryPenalty": 0.3,
-      "rareResearchPenalty": 0.15,
+      "rareResearchPenalty": 0.08,
       "uraniumCivilianPenalty": 0.08
     },
     "construction": {
@@ -292,7 +292,8 @@
     "transitShare": 0.5,
     "transitCut": 0.08,
     "incomeAdvance": 0.5,
-    "cashFloorYears": 0.2
+    "cashFloorYears": 0.2,
+    "importBudgetShare": 0.4
   },
   "war": {
     "_comment": "PLACEHOLDER (war layer). Forces follow military industry. Every combatEveryDays, each war resolves combat along its fronts: every pair of adjacent provinces held by opposite sides. A side's forces in the war are spread over its pairs; the side that advances attacks, the other defends (stance, terrain, entrenchment, supply). A province falls when progress reaches 1. War score is the population-weighted share of enemy provinces occupied minus own provinces lost. See docs/war.md.",

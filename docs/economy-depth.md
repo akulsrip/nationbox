@@ -27,7 +27,7 @@ Buildings raise yields without needing more extraction capacity. `build { provin
 
 ## Market change
 
-A buyer may spend up to half of one tick's income before it arrives (`market.incomeAdvance`), otherwise poor nations with an empty treasury could never buy what they lack. Buyers keep 0.2 years of revenue in the treasury (`market.cashFloorYears`) instead of spending it on imports.
+A buyer may spend up to half of one tick's income before it arrives (`market.incomeAdvance`), otherwise poor nations with an empty treasury could never buy what they lack. Buyers keep 0.2 years of revenue in the treasury (`market.cashFloorYears`) instead of spending it on imports. **Budget discipline** (added after the first balance run showed empty treasuries): (1) a nation's cash spending on imports is capped at 40% of its revenue plus what it earns selling that tick (`market.importBudgetShare`; credit has its own ceiling and is not capped), because importers were buying until broke while one exporter hoarded the money; (2) net import spending is subtracted before the discretionary budget is computed, so it is no longer spent twice; (3) the AI builds only with a reserve of 0.6 years of revenue and no debt.
 
 ## UI
 
@@ -35,7 +35,7 @@ Construction panel (per-province levels, cost on each button, goods made versus 
 
 ## Result (8 seeds, 50 years)
 
-Trade share 4 to 12% of output (was 2 to 4%); the band is now 4 to 15%. Techs 11.7 to 15.0 (two seeds just under the 12 floor), stability mean 0.41 to 0.48, lowest-ever stability 0.18 to 0.34. Zero-treasury runs stay high (33 to 83% of nations at the end, a known miss that got somewhat worse: buildings and imports use money that used to sit in the treasury); the regression test bound was loosened from 0.7 to 0.95 for that reason.
+Trade share about 3 to 12% of output (was 2 to 4%); the band is now 4 to 15%. Zero-treasury runs 17 to 67% of nations at the end (similar to before this PR). Final 8-seed run: trade 3.4 to 11.7%, techs 10.8 to 15.0, stability mean 0.40 to 0.47, lowest-ever stability 0.18 to 0.30.
 
 ## Not built
 

@@ -66,7 +66,9 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
   r.industry.military -= r.industry.military * shortfall * 0.5 * dt * 12;
 
   // Discretionary spending: share of surplus plus drawdown of treasury above the reserve.
-  const surplus = Math.max(0, revenue - upkeep);
+  // Net import spending was already paid in the market this tick, so it is not spent twice.
+  const importOutlay = Math.max(0, -nation.lastTick.trade.balance);
+  const surplus = Math.max(0, revenue - upkeep - importOutlay);
   const reserve = revenue * e.reserveYearsOfRevenue;
   const drawdown = Math.max(0, r.treasury - reserve) * e.reserveDrawdown;
   const spending = Math.min(r.treasury, (surplus * (1 - e.savingsShare) + drawdown) * dt);

@@ -32,7 +32,7 @@ import { evaluateLaw } from '../systems/parliament';
 import { conscriptionShare, yearsPerTick } from '../systems/economy';
 import { annualDemand, factoryFactor } from '../systems/resources';
 import { buildCost, cannotBuild } from '../systems/construction';
-import { proximity } from '../systems/market';
+import { debtOf, proximity } from '../systems/market';
 import { airShare, partisanLoad } from '../systems/fleets';
 import { rebelProvinces } from '../systems/rebels';
 import {
@@ -770,7 +770,8 @@ function buildOptions(state: GameState, nation: Nation, content: Content, rng: R
   ];
   const revenue = nation.lastTick.revenue;
   const treasury = nation.resources.treasury;
-  if (treasury < c.aiReserveYears * revenue) return options;
+  // Budget discipline: build only with a reserve in hand and no debt to service.
+  if (treasury < c.aiReserveYears * revenue || debtOf(state, nation.id) > 0) return options;
   const sat = nation.lastTick.resources.satisfaction;
   const price = state.market.price;
   const n = nation.provinces.length;

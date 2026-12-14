@@ -791,6 +791,8 @@ export interface Balance {
     minSeaShare: number;
     /** Share of one tick's income a buyer may spend before it arrives. */
     incomeAdvance: number;
+    /** A buyer's net import spending per year is capped at this share of its revenue plus its export earnings. */
+    importBudgetShare: number;
     /** Years of revenue a buyer keeps in the treasury instead of spending it on imports. */
     cashFloorYears: number;
     creditLimitYears: number;

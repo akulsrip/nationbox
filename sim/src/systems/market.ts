@@ -143,6 +143,11 @@ export function updateMarket(state: GameState, content: Content): void {
   );
   const importedNow = state.nations.map(() => zeroTraded());
   const moneyNet = state.nations.map(() => 0);
+  // Net import spending is capped at a share of revenue plus what the nation earns by selling
+  // (this tick), so importers cannot be drained by buying more than they can pay for.
+  const importCap = state.nations.map(
+    (nation) => m.importBudgetShare * nation.lastTick.revenue * dt,
+  );
 
   // Long-term supply contracts are filled before the open market.
   for (const d of runContracts(state, content)) {
@@ -155,6 +160,8 @@ export function updateMarket(state: GameState, content: Content): void {
     moneyNet[si] = (moneyNet[si] as number) + d.value;
     moneyNet[bi] = (moneyNet[bi] as number) - d.value;
     spendLeft[bi] = Math.max(0, (spendLeft[bi] as number) - d.value);
+    importCap[si] = (importCap[si] as number) + d.value;
+    importCap[bi] = (importCap[bi] as number) - d.value;
   }
 
   for (const r of TRADED) {
@@ -190,7 +197,8 @@ export function updateMarket(state: GameState, content: Content): void {
       let qty = Math.min(offer[s] as number, want[b] as number) * eff;
       const cut = via === null ? 0 : m.transitCut;
       const unitCost = price * (1 + shipping + cut);
-      const cash = spendLeft[b] as number;
+      // Cash is capped by the import budget; credit (limited by its own ceiling) is not.
+      const cash = Math.min(spendLeft[b] as number, Math.max(0, importCap[b] as number));
       let creditRoom = 0;
       if (via === null && rel.trust >= m.creditMinTrust && rel.opinion >= m.creditMinOpinion) {
         const limit = m.creditLimitYears * buyer.lastTick.revenue;
@@ -222,7 +230,9 @@ export function updateMarket(state: GameState, content: Content): void {
             missedYears: 0,
           });
       }
-      spendLeft[b] = cash - cashPaid;
+      spendLeft[b] = (spendLeft[b] as number) - cashPaid;
+      importCap[b] = (importCap[b] as number) - cashPaid;
+      importCap[s] = (importCap[s] as number) + sellerCash;
       offer[s] = (offer[s] as number) - qty;
       want[b] = (want[b] as number) - qty;
       rel.trade += qty * price;
