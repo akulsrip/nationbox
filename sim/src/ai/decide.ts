@@ -9,7 +9,7 @@ import type {
   PendingEvent,
   RebelPolicy,
 } from '../state/types';
-import { BUDGET_CATEGORIES, TRADED } from '../state/types';
+import { BUDGET_CATEGORIES, SECTORS, TRADED } from '../state/types';
 import type { Action } from '../actions/types';
 import type { BranchId, Content, DecreeDef, OperationId } from '../content/types';
 import { cannotIssue, decreeCost, decreeDef } from '../systems/decrees';
@@ -32,6 +32,7 @@ import { evaluateLaw } from '../systems/parliament';
 import { conscriptionShare, yearsPerTick } from '../systems/economy';
 import { annualDemand, factoryFactor } from '../systems/resources';
 import { buildCost, cannotBuild } from '../systems/construction';
+import { LEVELS, cannotSetOwnership, stepPrice } from '../systems/ownership';
 import { debtOf, proximity } from '../systems/market';
 import { airShare, partisanLoad } from '../systems/fleets';
 import { rebelProvinces } from '../systems/rebels';
@@ -269,13 +270,21 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     state,
     nation,
     'build',
-    buildOptions(state, nation, content, rng),
+    [
+      ...buildOptions(state, nation, content, rng),
+      ...ownershipOptions(state, nation, content, rng, pcBeforePact - pactCost),
+    ],
     content,
   );
   out.decisions.push(buildPick.record);
   if (buildPick.action) out.actions.push(buildPick.action);
   // Pending events: one decision each, spending what political capital is left.
-  let pcForEvents = pcBeforePact - pactCost;
+  let pcForEvents =
+    pcBeforePact -
+    pactCost -
+    (buildPick.action?.type === 'setOwnership'
+      ? content.balance.ownership.politicalCapitalCost
+      : 0);
   for (const pending of nation.events.pending) {
     const eventPick = pick(
       state,
@@ -835,6 +844,49 @@ function buildOptions(state: GameState, nation: Nation, content: Content, rng: R
   return options;
 }
 
+/** PLACEHOLDER ownership choice: governments lean to their type's preferred state share, more at war. */
+function ownershipOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
+  const o = content.balance.ownership;
+  const noise = content.balance.ai.noise;
+  const atWar = warsOf(state, nation.id).length > 0;
+  const wanted = Math.min(1, o.aiWantedState[nation.government] + (atWar ? o.aiWarState : 0));
+  const options: Option[] = [];
+  if (pc < o.politicalCapitalCost + o.aiReserve) return options;
+  for (const sector of SECTORS) {
+    const cur = nation.ownership[sector].level;
+    const share = o.stateShare[cur];
+    const target = sector === 'industry' ? wanted : wanted * 0.8;
+    for (const level of LEVELS) {
+      if (cannotSetOwnership(state, nation, sector, level, content)) continue;
+      const toward = Math.abs(o.stateShare[level] - target) < Math.abs(share - target);
+      if (!toward) continue;
+      // Do not run a treasury dry for it.
+      const price = stepPrice(nation, sector, content);
+      if (LEVELS.indexOf(level) > LEVELS.indexOf(cur) && nation.resources.treasury < price * 3) {
+        continue;
+      }
+      options.push({
+        choice: `${level === 'private' || LEVELS.indexOf(level) < LEVELS.indexOf(cur) ? 'privatise' : 'nationalise'} ${sector}`,
+        reasons: [
+          {
+            factor: atWar ? 'wants wartime control' : `${nation.government} prefers this ownership`,
+            contribution: Math.min(0.6, Math.abs(share - target)),
+          },
+          { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+        ],
+        action: { type: 'setOwnership', nationId: nation.id, sector, level },
+      });
+    }
+  }
+  return options.slice(0, 2);
+}
+
 /**
  * PLACEHOLDER pact decision (free trade, intel sharing, supply contracts, sanctions, ultimatums)
  * toward AI-controlled neighbours; ultimatums read the target through the believed (fogged) view.
@@ -858,7 +910,10 @@ function pactOptions(
     if (rel.a !== nation.id && rel.b !== nation.id) continue;
     const otherId = rel.a === nation.id ? rel.b : rel.a;
     const other = state.nations.find((n) => n.id === otherId);
-    if (!other || !other.aiControlled || warBetween(state, nation.id, otherId)) continue;
+    if (!other || warBetween(state, nation.id, otherId)) continue;
+    // A player target gets an offer to answer; at most one of each kind waits at a time.
+    if (!other.aiControlled && other.diplomacy.pactOffers.some((o) => o.from === nation.id))
+      continue;
 
     if (!rel.pacts.includes('freeTrade') && rel.deal && pc >= p.freeTradeCost) {
       if (evaluatePact(state, nation.id, otherId, 'freeTrade', content).accepts) {
@@ -952,6 +1007,7 @@ function pactOptions(
     }
     // Sanctions against a rival.
     if (
+      other.aiControlled &&
       pc >= p.sanctionCost &&
       !nation.sanctions.includes(otherId) &&
       rel.embargo === null &&

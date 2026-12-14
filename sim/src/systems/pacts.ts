@@ -2,6 +2,7 @@ import { clamp } from '../core/math';
 import type { Content } from '../content/types';
 import type {
   Contract,
+  OfferBody,
   GameState,
   Nation,
   NationId,
@@ -89,13 +90,43 @@ export function proposePact(
   const cost = pact === 'freeTrade' ? p.freeTradeCost : p.intelSharingCost;
   const paid = spend(nation, cost);
   if (!paid.ok) return paid;
+  if (!target.aiControlled) return queueOffer(state, nation, target, { kind: 'pact', pact });
   if (!ev.accepts) {
     nation.resources.politicalCapital += cost / 2;
     return fail(`${targetId} refuses`);
   }
+  enactPact(rel, pact);
+  return { ok: true };
+}
+
+export function enactPact(rel: Relation, pact: PactKind): void {
   rel.pacts.push(pact);
   if (pact === 'freeTrade') rel.deal = true;
   rel.opinion = clamp(rel.opinion + 0.05, 0, 1);
+}
+
+/** Park an offer from an AI nation for the player to answer. False if the same one waits already. */
+export function queueOffer(
+  state: GameState,
+  from: Nation,
+  target: Nation,
+  body: OfferBody,
+): PactResult {
+  const same = (o: OfferBody): boolean =>
+    o.kind === body.kind &&
+    (o.kind !== 'pact' || (body.kind === 'pact' && o.pact === body.pact)) &&
+    (o.kind !== 'contract' || (body.kind === 'contract' && o.resource === body.resource)) &&
+    (o.kind !== 'ultimatum' || (body.kind === 'ultimatum' && o.demand === body.demand));
+  if (target.diplomacy.pactOffers.some((o) => o.from === from.id && same(o.body))) {
+    return fail('an offer is already waiting');
+  }
+  target.diplomacy.pactOffers.push({
+    uid: target.diplomacy.nextOfferUid,
+    from: from.id,
+    body,
+    since: state.tick,
+  });
+  target.diplomacy.nextOfferUid += 1;
   return { ok: true };
 }
 
@@ -232,6 +263,20 @@ export function proposeContract(
   if (why) return fail(why);
   const paid = spend(nation, content.balance.pacts.contractCost);
   if (!paid.ok) return paid;
+  const target = find(state, targetId);
+  if (target && !target.aiControlled) {
+    return queueOffer(state, nation, target, { kind: 'contract', ...t });
+  }
+  enactContract(state, nation, targetId, t);
+  return { ok: true };
+}
+
+export function enactContract(
+  state: GameState,
+  nation: Nation,
+  targetId: NationId,
+  t: ContractTerms,
+): void {
   const price = state.market.price[t.resource];
   const c: Contract = {
     id: state.nextContractId,
@@ -249,7 +294,6 @@ export function proposeContract(
   state.contracts.push(c);
   const rel = relationOf(state, nation.id, targetId);
   if (rel) rel.opinion = clamp(rel.opinion + 0.03, 0, 1);
-  return { ok: true };
 }
 
 function breakContract(state: GameState, c: Contract, breaker: NationId, content: Content): void {
@@ -366,6 +410,7 @@ export function cannotUltimatum(
   targetId: NationId,
   demand: Demand,
   content: Content,
+  alreadyPaid = false,
 ): string | null {
   const p = content.balance.pacts;
   const target = find(state, targetId);
@@ -380,7 +425,7 @@ export function cannotUltimatum(
     return 'no province to demand';
   }
   if (demand === 'province' && target.provinces.length <= 3) return 'too small to lose land';
-  if (nation.resources.politicalCapital < p.ultimatumCost) {
+  if (!alreadyPaid && nation.resources.politicalCapital < p.ultimatumCost) {
     return `needs ${p.ultimatumCost} political capital`;
   }
   return null;
@@ -412,11 +457,26 @@ export function issueUltimatum(
   nation.resources.politicalCapital -= p.ultimatumCost;
   const target = find(state, targetId) as Nation;
   const rel = relationOf(state, nation.id, targetId) as Relation;
+  if (!target.aiControlled) return queueOffer(state, nation, target, { kind: 'ultimatum', demand });
   if (!ultimatumAccepted(nation, target, demand, content)) {
     rel.tension = clamp(rel.tension + p.ultimatumRefuseTension, 0, 1);
     rel.opinion = clamp(rel.opinion - p.ultimatumRefuseOpinion, 0, 1);
     return fail(`${targetId} refuses the ultimatum`);
   }
+  applyDemand(state, nation, target, demand, content);
+  return { ok: true };
+}
+
+/** The target gives in: opinion and stability fall, and the demand is carried out. */
+export function applyDemand(
+  state: GameState,
+  nation: Nation,
+  target: Nation,
+  demand: Demand,
+  content: Content,
+): void {
+  const p = content.balance.pacts;
+  const rel = relationOf(state, nation.id, target.id) as Relation;
   rel.opinion = clamp(rel.opinion - p.ultimatumAcceptOpinion, 0, 1);
   target.resources.stability = clamp(target.resources.stability - 0.04, 0, 1);
   if (demand === 'tribute') {
@@ -435,7 +495,6 @@ export function issueUltimatum(
   } else {
     makePuppet(state, nation, target);
   }
-  return { ok: true };
 }
 
 // --- Puppets --------------------------------------------------------------------------------------

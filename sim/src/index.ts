@@ -119,5 +119,12 @@ export {
   yearsAtWar,
 } from './systems/war';
 export { BRANCH_IDS, techMultiplier, nextTech, techCost, branchTechs } from './systems/research';
+export {
+  cannotSetOwnership,
+  setOwnership,
+  stepPrice,
+  economyStateShare,
+  LEVELS as OWNERSHIP_LEVELS,
+} from './systems/ownership';
 export { buildCost, cannotBuild, buildingUpkeep } from './systems/construction';
-export { BUILDINGS } from './state/types';
+export { BUILDINGS, SECTORS } from './state/types';

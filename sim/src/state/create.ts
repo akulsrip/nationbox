@@ -8,6 +8,7 @@ import { clamp, clamp01 } from '../core/math';
 import { runBackstory } from './backstory';
 import type { Content, EraDef, GovernmentType } from '../content/types';
 import { startingLeader } from '../systems/leaders';
+import { startingOwnership } from '../systems/ownership';
 import { generateCabinet } from '../systems/ministers';
 import { startingTechs } from '../systems/research';
 import { initialForces } from '../systems/war';
@@ -183,12 +184,13 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       bombed: 0,
       blockade: 0,
       occupationPolicy: 'standard',
+      ownership: startingOwnership(government),
       rebelPolicy: 'tolerate',
       fatigueRelief: 0,
       lastSecession: null,
       overlord: null,
       sanctions: [],
-      diplomacy: { betrayal: 0, offers: [], nextOfferUid: 1 },
+      diplomacy: { betrayal: 0, offers: [], pactOffers: [], nextOfferUid: 1 },
       intel: {
         share: content.balance.intel.defaultShare,
         focus: null,

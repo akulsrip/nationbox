@@ -665,6 +665,34 @@ export interface Balance {
   };
   /** PLACEHOLDER leader, coup and assassination numbers (data/balance.json "leaders"). */
   /** PLACEHOLDER rebellions, secession and incumbency fatigue (see systems/rebels.ts). */
+  ownership: {
+    /** Share of national output from each sector. */
+    sectorWeight: Record<'agriculture' | 'extraction' | 'industry', number>;
+    /** State share of a sector at each level. */
+    stateShare: Record<'private' | 'mixed' | 'state', number>;
+    /** Output lost at full state ownership of everything (scaled by weight and state share). */
+    efficiencyLoss: number;
+    /** Share of state-owned output that goes to the treasury as profit. */
+    stateProfit: number;
+    /** Wartime: military growth multiplier = 1 + warControl x (state share of industry - 0.5). */
+    warControl: number;
+    /** Compensation paid (years of revenue x weight) per step of nationalisation. */
+    compensationYears: number;
+    /** Cash received (share of the compensation price) per step of privatisation. */
+    saleShare: number;
+    politicalCapitalCost: number;
+    cooldownYears: number;
+    /** Faction approval changes per step. */
+    nationaliseBusinessHit: number;
+    nationaliseWorkersGain: number;
+    privatiseWorkersHit: number;
+    privatiseBusinessGain: number;
+    /** AI: state share of industry it wants, by government type, and extra at war. */
+    aiWantedState: Record<'democracy' | 'monarchy' | 'authoritarian', number>;
+    aiWarState: number;
+    /** The AI changes ownership only with this much political capital left over. */
+    aiReserve: number;
+  };
   rebels: {
     /** Rebels grow in a province whose unrest is above unrestThreshold while stability is below stabilityThreshold. */
     unrestThreshold: number;

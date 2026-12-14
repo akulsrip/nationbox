@@ -10,6 +10,8 @@ import type {
 import type {
   AirMission,
   BuildingKind,
+  OwnershipLevel,
+  Sector,
   OccupationPolicy,
   RebelPolicy,
   BudgetShares,
@@ -32,6 +34,8 @@ export type Action =
   | SetOccupationPolicyAction
   | SetRebelPolicyAction
   | BuildAction
+  | SetOwnershipAction
+  | AnswerOfferAction
   | ProposePactAction
   | CancelPactAction
   | ProposeContractAction
@@ -287,6 +291,22 @@ export interface BuildAction {
   nationId: NationId;
   province: number;
   kind: BuildingKind;
+}
+
+/** Answer a pact, contract or ultimatum offer from an AI nation. */
+export interface AnswerOfferAction {
+  type: 'answerOffer';
+  nationId: NationId;
+  uid: number;
+  accept: boolean;
+}
+
+/** Move a sector one step toward state (nationalise) or private (privatise) ownership. */
+export interface SetOwnershipAction {
+  type: 'setOwnership';
+  nationId: NationId;
+  sector: Sector;
+  level: OwnershipLevel;
 }
 
 /** Choose how the government answers rebel provinces (free to change; it costs revenue to run). */

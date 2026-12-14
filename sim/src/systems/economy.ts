@@ -3,6 +3,7 @@ import { approach, clamp, clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { buildingUpkeep } from './construction';
+import { ownershipEfficiency, requisition, stateProfit } from './ownership';
 import { skillEffect } from './ministers';
 import { techMultiplier } from './research';
 
@@ -27,6 +28,7 @@ export function annualOutput(nation: Nation, content: Content): number {
   return (
     (1 + skillEffect(nation, 'industry', content)) *
     (1 + nation.lawEffects.output) *
+    ownershipEfficiency(nation, content) *
     techMultiplier(nation, 'civilianOutput', content) *
     nation.resources.industry.civilian *
     e.outputPerCivilianIndustry *
@@ -50,9 +52,10 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
   const output = annualOutput(nation, content);
   const revenue =
     output *
-    nation.policy.taxRate *
-    (1 + skillEffect(nation, 'finance', content)) *
-    (1 + nation.lawEffects.revenue);
+      nation.policy.taxRate *
+      (1 + skillEffect(nation, 'finance', content)) *
+      (1 + nation.lawEffects.revenue) +
+    stateProfit(nation, output, content);
   const upkeep = r.industry.military * e.militaryUpkeep;
 
   // Revenue in, upkeep out. Unpaid upkeep makes the military industry rot.
@@ -94,6 +97,7 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
     militarySpend *
       e.militaryGrowthPerMoney *
       nation.lastTick.resources.militaryFactor *
+      requisition(state, nation, content) *
       (1 + skillEffect(nation, 'defence', content)) -
     r.industry.military * e.militaryDepreciation * dt;
   nation.extraction = Math.max(

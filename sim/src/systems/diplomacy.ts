@@ -300,6 +300,7 @@ export function updateDiplomacy(state: GameState, content: Content): void {
     n.diplomacy.betrayal = Math.max(0, n.diplomacy.betrayal - d.betrayalFadePerYear * dt);
     const expiry = Math.ceil(d.offerExpiryYears / dt);
     n.diplomacy.offers = n.diplomacy.offers.filter((o) => state.tick - o.since < expiry);
+    n.diplomacy.pactOffers = n.diplomacy.pactOffers.filter((o) => state.tick - o.since < expiry);
   }
   const every = Math.max(1, Math.round(d.blocCheckEveryYears / dt));
   if (state.tick % every === 0) updateBlocs(state, content);
