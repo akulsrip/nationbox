@@ -176,6 +176,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       laws: startingLaws(government, content),
       lawEffects: emptyLawEffects(),
       events: emptyEvents(),
+      tariff: 0,
       diplomacy: { betrayal: 0, offers: [], nextOfferUid: 1 },
       intel: {
         share: content.balance.intel.defaultShare,
@@ -265,6 +266,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     relations: relationsFromMap(map, layout.owner, nations, rng, content, backstory.grudge),
     wars: [],
     blocs: [],
+    loans: [],
     gameOver: null,
   };
 }

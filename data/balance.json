@@ -218,7 +218,22 @@
     "seaShippingPerWidth": 0.4,
     "seaMaxShipping": 0.5,
     "farDistance": 0.7,
-    "minSeaShare": 0.15
+    "minSeaShare": 0.15,
+    "creditLimitYears": 0.25,
+    "creditMinTrust": 0.4,
+    "creditMinOpinion": 0.3,
+    "interestPerYear": 0.06,
+    "repayPerYear": 0.25,
+    "defaultMissedYears": 2,
+    "defaultTrustLoss": 0.25,
+    "defaultOpinionLoss": 0.2,
+    "defaultBetrayal": 0.1,
+    "maxTariff": 0.4,
+    "tariffCost": 2,
+    "tariffVolumeLoss": 1,
+    "tariffOpinionPerYear": 0.05,
+    "transitShare": 0.5,
+    "transitCut": 0.08
   },
   "war": {
     "_comment": "PLACEHOLDER (war layer). Forces follow military industry. Every combatEveryDays, each war resolves combat along its fronts: every pair of adjacent provinces held by opposite sides. A side's forces in the war are spread over its pairs; the side that advances attacks, the other defends (stance, terrain, entrenchment, supply). A province falls when progress reaches 1. War score is the population-weighted share of enemy provinces occupied minus own provinces lost. See docs/war.md.",

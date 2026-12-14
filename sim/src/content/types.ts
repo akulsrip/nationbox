@@ -641,6 +641,21 @@ export interface Balance {
     /** Distance (map widths) at which sea trade share bottoms out and arms-race tension fades. */
     farDistance: number;
     minSeaShare: number;
+    creditLimitYears: number;
+    creditMinTrust: number;
+    creditMinOpinion: number;
+    interestPerYear: number;
+    repayPerYear: number;
+    defaultMissedYears: number;
+    defaultTrustLoss: number;
+    defaultOpinionLoss: number;
+    defaultBetrayal: number;
+    maxTariff: number;
+    tariffCost: number;
+    tariffVolumeLoss: number;
+    tariffOpinionPerYear: number;
+    transitShare: number;
+    transitCut: number;
     dealCost: number;
     embargoCost: number;
     dealMaxTension: number;
