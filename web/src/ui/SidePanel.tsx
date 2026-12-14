@@ -4,6 +4,7 @@ import type { LeaderCause, WorldMap } from '@nationbox/sim';
 import type { InboxItem, Snapshot } from '../protocol';
 import { FINITE_LABELS, ownersOf } from '../map/palette';
 import { NewsTab } from './NewsTab';
+import { Flag } from './Flag';
 import { memoKind, money, num, pct } from './format';
 import { fogNumber, knowledge, knowledgeLabel } from './fog';
 
@@ -42,7 +43,9 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
     <aside className="side" data-testid="side">
       {nation && (
         <div className="keystrip" data-testid="keystrip">
-          <strong>{nation.name}</strong>
+          <strong>
+            <Flag id={nation.id} height={18} /> {nation.name}
+          </strong>
           <span className="chip">{nation.government}</span>
           <span className="chip">{nation.provinces.length} provinces</span>
           <span className="chip">{num(nation.population)} M people</span>

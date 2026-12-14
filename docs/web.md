@@ -112,3 +112,10 @@ Tooltip breakdowns show only what the sim exposes.
 - Top bar: date and a map-layer dropdown (`data-testid=mode-select`) on the left, stat chips with icons in the middle, speed controls on the right.
 - Bottom bar: panels grouped as Economy, Politics, Foreign, War, Game, each with a small line icon (`web/src/ui/Icon.tsx`) and a red badge for pending items.
 - Side panel: a key-number strip (name, government, provinces, people, output) above the tabs.
+
+## Atlas map (UI polish, part 2)
+
+- Printed-atlas look on the dark UI: deep-blue sea with pale water-lining rings along every coast (drawn once per world), land colours blended 22% toward parchment in every map mode, finer borders (thin province lines, dark national lines, ink-blue coast), and a paper-grain noise tile fixed over the whole map.
+- Nation names are Lora small caps, letter-spaced, sized by province count and laid along the nation's longer axis (clamped to about 30 degrees), each with its flag to the left.
+- Flags are procedural (`web/src/map/flag.ts`): a pure function of the nation id (6 layouts, 3 colours from a 9-colour palette) returning plain shapes drawn by both Pixi (map) and SVG (`web/src/ui/Flag.tsx`, side panel). The customise-country screen will edit them later.
+- Hover outlines a province in white; selection is amber; your own nation is outlined in light blue.

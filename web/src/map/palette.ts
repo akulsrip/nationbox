@@ -19,10 +19,12 @@ export const MAP_MODES: { id: MapMode; label: string }[] = [
 /** Paper-and-ink palette (placeholder look). Colours are 0xRRGGBB. */
 export const INK = 0x3a2f26;
 export const PAPER = 0xf4efe4;
-export const OCEAN = 0xcfdde0;
+export const OCEAN = 0x1c3044;
+/** Parchment that land colours are blended toward, so every map mode reads as printed ink on paper. */
+export const PARCHMENT = 0xf0e6cc;
 
 const BIOME: Record<string, number> = {
-  ocean: 0xcfdde0,
+  ocean: 0x1c3044,
   mountain: 0xa89c8a,
   ice: 0xf2f4f4,
   tundra: 0xd9dccb,
@@ -99,6 +101,10 @@ export function controllersOf(snap: Snapshot, owner: readonly number[]): number[
 
 /** Fill colour of every province in the given mode. */
 export function provinceFills(map: WorldMap, snap: Snapshot, mode: MapMode): number[] {
+  return rawFills(map, snap, mode).map((c) => mix(c, PARCHMENT, 0.22));
+}
+
+function rawFills(map: WorldMap, snap: Snapshot, mode: MapMode): number[] {
   const owner = ownersOf(snap, map.provinces.length);
   const control = controllersOf(snap, owner);
   const maxima = Object.fromEntries(
