@@ -26,6 +26,7 @@ import {
   treatyDef,
 } from '../systems/diplomacy';
 import { cannotRun, runOperation, setIntel } from '../systems/intel';
+import { cannotIssue, issueDecree } from '../systems/decrees';
 import { applyOption, eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
 import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
@@ -171,6 +172,12 @@ export function applyAction(state: GameState, action: Action, content: Content):
         return { ok: false, reason: `needs ${option.cost} political capital` };
       }
       applyOption(state, nation, pending, option, content, false);
+      return { ok: true };
+    }
+    case 'issueDecree': {
+      const why = cannotIssue(state, nation, action.decree, content);
+      if (why) return { ok: false, reason: why };
+      issueDecree(state, nation, action.decree, content);
       return { ok: true };
     }
     case 'proposeLaw':

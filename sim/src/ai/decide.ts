@@ -3,7 +3,8 @@ import { Rng } from '../core/rng';
 import type { BudgetCategory, GameState, Nation, NationId, PendingEvent } from '../state/types';
 import { BUDGET_CATEGORIES } from '../state/types';
 import type { Action } from '../actions/types';
-import type { BranchId, Content, OperationId } from '../content/types';
+import type { BranchId, Content, DecreeDef, OperationId } from '../content/types';
+import { cannotIssue, decreeCost, decreeDef } from '../systems/decrees';
 import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
 import { yearsSinceLawChange } from '../actions/apply';
@@ -201,8 +202,22 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
       : intelPick.action?.type === 'setIntel'
         ? content.balance.intel.shareChangeCost
         : 0;
+  const pcBeforeDecree = pcBeforeIntel - intelCost;
+  const decreePick = pick(
+    state,
+    nation,
+    'decree',
+    decreeOptions(state, nation, content, rng, pcBeforeDecree),
+    content,
+  );
+  out.decisions.push(decreePick.record);
+  if (decreePick.action) out.actions.push(decreePick.action);
+  const decreeSpent =
+    decreePick.action?.type === 'issueDecree'
+      ? decreeCost(nation, decreeDef(content, decreePick.action.decree) as DecreeDef)
+      : 0;
   // Pending events: one decision each, spending what political capital is left.
-  let pcForEvents = pcBeforeIntel - intelCost;
+  let pcForEvents = pcBeforeDecree - decreeSpent;
   for (const pending of nation.events.pending) {
     const eventPick = pick(
       state,
@@ -678,6 +693,62 @@ function intelOptions(
         share: nation.intel.share * 2,
         focus: nation.intel.focus,
       },
+    });
+  }
+  return options;
+}
+
+/** PLACEHOLDER decree decision: what the nation needs right now versus what each decree does. */
+function decreeOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
+  const noise = content.balance.ai.noise;
+  const options: Option[] = [
+    { choice: 'issue no decree', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  const r = nation.resources;
+  const atWar = warsOf(state, nation.id).length > 0;
+  const lowStability = Math.max(0, 0.5 - r.stability);
+  const treasuryNeed = r.treasury < nation.lastTick.revenue * 0.2 ? 1 : 0;
+  for (const def of content.decrees.decrees) {
+    if (cannotIssue(state, nation, def.id, content) !== null) continue;
+    const cost = decreeCost(nation, def);
+    if (cost > pc) continue;
+    const e = def.effects;
+    let approvalGain = 0;
+    for (const [key, delta] of Object.entries(e.approval ?? {})) {
+      const targets = key === 'all' ? nation.factions : nation.factions.filter((f) => f.id === key);
+      for (const f of targets) approvalGain += f.power * (delta ?? 0) * (1.5 - f.approval) * 5;
+    }
+    const treasury = (e.treasuryYears ?? 0) + (def.money ?? 0) * -1;
+    options.push({
+      choice: `decree: ${def.name.toLowerCase()}`,
+      reasons: [
+        {
+          factor: 'stability is low',
+          contribution: 6 * (e.stability ?? 0) * (0.3 + 3 * lowStability),
+        },
+        { factor: 'war support', contribution: 3 * (e.warSupport ?? 0) * (atWar ? 2 : 0.3) },
+        { factor: 'faction approval', contribution: 1.5 * approvalGain },
+        {
+          factor: 'treasury',
+          contribution:
+            treasury > 0
+              ? 1.5 * treasury * (0.5 + treasuryNeed)
+              : 1.2 * treasury * (1 - treasuryNeed * 0.5),
+        },
+        {
+          factor: 'mandate',
+          contribution: 2 * (e.mandate ?? 0) * (nation.parliament.mandate < 0.5 ? 1 : 0.3),
+        },
+        { factor: 'political capital spent', contribution: -0.05 * cost },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: { type: 'issueDecree', nationId: nation.id, decree: def.id },
     });
   }
   return options;

@@ -187,7 +187,7 @@ export function updateEvents(state: GameState, nation: Nation, content: Content)
   return notices;
 }
 
-function applyEffects(
+export function applyEffects(
   state: GameState,
   nation: Nation,
   pending: PendingEvent,
@@ -200,6 +200,9 @@ function applyEffects(
   if (effects.warSupport) r.warSupport = clamp01(r.warSupport + effects.warSupport);
   if (effects.politicalCapital)
     r.politicalCapital = Math.max(0, r.politicalCapital + effects.politicalCapital);
+  if (effects.mandate) {
+    nation.parliament.mandate = clamp01(nation.parliament.mandate + effects.mandate);
+  }
   if (effects.treasuryYears) {
     r.treasury = Math.max(0, r.treasury + effects.treasuryYears * nation.lastTick.revenue);
   }

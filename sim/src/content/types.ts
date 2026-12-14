@@ -717,6 +717,8 @@ export interface EventEffects {
   civilianIndustry?: number;
   /** Approval change per faction; `minister` is the target minister's faction, `all` every faction. */
   approval?: Partial<Record<FactionId | 'minister' | 'all', number>>;
+  /** Added to the parliamentary mandate (an election campaign). */
+  mandate?: number;
   /** Replace the target minister at no political capital cost. */
   fireMinister?: boolean;
   /** A temporary modifier on output and stability target. */
@@ -750,6 +752,26 @@ export interface EventTemplate {
   options: EventOptionDef[];
 }
 
+/** A decree or campaign the head of government can issue (data/decrees.json). */
+export interface DecreeDef {
+  id: string;
+  name: string;
+  text: string;
+  /** Political capital. */
+  cost: number;
+  costByGovernment?: Partial<Record<GovernmentType, number>>;
+  /** Share of the nation's yearly revenue paid at once. */
+  money?: number;
+  cooldownYears: number;
+  /** Only these governments can issue it (default: all). */
+  governments?: GovernmentType[];
+  effects: EventEffects;
+}
+
+export interface DecreesContent {
+  decrees: readonly DecreeDef[];
+}
+
 export interface EventsContent {
   templates: readonly EventTemplate[];
 }
@@ -778,6 +800,7 @@ export interface Content {
   intel: IntelContent;
   treaties: TreatiesContent;
   events: EventsContent;
+  decrees: DecreesContent;
   laws: LawsContent;
   factions: readonly FactionDef[];
   governments: Readonly<Record<GovernmentType, GovernmentDef>>;
