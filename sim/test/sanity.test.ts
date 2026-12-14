@@ -44,7 +44,7 @@ function check(state: GameState): string[] {
         problems.push(`${where} ${f.id} approval ${f.approval}`);
       }
     }
-    if (r.politicalCapital > 100) problems.push(`${where} political capital over cap`);
+    if (r.politicalCapital > 60) problems.push(`${where} political capital over cap`);
   }
   for (const rel of state.relations) {
     if (!(rel.tension >= 0 && rel.tension <= 1)) problems.push(`tension ${rel.tension}`);

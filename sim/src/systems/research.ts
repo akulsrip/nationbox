@@ -80,7 +80,7 @@ export function techCost(
     if (other?.research.techs.includes(tech.id)) having += 1;
   }
   const catchUp = Math.min(r.catchupCap, r.catchupPerNation * having);
-  return tech.cost * size * (1 + r.aheadPenaltyPerYear * ahead) * (1 - catchUp);
+  return tech.cost * r.costScale * size * (1 + r.aheadPenaltyPerYear * ahead) * (1 - catchUp);
 }
 
 /**

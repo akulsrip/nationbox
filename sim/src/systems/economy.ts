@@ -140,8 +140,11 @@ export function updatePoliticalCapital(state: GameState, nation: Nation, content
       gov.perStability * nation.resources.stability +
       gov.perMandate * nation.parliament.mandate) *
     dt;
+  const p = content.balance.politics;
+  const held = nation.resources.politicalCapital;
+  const bleed = Math.max(0, held - p.politicalCapitalComfort) * p.politicalCapitalBleedPerYear * dt;
   nation.resources.politicalCapital = clamp(
-    nation.resources.politicalCapital + gain,
+    held + gain - bleed,
     0,
     content.balance.politics.maxPoliticalCapital,
   );
