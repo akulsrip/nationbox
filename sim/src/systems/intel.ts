@@ -6,7 +6,7 @@ import { yearsPerTick } from './economy';
 import { skillBalance } from './ministers';
 import { BRANCH_IDS, nextTech, techCost } from './research';
 import { pushNews } from './news';
-import { relationOf } from './war';
+import { armyStrength, relationOf } from './war';
 
 export const OPERATION_IDS: readonly OperationId[] = [
   'gatherIntel',
@@ -62,6 +62,61 @@ export function knowledgeOf(
     networkIn(observer, target.id) * b.networkKnowledgeWeight +
     (observer.intel.fresh[target.id] ?? 0) * b.freshKnowledgeWeight;
   return clamp01(Math.max(floor, earned));
+}
+
+/** What an observer believes about another nation: the truth blurred by what it does not know. */
+export interface BelievedView {
+  /** Same unit as armyStrength. */
+  army: number;
+  techLevel: number;
+  stability: number;
+  /** The knowledge (0..1) the picture is based on. */
+  knowledge: number;
+}
+
+/**
+ * The picture `observer` has of `target`. Exact for its own nation and at high knowledge; otherwise
+ * the true value shifted by the standing error, which shrinks as knowledge grows. Rough army
+ * strength is always visible, so its error band is narrower (beliefArmyShare).
+ */
+export function believedView(
+  state: Pick<GameState, 'relations'>,
+  observer: Nation,
+  target: Nation,
+  content: Content,
+): BelievedView {
+  const b = content.balance.intel;
+  const k = knowledgeOf(state, observer, target, content);
+  const army = armyStrength(target, content);
+  if (k >= 0.9 || observer.id === target.id) {
+    return {
+      army,
+      techLevel: target.techLevel,
+      stability: target.resources.stability,
+      knowledge: k,
+    };
+  }
+  const err = observer.intel.error[target.id] ?? { army: 0, tech: 0, stability: 0 };
+  const w = (1 - k) * b.beliefWidth;
+  return {
+    army: Math.max(0, army * (1 + err.army * w * b.beliefArmyShare)),
+    techLevel: clamp01(target.techLevel + err.tech * w * b.beliefTechShare),
+    stability: clamp01(target.resources.stability + err.stability * w * b.beliefStabilityShare),
+    knowledge: k,
+  };
+}
+
+/** Army strength of `nation` as `observer` sees it (the truth for its own nation). */
+export function believedArmy(
+  state: Pick<GameState, 'relations' | 'nations'>,
+  observerId: NationId,
+  nation: Nation,
+  content: Content,
+): number {
+  const observer = state.nations.find((n) => n.id === observerId);
+  return observer
+    ? believedView(state, observer, nation, content).army
+    : armyStrength(nation, content);
 }
 
 /** Probability that an operation succeeds (counterIntel always does). */
@@ -165,6 +220,12 @@ export function runOperation(
     text = 'The operation failed.';
   } else if (id === 'gatherIntel') {
     nation.intel.fresh[target.id] = 1;
+    const err = nation.intel.error[target.id];
+    if (err) {
+      err.army *= b.gatherSharpen;
+      err.tech *= b.gatherSharpen;
+      err.stability *= b.gatherSharpen;
+    }
     nation.intel.network[target.id] = clamp01(networkIn(nation, target.id) + 0.05);
     text = 'Fresh reports on their armies, tech and finances.';
   } else if (id === 'stealTech') {
@@ -316,6 +377,21 @@ export function updateIntel(state: GameState, nation: Nation, content: Content):
     intel.fresh[other.id] = Math.max(0, f - b.freshDecayPerYear * dt);
   }
   intel.counter = Math.max(0, intel.counter - b.counterDecayPerYear * dt);
+  const rng = Rng.fromSeed('belief', state.seed, state.tick, nation.id);
+  const walk = Math.sqrt(dt) * b.beliefDriftPerYear;
+  for (const other of others) {
+    const e = intel.error[other.id] ?? { army: 0, tech: 0, stability: 0 };
+    const step = (v: number): number =>
+      Math.min(
+        1,
+        Math.max(-1, v * (1 - b.beliefDecayPerYear * dt) + (rng.next() - 0.5) * 2 * walk * 0.3),
+      );
+    intel.error[other.id] = {
+      army: step(e.army),
+      tech: step(e.tech),
+      stability: step(e.stability),
+    };
+  }
 }
 
 /** Share of hidden unrest the agency also suppresses as secret police (0 in democracies). */

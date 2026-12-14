@@ -53,6 +53,8 @@ export { domesticPaper, issueOf, issueTicks, pressLevel, worldPaper } from './sy
 export type { DomesticPaper, DomesticStory, Paper, Story } from './systems/news';
 export {
   OPERATION_IDS,
+  believedArmy,
+  believedView,
   cannotRun,
   counterLevel,
   knowledgeOf,

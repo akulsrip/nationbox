@@ -172,6 +172,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         focus: null,
         network: {},
         fresh: {},
+        error: {},
         counter: 0,
         nextOpAt: 0,
         log: [],
