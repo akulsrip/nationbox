@@ -143,6 +143,17 @@ export function updateForces(state: GameState, nation: Nation, content: Content)
 
 // --- Queries -------------------------------------------------------------------------------
 
+/** Years since the world was last at war (0 while a war is on; since the start if none ended). */
+export function calmYears(state: GameState, content: Content): number {
+  if (state.wars.length > 0) return 0;
+  const dpt = DAYS_PER_TICK[state.config.tickLength];
+  const truce = Math.round((content.balance.war.truceYears * 365) / dpt);
+  let lastEnd = 0;
+  for (const r of state.relations)
+    if (r.truceUntil > 0) lastEnd = Math.max(lastEnd, r.truceUntil - truce);
+  return ((state.tick - lastEnd) * dpt) / 365;
+}
+
 export function warBetween(state: GameState, a: NationId, b: NationId): War | undefined {
   return state.wars.find(
     (w) => (w.attacker === a && w.defender === b) || (w.attacker === b && w.defender === a),

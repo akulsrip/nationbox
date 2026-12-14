@@ -63,6 +63,7 @@ import {
   warBetween,
   warScore,
   warsOf,
+  calmYears,
 } from '../systems/war';
 import type { DecisionRecord, Reason } from './types';
 
@@ -1700,6 +1701,7 @@ function warOptions(
   ];
   const mine = armyStrength(nation, content);
   const atWarCount = warsOf(state, nation.id).length;
+  const calm = calmYears(state, content);
 
   // Start a war on a neighbour.
   for (const rel of state.relations) {
@@ -1739,6 +1741,10 @@ function warOptions(
       {
         factor: cb === 'none' ? 'no casus belli' : `casus belli: ${cb}`,
         contribution: cb === 'none' ? -0.4 : 0.2,
+      },
+      {
+        factor: 'long peace in the world',
+        contribution: a.peaceRestlessness * Math.min(1, calm / a.peaceRestYears),
       },
       { factor: 'treaty with them', contribution: rel.treaty ? -1 : 0 },
       {

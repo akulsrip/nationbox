@@ -89,3 +89,7 @@ Generals and coup risk, encirclement, naval invasions, partisan fronts and rebel
 nuclear techs, air techs, alliances and blocs (wars are one nation against one), full elimination
 of a nation (a rump of `minProvincesLeft` provinces always survives), peace terms other than
 territory and puppets, and reparations.
+
+## War appetite in long peace
+
+The AI war decision has a "long peace in the world" reason: `war.ai.peaceRestlessness` (0.6) times the share of `peaceRestYears` (10) the world has been without any war (`calmYears`, derived from relation truces, so no saved state). It self-regulates: any war resets it. In a 16-seed run, worlds with zero wars in 50 years fell from 7 to 2; wars per world stay 0 to 8.
