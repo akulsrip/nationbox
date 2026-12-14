@@ -147,9 +147,12 @@ export function annualDemand(nation: Nation, content: Content): Record<TradedRes
     rareMetals: (civ + mil) * a.rarePerIndustryTech * techs,
     uranium: civ * a.uraniumPerIndustryTech * techsIn(nation, content, 'industry'),
     food: nation.population * x.foodPerMillion,
-    timber: civ * x.civilianUse.timber,
-    ore: civ * x.civilianUse.ore + mil * x.militaryUse.ore,
-    fuel: civ * x.civilianUse.fuel + mil * x.militaryUse.fuel,
+    timber:
+      civ * x.civilianUse.timber * Math.max(x.era.timberFloor, 1 - x.era.timberPerTech * techs),
+    ore: (civ * x.civilianUse.ore + mil * x.militaryUse.ore) * (1 + x.era.orePerTech * techs),
+    fuel:
+      (civ * x.civilianUse.fuel + mil * x.militaryUse.fuel) *
+      (1 + x.era.fuelPerIndustryTech * techsIn(nation, content, 'industry')),
   };
 }
 

@@ -250,8 +250,14 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
   out.decisions.push(pactPick.record);
   // An ultimatum is moot if a war was declared on the same neighbour this very tick.
   const warDeclared = out.actions.some((a) => a.type === 'declareWar');
+  // Nor if a treaty with the same neighbour was proposed this tick (a treaty forbids ultimatums).
+  const treatyWith =
+    diplomacyPick.action?.type === 'proposeTreaty' ? diplomacyPick.action.target : null;
   const pa =
-    pactPick.action?.type === 'issueUltimatum' && warDeclared ? undefined : pactPick.action;
+    pactPick.action?.type === 'issueUltimatum' &&
+    (warDeclared || pactPick.action.target === treatyWith)
+      ? undefined
+      : pactPick.action;
   if (pa) out.actions.push(pa);
   const pactCost = !pa
     ? 0

@@ -6,6 +6,7 @@ import treatiesJson from '../../../data/treaties.json' with { type: 'json' };
 import lawsJson from '../../../data/laws.json' with { type: 'json' };
 import governmentsJson from '../../../data/governments.json' with { type: 'json' };
 import titlesJson from '../../../data/titles.json' with { type: 'json' };
+import ideologiesJson from '../../../data/ideologies.json' with { type: 'json' };
 import erasJson from '../../../data/eras.json' with { type: 'json' };
 import techsJson from '../../../data/techs.json' with { type: 'json' };
 import decreesJson from '../../../data/decrees.json' with { type: 'json' };
@@ -18,6 +19,7 @@ import type {
   FactionDef,
   GovernmentDef,
   GovernmentType,
+  IdeologyDef,
   IntelContent,
   NewspaperContent,
   EventsContent,
@@ -47,6 +49,7 @@ function buildContent(): Content {
     treaties: treatiesJson as unknown as TreatiesContent,
     events: eventsJson as unknown as EventsContent,
     decrees: decreesJson as unknown as DecreesContent,
+    ideologies: ideologiesJson.ideologies as IdeologyDef[],
     factions,
     governments,
     titles,

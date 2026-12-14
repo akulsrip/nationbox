@@ -1,15 +1,16 @@
-import { defaultContent, knowledgeOf } from '@nationbox/sim';
+import { defaultContent, ideologyDef, knowledgeOf } from '@nationbox/sim';
 import type { WorldMap } from '@nationbox/sim';
 import type { Snapshot } from '../protocol';
 
 export type MapMode =
-  'political' | 'terrain' | 'resources' | 'culture' | 'unrest' | 'war' | 'intel';
+  'political' | 'terrain' | 'resources' | 'culture' | 'ideology' | 'unrest' | 'war' | 'intel';
 
 export const MAP_MODES: { id: MapMode; label: string }[] = [
   { id: 'political', label: 'Political' },
   { id: 'terrain', label: 'Terrain' },
   { id: 'resources', label: 'Resources' },
   { id: 'culture', label: 'Culture' },
+  { id: 'ideology', label: 'Ideology' },
   { id: 'unrest', label: 'Unrest' },
   { id: 'war', label: 'War' },
   { id: 'intel', label: 'Intel' },
@@ -119,6 +120,10 @@ export function provinceFills(map: WorldMap, snap: Snapshot, mode: MapMode): num
         return mix(biomeColour(p.biome), 0xffffff, 0.1 * (1 - p.elevation));
       case 'culture':
         return cultureColour(p.culture);
+      case 'ideology': {
+        const n = snap.nations[owner[p.id] as number];
+        return n ? Number(ideologyDef(defaultContent, n.ideology).color) : 0xcccccc;
+      }
       case 'unrest': {
         const u = snap.provinceState[p.id]?.unrest ?? 0;
         return mix(0xe9e2d0, 0xc0392b, Math.min(1, u * 1.6));

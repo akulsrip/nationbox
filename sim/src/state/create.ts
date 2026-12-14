@@ -9,6 +9,7 @@ import { runBackstory } from './backstory';
 import type { Content, EraDef, GovernmentType } from '../content/types';
 import { startingLeader } from '../systems/leaders';
 import { startingOwnership } from '../systems/ownership';
+import { pickIdeology } from '../systems/ideology';
 import { initialPopulation } from '../systems/population';
 import { generateCabinet } from '../systems/ministers';
 import { startingTechs } from '../systems/research';
@@ -102,6 +103,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
   });
   const titleRng = Rng.fromSeed('titles', options.seed);
   const govRng = Rng.fromSeed('government', options.seed);
+  const ideoRng = Rng.fromSeed('ideology', options.seed);
   const techRng = Rng.fromSeed('tech', options.seed);
   const meanPopulation =
     layout.nations.reduce(
@@ -136,6 +138,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       name: nationNames[i] as string,
       culture,
       government,
+      ideology: pickIdeology(startDate.year, government, ideoRng, content),
       titlePreset: pickPreset(government, titleRng, era, content),
       techLevel: startTechs.length / Math.max(1, content.techs.length),
       research: {

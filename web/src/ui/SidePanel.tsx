@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { yearOf } from '@nationbox/sim';
+import { defaultContent, ideologyDef, yearOf } from '@nationbox/sim';
 import type { LeaderCause, WorldMap } from '@nationbox/sim';
 import type { InboxItem, Snapshot } from '../protocol';
 import { FINITE_LABELS, ownersOf } from '../map/palette';
 import { NewsTab } from './NewsTab';
-import { money, num, pct } from './format';
+import { memoKind, money, num, pct } from './format';
 import { fogNumber, knowledge, knowledgeLabel } from './fog';
 
 interface Props {
@@ -57,7 +57,10 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
           <h2>Inbox</h2>
           {inbox.length === 0 && <p className="muted">Nothing yet.</p>}
           {inbox.map((m, i) => (
-            <p key={`${m.date}-${i}`} className={m.major ? 'major' : ''}>
+            <p
+              key={`${m.date}-${i}`}
+              className={`memo ${memoKind(m.date)}${m.major ? ' major' : ''}`}
+            >
               <span className="muted">{m.date}</span> {m.text}
             </p>
           ))}
@@ -109,6 +112,8 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
             <dl>
               <dt>Government</dt>
               <dd>{nation.government}</dd>
+              <dt>Ideology</dt>
+              <dd>{ideologyDef(defaultContent, nation.ideology).name}</dd>
               <dt>Leader</dt>
               <dd data-testid="leader">
                 {nation.leader.name}, {Math.round(yearOf(snap) - nation.leader.birthYear)}
