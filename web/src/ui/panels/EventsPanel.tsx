@@ -1,5 +1,6 @@
-import { defaultContent, eventTemplate } from '@nationbox/sim';
+import { defaultContent, eventTemplate, formatDate } from '@nationbox/sim';
 import type { EventEffects } from '@nationbox/sim';
+import { memoKind } from '../format';
 import type { PanelProps } from './types';
 
 function effectText(e: EventEffects): string {
@@ -23,7 +24,7 @@ function effectText(e: EventEffects): string {
   return parts.join(', ') || 'no direct effect';
 }
 
-export function EventsPanel({ nation, act }: PanelProps) {
+export function EventsPanel({ snap, nation, act }: PanelProps) {
   const pc = nation.resources.politicalCapital;
   const ev = nation.events;
   return (
@@ -36,7 +37,11 @@ export function EventsPanel({ nation, act }: PanelProps) {
       {ev.pending.map((p) => {
         const tpl = eventTemplate(defaultContent, p.template);
         return (
-          <section className="law-doc" key={p.uid} data-testid={`event-${p.template}`}>
+          <section
+            className={`memo-card ${memoKind(formatDate(snap.date))}`}
+            key={p.uid}
+            data-testid={`event-${p.template}`}
+          >
             <h3>{tpl.title}</h3>
             <p>
               {tpl.text}

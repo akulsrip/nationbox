@@ -18,6 +18,7 @@ import { updateFleets } from './systems/fleets';
 import { updateInteractions } from './systems/interactions';
 import { updateUnrest } from './systems/cultures';
 import { updateRebels } from './systems/rebels';
+import { updateIdeology } from './systems/ideology';
 import { updateClasses } from './systems/population';
 import { updateDiplomacy } from './systems/diplomacy';
 import { updatePacts } from './systems/pacts';
@@ -96,6 +97,12 @@ export function tick(
     updateUnrest(state, nation, content);
     updateRebels(state, nation, content);
     updateClasses(state, nation, content);
+    updateIdeology(
+      state,
+      nation,
+      Rng.fromSeed('ideologyDrift', state.seed, state.tick, nation.id),
+      content,
+    );
     updatePolitics(state, nation, content);
     const electionRng = Rng.fromSeed('election', state.seed, state.tick, nation.id);
     const elected = updateParliament(state, nation, electionRng, content);

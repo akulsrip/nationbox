@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 29;
+export const SCHEMA_VERSION = 30;
 
 export type NationId = string;
 
@@ -185,6 +185,8 @@ export interface Nation {
   /** Index into map.cultures: the culture of the capital province. */
   culture: number;
   government: GovernmentType;
+  /** Id of the ideology (data/ideologies.json); see systems/ideology.ts. */
+  ideology: string;
   /** Id of the title preset (data/titles.json) naming the state and its offices. */
   titlePreset: string;
   /** Share of all techs unlocked, 0..1 (kept up to date as techs unlock). */

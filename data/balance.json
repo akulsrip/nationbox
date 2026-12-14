@@ -121,6 +121,12 @@
       "rareResearchPenalty": 0.08,
       "uraniumCivilianPenalty": 0.08
     },
+    "era": {
+      "timberPerTech": 0.03,
+      "timberFloor": 0.55,
+      "fuelPerIndustryTech": 0.012,
+      "orePerTech": 0.008
+    },
     "construction": {
       "maxLevel": 3,
       "costYears": {
@@ -167,6 +173,16 @@
     "grudgeFadePerYear": 0.05,
     "techSizeSpread": 0.05,
     "techNoise": 0.03
+  },
+  "ideology": {
+    "_comment": "PLACEHOLDER ideologies. Same ideology raises opinion between nations, close ones a little, opposed ones lower it; treaties are easier between similar nations and an alliance across opposed ideologies angers the ideological bloc. The bloc is calmer when the nation's ideology fits its government type. A new leader may bring another ideology; ideologies spread slowly from well-liked neighbours.",
+    "opinionPerAffinity": 0.12,
+    "dealPerAffinity": 0.15,
+    "fitApproval": 0.2,
+    "leaderShiftChance": 0.25,
+    "spreadChancePerYear": 0.03,
+    "spreadOpinion": 0.65,
+    "shiftApprovalHit": 0.08
   },
   "population": {
     "_comment": "PLACEHOLDER population groups (systems/population.ts). Four classes (workers, farmers, middle, elite) whose shares follow industrialisation; each has a living standard (food, goods, welfare, taxes, stability) and an opinion that follows it. Opinion blends into the matching faction's approval target (workers faction <- workers, business <- elite, ideological bloc <- middle, regional groups <- province living standards). Poverty in a minority province raises its separatist unrest.",

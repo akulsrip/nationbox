@@ -1,5 +1,6 @@
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import { useEffect, useRef, useState } from 'react';
+import { defaultContent } from '@nationbox/sim';
 import type { Stance, WorldMap } from '@nationbox/sim';
 import type { MapGeometry, Snapshot } from '../protocol';
 import { INK, OCEAN, controllersOf, nationColour, ownersOf, provinceFills } from './palette';
@@ -443,6 +444,19 @@ function Legend({ mode }: { mode: MapMode }) {
           </div>
         ))}
         <div className="muted">paler = poor in finite resources, greener = more food</div>
+      </div>
+    );
+  }
+  if (mode === 'ideology') {
+    return (
+      <div className="legend">
+        {defaultContent.ideologies.map((i) => (
+          <div key={i.id}>
+            <i style={{ background: hex(Number(i.color)) }} />
+            {i.name}
+          </div>
+        ))}
+        <div className="muted">Each nation is coloured by its ideology</div>
       </div>
     );
   }

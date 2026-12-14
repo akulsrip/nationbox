@@ -128,4 +128,5 @@ export {
 } from './systems/ownership';
 export { buildCost, cannotBuild, buildingUpkeep } from './systems/construction';
 export { BUILDINGS, SECTORS, CLASSES } from './state/types';
+export { affinity, ideologyDef, pickIdeology } from './systems/ideology';
 export { provinceLiving, classTargets } from './systems/population';

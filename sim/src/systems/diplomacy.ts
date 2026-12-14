@@ -1,3 +1,4 @@
+import { affinity } from './ideology';
 import { approach, clamp01 } from '../core/math';
 import type { Content, FactionId, TreatyDef, TreatyKind } from '../content/types';
 import type { Bloc, GameState, Nation, NationId, Relation, War } from '../state/types';
@@ -123,6 +124,12 @@ export function evaluateTreaty(
           : d.threatWeight * sharedThreat(state, proposer, target, content),
     },
     {
+      factor: 'ideology',
+      contribution:
+        content.balance.ideology.dealPerAffinity *
+        affinity(content, nationOf(state, proposer).ideology, nationOf(state, target).ideology),
+    },
+    {
       factor: 'common enemy',
       contribution: haveCommonEnemy(state, proposer, target) ? d.commonEnemyBonus : 0,
     },
@@ -156,7 +163,11 @@ function shiftApprovals(nation: Nation, kind: TreatyKind, other: Nation, content
   for (const f of nation.factions) {
     f.approval = clamp01(f.approval + 0.05 * (def.stance[f.id as FactionId] ?? 0));
   }
-  if (def.rank >= 3 && nation.government !== other.government) {
+  if (
+    def.rank >= 3 &&
+    (nation.government !== other.government ||
+      affinity(content, nation.ideology, other.ideology) < 0)
+  ) {
     const f = nation.factions.find((x) => x.id === 'ideological');
     if (f) f.approval = clamp01(f.approval - content.balance.diplomacy.ideologyApprovalHit);
   }
@@ -275,6 +286,7 @@ export function updateDiplomacy(state: GameState, content: Content): void {
         d.opinionPerTension * rel.tension +
         (rel.deal ? d.opinionPerDeal : 0) +
         (a.culture === b.culture ? d.opinionPerKin : 0) +
+        content.balance.ideology.opinionPerAffinity * affinity(content, a.ideology, b.ideology) +
         (rel.treaty ? d.opinionPerTreaty : 0) +
         (rel.embargo !== null ? d.opinionPerEmbargo : 0) +
         (d.opinionPerGrudge * (rel.grudge.a + rel.grudge.b)) / 2 +

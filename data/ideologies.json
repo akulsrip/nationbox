@@ -1,0 +1,68 @@
+{
+  "_comment": "PLACEHOLDER ideologies (systems/ideology.ts). eraWeights: chance weight by era id (data/eras.json); governmentWeights: fit with each government type (drawing weight and how comfortable the ideological bloc is); close/opposed: pairs that like or dislike each other (either side listing the other counts). Not real history: 'communist' and 'fascist' are only the early-era radical pair here.",
+  "ideologies": [
+    {
+      "id": "liberal",
+      "name": "Liberal",
+      "color": "0x4f7fb5",
+      "eraWeights": { "early": 0.2, "postwar": 0.3, "late": 0.3, "modern": 0.35 },
+      "governmentWeights": { "democracy": 3, "authoritarian": 0.2, "monarchy": 0.8 },
+      "close": ["conservative", "socialist"],
+      "opposed": ["communist", "fascist"]
+    },
+    {
+      "id": "conservative",
+      "name": "Conservative",
+      "color": "0x7a6a4f",
+      "eraWeights": { "early": 0.3, "postwar": 0.25, "late": 0.2, "modern": 0.2 },
+      "governmentWeights": { "democracy": 2, "authoritarian": 0.6, "monarchy": 3 },
+      "close": ["liberal", "religious", "nationalist"],
+      "opposed": ["communist"]
+    },
+    {
+      "id": "socialist",
+      "name": "Socialist",
+      "color": "0xb5574f",
+      "eraWeights": { "early": 0.15, "postwar": 0.2, "late": 0.2, "modern": 0.2 },
+      "governmentWeights": { "democracy": 1.5, "authoritarian": 1, "monarchy": 0.2 },
+      "close": ["liberal", "communist"],
+      "opposed": ["fascist"]
+    },
+    {
+      "id": "nationalist",
+      "name": "Nationalist",
+      "color": "0x8a5fa0",
+      "eraWeights": { "early": 0.15, "postwar": 0.15, "late": 0.15, "modern": 0.15 },
+      "governmentWeights": { "democracy": 0.5, "authoritarian": 2, "monarchy": 1 },
+      "close": ["conservative", "fascist", "religious"],
+      "opposed": ["communist"]
+    },
+    {
+      "id": "religious",
+      "name": "Religious",
+      "color": "0xc9a14a",
+      "eraWeights": { "early": 0.1, "postwar": 0.1, "late": 0.15, "modern": 0.1 },
+      "governmentWeights": { "democracy": 0.5, "authoritarian": 1, "monarchy": 1.5 },
+      "close": ["conservative", "nationalist"],
+      "opposed": ["communist", "liberal"]
+    },
+    {
+      "id": "communist",
+      "name": "Communist",
+      "color": "0xa02f2f",
+      "eraWeights": { "early": 0.1, "postwar": 0.15, "late": 0.1, "modern": 0.03 },
+      "governmentWeights": { "democracy": 0.05, "authoritarian": 3, "monarchy": 0 },
+      "close": ["socialist"],
+      "opposed": ["liberal", "fascist", "conservative", "religious", "nationalist"]
+    },
+    {
+      "id": "fascist",
+      "name": "Fascist",
+      "color": "0x3b3b3b",
+      "eraWeights": { "early": 0.15, "postwar": 0.03, "late": 0, "modern": 0 },
+      "governmentWeights": { "democracy": 0.05, "authoritarian": 3, "monarchy": 0.3 },
+      "close": ["nationalist"],
+      "opposed": ["liberal", "socialist", "communist"]
+    }
+  ]
+}

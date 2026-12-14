@@ -7,6 +7,7 @@ import { skillBalance } from './ministers';
 import { conscriptionShare, yearsPerTick } from './economy';
 import { occupiedShare, warsOf } from './war';
 import { rebelStability } from './rebels';
+import { ideologyApproval } from './ideology';
 import { classOpinion } from './population';
 
 /** Current values of every input a faction approval formula may use (see data/factions.json). */
@@ -44,6 +45,7 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
       target += content.balance.ministers.factionApproval;
     }
     target += lawApprovalBonus(nation, faction.id, content);
+    if (faction.id === 'ideological') target += ideologyApproval(nation, content);
     for (const key of Object.keys(def.approval) as (ApprovalDriver | 'base')[]) {
       if (key === 'base') continue;
       target += (def.approval[key] ?? 0) * drivers[key];

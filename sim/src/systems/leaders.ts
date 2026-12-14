@@ -1,3 +1,4 @@
+import { leaderIdeology } from './ideology';
 import type { Rng } from '../core/rng';
 import { Rng as RngClass } from '../core/rng';
 import { clamp01 } from '../core/math';
@@ -99,6 +100,7 @@ export function replaceLeader(
     rng,
   );
   nation.traits = { ...nation.leader.traits };
+  leaderIdeology(state, nation, rng, content);
   nation.fatigueRelief = 0;
 }
 

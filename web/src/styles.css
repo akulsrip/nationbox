@@ -86,8 +86,9 @@ button:disabled {
 }
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 6px 18px;
   padding: 6px 12px;
   background: var(--paper-dark);
   border-bottom: 1px solid var(--ink-soft);
@@ -260,6 +261,7 @@ ul.small {
 }
 .bottombar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 4px;
   padding: 6px;
@@ -473,4 +475,41 @@ td {
 .gameover .row {
   display: flex;
   gap: 10px;
+}
+
+/* Era memos: typed until the mid-1980s, then computer messages. */
+.memo.typed,
+.memo-card.typed {
+  font-family: 'Courier New', Courier, monospace;
+  background: #fbf7ec;
+}
+.memo.digital,
+.memo-card.digital {
+  font-family: system-ui, 'Segoe UI', Arial, sans-serif;
+  background: #eef3f7;
+  border-left: 3px solid #4f7fb5;
+  padding-left: 6px;
+}
+.memo-card {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ink);
+  box-shadow: 2px 3px 0 rgba(58, 47, 38, 0.2);
+}
+.memo-card h3 {
+  margin: 0 0 6px;
+  border-bottom: 1px dashed var(--ink);
+}
+.memo-card.digital {
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+/* Proper law proposals stay official in every era. */
+.law-doc::before {
+  content: 'OFFICIAL DOCUMENT';
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-align: right;
+  opacity: 0.6;
 }

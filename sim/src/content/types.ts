@@ -591,6 +591,16 @@ export interface Balance {
       /** Share of civilian output lost at zero uranium supply (power). */
       uraniumCivilianPenalty: number;
     };
+    /** PLACEHOLDER era-dependent demand: what industry uses changes with technology. */
+    era: {
+      /** Timber use falls by this share per tech (steel and plastics replace wood), down to timberFloor. */
+      timberPerTech: number;
+      timberFloor: number;
+      /** Fuel use rises by this share per industry-branch tech (engines, power, plastics). */
+      fuelPerIndustryTech: number;
+      /** Ore use rises by this share per tech. */
+      orePerTech: number;
+    };
     /** PLACEHOLDER province construction (see systems/construction.ts). */
     construction: {
       maxLevel: number;
@@ -668,6 +678,21 @@ export interface Balance {
   };
   /** PLACEHOLDER leader, coup and assassination numbers (data/balance.json "leaders"). */
   /** PLACEHOLDER rebellions, secession and incumbency fatigue (see systems/rebels.ts). */
+  ideology: {
+    /** Opinion pull between two nations per point of affinity (+1 same, +0.5 close, -1 opposed). */
+    opinionPerAffinity: number;
+    /** Treaty acceptance score per point of affinity. */
+    dealPerAffinity: number;
+    /** Ideological-bloc approval target shift: (fit of ideology with government - 0.5) x this. */
+    fitApproval: number;
+    /** Chance a new leader brings a different ideology. */
+    leaderShiftChance: number;
+    /** Yearly chance to adopt the ideology of the best-liked neighbour (opinion above spreadOpinion). */
+    spreadChancePerYear: number;
+    spreadOpinion: number;
+    /** Ideological bloc approval lost when the ideology changes. */
+    shiftApprovalHit: number;
+  };
   population: {
     /** Class shares by industrialisation i (civilian industry / cap, 0..1): farmers = farmersBase - farmersPerIndustry x i, etc. */
     farmersBase: number;
@@ -1018,7 +1043,19 @@ export interface TreatiesContent {
   kinds: readonly TreatyDef[];
 }
 
+export interface IdeologyDef {
+  id: string;
+  name: string;
+  /** Hex colour as a string for the map mode, e.g. "0x4f7fb5". */
+  color: string;
+  eraWeights: Record<string, number>;
+  governmentWeights: Record<GovernmentType, number>;
+  close: string[];
+  opposed: string[];
+}
+
 export interface Content {
+  ideologies: readonly IdeologyDef[];
   newspaper: NewspaperContent;
   intel: IntelContent;
   treaties: TreatiesContent;
