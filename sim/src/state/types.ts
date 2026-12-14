@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 24;
+export const SCHEMA_VERSION = 25;
 
 export type NationId = string;
 
@@ -85,8 +85,15 @@ export interface Leader {
 }
 
 /** Orders for one side of a war: what its forces do along the fronts. */
+/** What a side's air force does in a war: support the fronts, or bomb the enemy's industry. */
+export type AirMission = 'support' | 'bomb';
+
+/** How an occupier treats occupied provinces: lenient breeds more resistance, strict costs more to hold. */
+export type OccupationPolicy = 'lenient' | 'standard' | 'strict';
+
 export interface WarOrders {
   stance: Stance;
+  airMission: AirMission;
   /** Enemy-held province the advance is aimed at, or null. */
   objective: number | null;
 }
@@ -203,6 +210,15 @@ export interface Nation {
   events: EventsState;
   /** Import tariff, 0..maxTariff: raises revenue but cuts imports and annoys exporters. */
   tariff: number;
+  /** Air strength (fighters and bombers), built from military industry like divisions. */
+  air: number;
+  /** Naval strength; only coastal nations build a navy. */
+  navy: number;
+  /** 0..maxBombed share of industrial output lost to enemy bombing; recovers over time. */
+  bombed: number;
+  /** 0..1 share of sea trade cut off by an enemy navy this tick. */
+  blockade: number;
+  occupationPolicy: OccupationPolicy;
   /** The nation this one is a puppet (client state) of, or null. */
   overlord: NationId | null;
   /** Nations this one sanctions: no trade with them, and partners' trade with them is cut. */
@@ -330,6 +346,8 @@ export interface ProvinceState {
   entrench: number;
   /** 0..1 progress of the current attack on this province; at 1 it falls. */
   progress: number;
+  /** 0..1 partisan resistance against an occupier; zero while the owner holds the province. */
+  resistance: number;
 }
 
 export interface Resources {
@@ -480,6 +498,7 @@ export type NewsKind =
   | 'coup'
   | 'assassination'
   | 'succession'
+  | 'blockade'
   | 'rumour';
 
 /** One notable thing that happened (or, for a planted rumour, was claimed to happen). */

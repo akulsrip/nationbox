@@ -250,6 +250,36 @@
     "peaceCost": 1,
     "truceYears": 12,
     "stalemateYears": 3,
+    "air": {
+      "perMilitaryIndustry": 0.25,
+      "ore": 0.3,
+      "fuel": 0.3,
+      "supportEffect": 0.15,
+      "attritionPerWeek": 0.02,
+      "bombExtraAttrition": 1,
+      "bombDamagePerWeek": 0.04,
+      "maxBombed": 0.4,
+      "bombRecoveryPerYear": 0.5
+    },
+    "navy": {
+      "perMilitaryIndustry": 0.12,
+      "ore": 0.3,
+      "fuel": 0.3,
+      "lossPerWeek": 0.02,
+      "minNavy": 0.5,
+      "blockadeMaxEffect": 0.8
+    },
+    "occupation": {
+      "resistancePerYear": 0.5,
+      "cultureBonus": 0.5,
+      "decayPerYear": 0.3,
+      "policyResistance": { "lenient": 1.3, "standard": 1, "strict": 0.6 },
+      "policyCapital": { "lenient": 0.7, "standard": 1, "strict": 1.5 },
+      "policyStability": { "lenient": 0, "standard": 0, "strict": 0.02 },
+      "policyChangeCost": 1,
+      "supplyPenalty": 0.3,
+      "stabilityPerYear": 0.06
+    },
     "stalemateScore": 0.05,
     "warTension": 0.85,
     "stance": {

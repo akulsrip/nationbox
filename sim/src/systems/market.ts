@@ -226,10 +226,18 @@ export function updateMarket(state: GameState, content: Content): void {
         rel.border > 0 || rel.seaLinks > 0
           ? 1
           : Math.max(m.minSeaShare, proximity(rel.distance, m.farDistance));
+      const blocked =
+        rel.border > 0
+          ? 0
+          : Math.max(
+              state.nations[index.get(rel.a) as number]?.blockade ?? 0,
+              state.nations[index.get(rel.b) as number]?.blockade ?? 0,
+            );
       return clamp(
         (rel.deal || rel.pacts.includes('freeTrade') ? 1 : m.noDealShare) *
           (1 - rel.tension * m.tensionPenalty) *
-          reach,
+          reach *
+          (1 - blocked),
         0,
         1,
       );

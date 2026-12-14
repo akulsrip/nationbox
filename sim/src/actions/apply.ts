@@ -116,7 +116,9 @@ export function applyAction(state: GameState, action: Action, content: Content):
       ) {
         return { ok: false, reason: `province ${action.objective} is not on the front` };
       }
-      war.orders[war.attacker === nation.id ? 'attacker' : 'defender'] = {
+      const side = war.attacker === nation.id ? 'attacker' : 'defender';
+      war.orders[side] = {
+        ...war.orders[side],
         stance: action.stance,
         objective: action.objective,
       };
@@ -203,6 +205,27 @@ export function applyAction(state: GameState, action: Action, content: Content):
     }
     case 'setEmbargo':
       return setEmbargo(state, nation, action.target, action.on, content);
+    case 'setAirMission': {
+      const war = state.wars.find((w) => w.id === action.warId);
+      if (!war || (war.attacker !== nation.id && war.defender !== nation.id)) {
+        return { ok: false, reason: `no such war ${action.warId}` };
+      }
+      if (action.mission !== 'support' && action.mission !== 'bomb') {
+        return { ok: false, reason: `unknown air mission ${String(action.mission)}` };
+      }
+      war.orders[war.attacker === nation.id ? 'attacker' : 'defender'].airMission = action.mission;
+      return { ok: true };
+    }
+    case 'setOccupationPolicy': {
+      if (!['lenient', 'standard', 'strict'].includes(action.policy)) {
+        return { ok: false, reason: `unknown occupation policy ${String(action.policy)}` };
+      }
+      if (action.policy === nation.occupationPolicy) return { ok: true };
+      const paid = spendPoliticalCapital(nation, content.balance.war.occupation.policyChangeCost);
+      if (!paid.ok) return paid;
+      nation.occupationPolicy = action.policy;
+      return { ok: true };
+    }
     case 'proposePact':
       return proposePact(state, nation, action.target, action.pact, content);
     case 'cancelPact':

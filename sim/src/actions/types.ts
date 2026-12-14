@@ -7,7 +7,14 @@ import type {
   OperationId,
   Stance,
 } from '../content/types';
-import type { BudgetShares, NationId, PactKind, TradedResource } from '../state/types';
+import type {
+  AirMission,
+  OccupationPolicy,
+  BudgetShares,
+  NationId,
+  PactKind,
+  TradedResource,
+} from '../state/types';
 
 /**
  * Everything a player or AI can do. Both use exactly the same actions and rules.
@@ -19,6 +26,8 @@ export type Action =
   | ProposeTradeDealAction
   | SetEmbargoAction
   | SetTariffAction
+  | SetAirMissionAction
+  | SetOccupationPolicyAction
   | ProposePactAction
   | CancelPactAction
   | ProposeContractAction
@@ -258,4 +267,19 @@ export interface ReleasePuppetAction {
   type: 'releasePuppet';
   nationId: NationId;
   target: NationId;
+}
+
+/** Choose what this side's air force does in a war: support the fronts or bomb enemy industry. */
+export interface SetAirMissionAction {
+  type: 'setAirMission';
+  nationId: NationId;
+  warId: string;
+  mission: AirMission;
+}
+
+/** Change how occupied provinces are treated (costs political capital to change). */
+export interface SetOccupationPolicyAction {
+  type: 'setOccupationPolicy';
+  nationId: NationId;
+  policy: OccupationPolicy;
 }

@@ -24,6 +24,7 @@ import { evaluateLaw } from '../systems/parliament';
 import { conscriptionShare, yearsPerTick } from '../systems/economy';
 import { annualDemand } from '../systems/resources';
 import { proximity } from '../systems/market';
+import { airShare, partisanLoad } from '../systems/fleets';
 import {
   cannotContract,
   cannotUltimatum,
@@ -105,7 +106,9 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
         )
       : warPick.action?.type === 'proposePeace'
         ? content.balance.war.peaceCost
-        : 0;
+        : warPick.action?.type === 'setOccupationPolicy'
+          ? content.balance.war.occupation.policyChangeCost
+          : 0;
   const pcStart = warPick.saving ? 0 : nation.resources.politicalCapital - warCost;
   const budgetPick = pick(
     state,
@@ -1434,6 +1437,22 @@ function warOptions(
         },
       });
     }
+    // Air mission: bomb when the sky is ours, otherwise support the fronts.
+    const sky = airShare(nation, enemy, content);
+    const mission = sky > 0.6 && nation.air > 0.1 ? 'bomb' : 'support';
+    if (mission !== current.airMission) {
+      options.push({
+        choice: `air mission for ${war.id}: ${mission}`,
+        reasons: [
+          {
+            factor: `air superiority ${Math.round(sky * 100)}% favours ${mission}`,
+            contribution: 0.2 + 0.4 * Math.abs(sky - 0.5),
+          },
+          { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+        ],
+        action: { type: 'setAirMission', nationId: nation.id, warId: war.id, mission },
+      });
+    }
     if (pc >= w.peaceCost && peaceAcceptable(state, war, nation.id, content)) {
       options.push({
         choice: `ask for peace in ${war.id}`,
@@ -1450,6 +1469,24 @@ function warOptions(
           { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
         ],
         action: { type: 'proposePeace', nationId: nation.id, warId: war.id },
+      });
+    }
+  }
+  // Occupation policy: crack down where resistance is high, ease off where it is low.
+  const load = partisanLoad(state, nation.id);
+  if (load.held > 0 && pc >= w.occupation.policyChangeCost) {
+    const wanted = load.mean > 0.5 ? 'strict' : load.mean < 0.2 ? 'lenient' : 'standard';
+    if (wanted !== nation.occupationPolicy) {
+      options.push({
+        choice: `occupation policy: ${wanted}`,
+        reasons: [
+          {
+            factor: `resistance in occupied land is ${Math.round(load.mean * 100)}%`,
+            contribution: 0.25 + 0.3 * Math.abs(load.mean - 0.35),
+          },
+          { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+        ],
+        action: { type: 'setOccupationPolicy', nationId: nation.id, policy: wanted },
       });
     }
   }

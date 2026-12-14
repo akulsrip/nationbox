@@ -14,6 +14,7 @@ import { consumeResources, produceResources } from './systems/resources';
 import { updateMarket } from './systems/market';
 import { updateDiscovery } from './systems/discovery';
 import { updateForces, updateWars } from './systems/war';
+import { updateFleets } from './systems/fleets';
 import { updateInteractions } from './systems/interactions';
 import { updateUnrest } from './systems/cultures';
 import { updateDiplomacy } from './systems/diplomacy';
@@ -86,6 +87,7 @@ export function tick(
     consumeResources(state, nation, content);
     updateEconomy(state, nation, content);
     updateForces(state, nation, content);
+    updateFleets(state, nation, content);
     updateResearch(state, nation, content);
     updateIntel(state, nation, content);
     updatePoliticalCapital(state, nation, content);

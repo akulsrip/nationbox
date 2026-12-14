@@ -33,6 +33,7 @@ export function initialProvinceState(map: WorldMap): ProvinceState[] {
     found: { ore: 0, fuel: 0, uranium: 0, rareMetals: 0 },
     occupier: null,
     entrench: 0,
+    resistance: 0,
     progress: 0,
   }));
 }
@@ -174,10 +175,12 @@ export function consumeResources(state: GameState, nation: Nation, content: Cont
   const last = nation.lastTick.resources;
   last.satisfaction = satisfaction;
   last.civilianFactor =
-    x.minInputFactor +
-    (1 - x.minInputFactor) * mean(satisfaction.timber, satisfaction.ore, satisfaction.fuel);
+    (x.minInputFactor +
+      (1 - x.minInputFactor) * mean(satisfaction.timber, satisfaction.ore, satisfaction.fuel)) *
+    (1 - nation.bombed);
   last.militaryFactor =
-    x.minInputFactor + (1 - x.minInputFactor) * mean(satisfaction.ore, satisfaction.fuel);
+    (x.minInputFactor + (1 - x.minInputFactor) * mean(satisfaction.ore, satisfaction.fuel)) *
+    (1 - nation.bombed);
 }
 
 /** Both halves back to back, for a nation with no market in between (used by tests). */

@@ -1,5 +1,5 @@
-import { defaultContent, totalForces } from '@nationbox/sim';
-import type { Stance } from '@nationbox/sim';
+import { airShare, defaultContent, partisanLoad, totalForces } from '@nationbox/sim';
+import type { AirMission, OccupationPolicy, Stance } from '@nationbox/sim';
 import { num, pct } from '../format';
 import type { PanelProps } from './types';
 
@@ -11,6 +11,7 @@ const STANCES: { id: Stance; label: string }[] = [
 
 export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
   const peaceCost = defaultContent.balance.war.peaceCost;
+  const load = partisanLoad(snap, nation.id);
   const wars = snap.wars.filter((w) => w.attacker === nation.id || w.defender === nation.id);
   const name = (id: string): string => snap.nations.find((n) => n.id === id)?.name ?? id;
   return (
@@ -27,6 +28,35 @@ export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
           </li>
         ))}
       </ul>
+      <p className="muted" data-testid="air-navy">
+        Air {num(nation.air)}, navy {num(nation.navy)}
+        {nation.bombed > 0 ? `, industry bombed ${pct(nation.bombed)}` : ''}
+        {nation.blockade > 0 ? `, blockaded ${pct(nation.blockade)} of sea trade` : ''}.
+      </p>
+      <label className="slider">
+        <span>Occupation policy</span>
+        <select
+          value={nation.occupationPolicy}
+          onChange={(e) =>
+            act({
+              type: 'setOccupationPolicy',
+              nationId: nation.id,
+              policy: e.target.value as OccupationPolicy,
+            })
+          }
+          data-testid="occupation-policy"
+        >
+          <option value="lenient">Lenient (more resistance, cheaper)</option>
+          <option value="standard">Standard</option>
+          <option value="strict">Strict (less resistance, costs more)</option>
+        </select>
+      </label>
+      {load.held > 0 && (
+        <p className="muted">
+          You hold {load.held} provinces; partisan resistance averages {pct(load.mean)}, which thins
+          supply and costs stability.
+        </p>
+      )}
       <h3>Wars</h3>
       {wars.length === 0 && (
         <p className="muted">You are at peace. Declare war from the Diplomacy panel.</p>
@@ -75,6 +105,34 @@ export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
                     {s.label}
                   </option>
                 ))}
+              </select>
+            </label>
+            <label className="slider">
+              <span>
+                Air mission (sky:{' '}
+                {pct(
+                  airShare(
+                    nation,
+                    snap.nations.find((n) => n.id === enemy) ?? nation,
+                    defaultContent,
+                  ),
+                )}{' '}
+                yours)
+              </span>
+              <select
+                value={orders.airMission}
+                onChange={(e) =>
+                  act({
+                    type: 'setAirMission',
+                    nationId: nation.id,
+                    warId: w.id,
+                    mission: e.target.value as AirMission,
+                  })
+                }
+                data-testid={`air-${w.id}`}
+              >
+                <option value="support">Support the fronts</option>
+                <option value="bomb">Bomb enemy industry</option>
               </select>
             </label>
             <label className="slider">

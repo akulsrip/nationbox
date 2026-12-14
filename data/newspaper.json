@@ -73,6 +73,12 @@
       "spin": "{a}: leader dies, successor named",
       "spinBody": "The government asks for calm and announces a new leader."
     },
+    "blockade": {
+      "headline": "{a} blockaded: ports closed to shipping",
+      "body": "Enemy warships hold the sea lanes. Cargoes are turned back and imports are drying up.",
+      "spin": "{a}: 'temporary disruption' at the ports",
+      "spinBody": "Officials say supplies are secure."
+    },
     "succession": {
       "headline": "{a} has a new leader",
       "body": "A change at the top, by death, defeat at the polls or the end of a term, brings new faces to the capital.",
