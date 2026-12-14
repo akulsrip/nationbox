@@ -4,11 +4,11 @@ import { pct } from '../format';
 import type { PanelProps } from './types';
 
 export const FACTION_COLOURS: Record<FactionId, string> = {
-  military: '#7a4a3a',
-  business: '#b0893a',
-  workers: '#a8483c',
-  ideological: '#5a4a7a',
-  regional: '#4a7a5a',
+  military: '#b9694f',
+  business: '#d9a940',
+  workers: '#d9574a',
+  ideological: '#8a74c9',
+  regional: '#55a577',
 };
 
 const RULES = {

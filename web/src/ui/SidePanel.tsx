@@ -40,6 +40,15 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
 
   return (
     <aside className="side" data-testid="side">
+      {nation && (
+        <div className="keystrip" data-testid="keystrip">
+          <strong>{nation.name}</strong>
+          <span className="chip">{nation.government}</span>
+          <span className="chip">{nation.provinces.length} provinces</span>
+          <span className="chip">{num(nation.population)} M people</span>
+          <span className="chip">{money(nation.lastTick.output)} output</span>
+        </div>
+      )}
       <div className="tabs">
         {(['province', 'nation', 'decisions', 'news', 'inbox'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>

@@ -184,11 +184,11 @@ console.log('date', date0, '->', date1);
 if (date0 === date1) throw new Error('clock did not advance');
 
 for (const mode of ['political', 'terrain', 'resources', 'culture', 'unrest', 'war', 'intel']) {
-  await page.click(`[data-testid=mode-${mode}]`);
+  await page.selectOption('[data-testid=mode-select]', mode);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${out}/mode-${mode}.png` });
 }
-await page.click('[data-testid=mode-intel]');
+await page.selectOption('[data-testid=mode-select]', 'intel');
 for (const [x, y] of [
   [250, 250],
   [500, 300],
@@ -202,7 +202,7 @@ for (const [x, y] of [
 }
 await page.screenshot({ path: `${out}/nation-fogged.png` });
 console.log('fogged nation panel seen:', (await page.locator('[data-testid=fogged]').count()) > 0);
-await page.click('[data-testid=mode-political]');
+await page.selectOption('[data-testid=mode-select]', 'political');
 await page.getByText('News', { exact: true }).click();
 await page.waitForSelector('[data-testid=news] .story');
 await page.screenshot({ path: `${out}/news-world.png` });
