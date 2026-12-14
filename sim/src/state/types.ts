@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 28;
+export const SCHEMA_VERSION = 29;
 
 export type NationId = string;
 
@@ -232,6 +232,8 @@ export interface Nation {
   occupationPolicy: OccupationPolicy;
   /** How the government answers rebel provinces (see systems/rebels.ts). */
   rebelPolicy: RebelPolicy;
+  /** Social classes and regional living standard (see systems/population.ts). */
+  pop: PopulationState;
   /** Who owns each sector (see systems/ownership.ts). */
   ownership: Record<Sector, SectorOwnership>;
   /** Years of rule the leader is spared, from decrees; resets with a new leader. */
@@ -461,6 +463,27 @@ export interface SectorOwnership {
   level: OwnershipLevel;
   /** Tick of the last change (for the cooldown); -1 = never. */
   since: number;
+}
+
+export const CLASSES = ['workers', 'farmers', 'middle', 'elite'] as const;
+export type ClassId = (typeof CLASSES)[number];
+
+/** One social class: its share of the people, how well it lives and what it thinks of the government. */
+export interface ClassState {
+  /** 0..1; the four shares sum to 1. */
+  share: number;
+  /** 0..1 living standard (food, goods, welfare, taxes, stability). */
+  living: number;
+  /** 0..1 opinion of the government; follows living standard slowly. */
+  opinion: number;
+}
+
+export interface PopulationState {
+  classes: Record<ClassId, ClassState>;
+  /** Population-weighted mean living standard of the provinces (regions), 0..1. */
+  regional: number;
+  /** The province that lives worst, or null. */
+  poorest: number | null;
 }
 
 export interface TreatyOffer {

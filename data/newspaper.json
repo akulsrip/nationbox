@@ -166,6 +166,42 @@
   },
   "domestic": [
     {
+      "id": "farmersStruggle",
+      "when": { "farmersLivingBelow": 0.4 },
+      "honest": {
+        "headline": "Farmers struggle to get by",
+        "body": "Villagers say the harvest barely covers the tax collector and the seed for next year."
+      },
+      "state": {
+        "headline": "Countryside shows resilience",
+        "body": "Officials praise the steadfast spirit of rural families."
+      }
+    },
+    {
+      "id": "workersStruggle",
+      "when": { "workersLivingBelow": 0.4 },
+      "honest": {
+        "headline": "Wages fall behind prices",
+        "body": "Factory hands say the shops are full of things they cannot afford, and talk of walking out grows louder."
+      },
+      "state": {
+        "headline": "Labour shows discipline",
+        "body": "The ministry notes record attendance at the factories."
+      }
+    },
+    {
+      "id": "middleStruggle",
+      "when": { "middleLivingBelow": 0.4 },
+      "honest": {
+        "headline": "Clerks and shopkeepers feel the squeeze",
+        "body": "Families who once saved are now counting every coin, and the talk in the cafes is of leaving."
+      },
+      "state": {
+        "headline": "Thrift praised as a civic virtue",
+        "body": "The press urges families to look after their savings."
+      }
+    },
+    {
       "id": "hunger",
       "when": {
         "foodBelow": 0.85

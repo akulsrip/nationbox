@@ -168,6 +168,21 @@
     "techSizeSpread": 0.05,
     "techNoise": 0.03
   },
+  "population": {
+    "_comment": "PLACEHOLDER population groups (systems/population.ts). Four classes (workers, farmers, middle, elite) whose shares follow industrialisation; each has a living standard (food, goods, welfare, taxes, stability) and an opinion that follows it. Opinion blends into the matching faction's approval target (workers faction <- workers, business <- elite, ideological bloc <- middle, regional groups <- province living standards). Poverty in a minority province raises its separatist unrest.",
+    "farmersBase": 0.6,
+    "farmersPerIndustry": 0.4,
+    "farmersMin": 0.12,
+    "eliteShare": 0.04,
+    "middleBase": 0.05,
+    "middlePerIndustry": 0.3,
+    "shareAdjustRate": 0.03,
+    "opinionAdjustRate": 0.5,
+    "factionBlend": 0.2,
+    "taxPain": 0.5,
+    "unrestPerPoverty": 0.3,
+    "paperBelow": 0.4
+  },
   "ownership": {
     "_comment": "PLACEHOLDER ownership (systems/ownership.ts). Three sectors, each private, mixed or state-owned. State ownership sends a share of the sector's output value to the treasury but loses efficiency; in war it speeds military build-up, private industry slows it. Each step costs political capital, a compensation price (nationalise) or brings sale cash (privatise), and hits one faction while pleasing another.",
     "sectorWeight": { "agriculture": 0.2, "extraction": 0.15, "industry": 0.65 },

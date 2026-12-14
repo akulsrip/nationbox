@@ -9,6 +9,7 @@ import type { PanelId } from './ui/BottomBar';
 import { PanelShell } from './ui/PanelShell';
 import { BudgetPanel } from './ui/panels/BudgetPanel';
 import { CabinetPanel } from './ui/panels/CabinetPanel';
+import { PopulationPanel } from './ui/panels/PopulationPanel';
 import { OwnershipPanel } from './ui/panels/OwnershipPanel';
 import { ConstructionPanel } from './ui/panels/ConstructionPanel';
 import { DecreesPanel } from './ui/panels/DecreesPanel';
@@ -40,6 +41,7 @@ const PANEL_TITLES: Record<PanelId, string> = {
   decrees: 'Decrees and campaigns',
   construction: 'Construction',
   trade: 'Trade, tariffs and credit',
+  population: 'Population',
   ownership: 'Ownership of industry',
   agreements: 'Agreements, sanctions and ultimatums',
   research: 'Research',
@@ -251,6 +253,8 @@ export function App() {
                 return <MilitaryPanel {...props} />;
               case 'decrees':
                 return <DecreesPanel {...props} />;
+              case 'population':
+                return <PopulationPanel {...props} />;
               case 'ownership':
                 return <OwnershipPanel {...props} />;
               case 'construction':

@@ -269,6 +269,9 @@ export interface StoryText {
 }
 
 export interface DomesticWhen {
+  workersLivingBelow?: number;
+  farmersLivingBelow?: number;
+  middleLivingBelow?: number;
   foodBelow?: number;
   foodAbove?: number;
   stabilityBelow?: number;
@@ -665,6 +668,27 @@ export interface Balance {
   };
   /** PLACEHOLDER leader, coup and assassination numbers (data/balance.json "leaders"). */
   /** PLACEHOLDER rebellions, secession and incumbency fatigue (see systems/rebels.ts). */
+  population: {
+    /** Class shares by industrialisation i (civilian industry / cap, 0..1): farmers = farmersBase - farmersPerIndustry x i, etc. */
+    farmersBase: number;
+    farmersPerIndustry: number;
+    farmersMin: number;
+    eliteShare: number;
+    middleBase: number;
+    middlePerIndustry: number;
+    /** Yearly pull of class shares toward their targets. */
+    shareAdjustRate: number;
+    /** Yearly pull of opinion toward living standard. */
+    opinionAdjustRate: number;
+    /** Share of a linked faction's approval target that comes from class opinion. */
+    factionBlend: number;
+    /** Tax rate at which the middle class and farmers lose all their tax comfort. */
+    taxPain: number;
+    /** Extra separatist unrest target per point of poverty (living below 0.5) in a minority province. */
+    unrestPerPoverty: number;
+    /** A class below this living standard makes the domestic paper. */
+    paperBelow: number;
+  };
   ownership: {
     /** Share of national output from each sector. */
     sectorWeight: Record<'agriculture' | 'extraction' | 'industry', number>;

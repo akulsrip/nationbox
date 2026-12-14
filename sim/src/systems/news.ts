@@ -351,6 +351,10 @@ function whenHolds(w: DomesticWhen, nation: Nation, state: GameState): boolean {
   if (w.atWar !== undefined && atWar !== w.atWar) return false;
   if (w.taxAbove !== undefined && nation.policy.taxRate <= w.taxAbove) return false;
   if (w.workersBelow !== undefined && workers >= w.workersBelow) return false;
+  const cl = nation.pop.classes;
+  if (w.workersLivingBelow !== undefined && cl.workers.living >= w.workersLivingBelow) return false;
+  if (w.farmersLivingBelow !== undefined && cl.farmers.living >= w.farmersLivingBelow) return false;
+  if (w.middleLivingBelow !== undefined && cl.middle.living >= w.middleLivingBelow) return false;
   return true;
 }
 
