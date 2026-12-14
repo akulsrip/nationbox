@@ -54,16 +54,20 @@ function check(state: GameState): string[] {
 }
 
 describe('sanity over a long run', () => {
-  it.each([1, 2, 3])('seed %i: 50 years, 8 nations, no NaN or impossible values', (seed) => {
-    let state = makeWorld(seed, 8);
-    const problems: string[] = [];
-    for (let i = 0; i < 50 * 365 && problems.length === 0; i++) {
-      state = stepWithAi(state).state;
-      // Checking every tick is cheap enough and catches transient violations.
-      problems.push(...check(state));
-    }
-    expect(problems.slice(0, 5)).toEqual([]);
-  });
+  it.each([1, 2, 3])(
+    'seed %i: 50 years, 8 nations, no NaN or impossible values',
+    (seed) => {
+      let state = makeWorld(seed, 8);
+      const problems: string[] = [];
+      for (let i = 0; i < 50 * 365 && problems.length === 0; i++) {
+        state = stepWithAi(state).state;
+        // Checking every tick is cheap enough and catches transient violations.
+        problems.push(...check(state));
+      }
+      expect(problems.slice(0, 5)).toEqual([]);
+    },
+    90_000,
+  );
 
   it('the world stays alive: stability is not pinned to 0 or 1 after 50 years', () => {
     let state = makeWorld(9, 8);

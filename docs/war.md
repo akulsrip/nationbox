@@ -75,6 +75,10 @@ Code in `sim/src/systems/fleets.ts`. Save schema v25 (`Nation.air`, `.navy`, `.b
 - **AI.** The monthly war decision also chooses the air mission (bomb when the sky is 60% ours) and the occupation policy (strict above 50% resistance, lenient below 20%), with logged reasons.
 - **Web.** The Military panel shows air, navy, bombing and blockade, the policy selector, an air mission selector per war and the partisan summary. Map overlays for blockade and resistance are not built.
 
+## Generals
+
+Each side has a commander that moves attack, defence and supply; see `docs/generals.md`.
+
 ## Deferred
 
 Generals and coup risk, encirclement, naval invasions, partisan fronts and rebellions, nukes,

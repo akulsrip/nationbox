@@ -242,6 +242,44 @@ export function applyAction(state: GameState, action: Action, content: Content):
       return answerPactOffer(state, nation, action.uid, action.accept, content);
     case 'setOwnership':
       return setOwnership(state, nation, action.sector, action.level, content);
+    case 'appointGeneral': {
+      const war = state.wars.find((w) => w.id === action.warId);
+      if (!war) return { ok: false, reason: `unknown war ${action.warId}` };
+      const side =
+        war.attacker === nation.id ? 'attacker' : war.defender === nation.id ? 'defender' : null;
+      if (side === null) return { ok: false, reason: 'not in that war' };
+      if (!nation.generals.some((g) => g.id === action.generalId)) {
+        return { ok: false, reason: `unknown general ${action.generalId}` };
+      }
+      for (const w of state.wars) {
+        if (w === war) continue;
+        if (
+          (w.attacker === nation.id && w.commanders.attacker === action.generalId) ||
+          (w.defender === nation.id && w.commanders.defender === action.generalId)
+        ) {
+          return { ok: false, reason: 'that general already commands in another war' };
+        }
+      }
+      war.commanders[side] = action.generalId;
+      return { ok: true };
+    }
+    case 'fireGeneral': {
+      if (!nation.generals.some((g) => g.id === action.generalId)) {
+        return { ok: false, reason: `unknown general ${action.generalId}` };
+      }
+      const paid = spendPoliticalCapital(nation, content.balance.generals.fireCost);
+      if (!paid.ok) return paid;
+      nation.generals = nation.generals.filter((g) => g.id !== action.generalId);
+      for (const w of state.wars) {
+        if (w.attacker === nation.id && w.commanders.attacker === action.generalId)
+          w.commanders.attacker = null;
+        if (w.defender === nation.id && w.commanders.defender === action.generalId)
+          w.commanders.defender = null;
+      }
+      const mil = nation.factions.find((f) => f.id === 'military');
+      if (mil) mil.approval = Math.max(0, mil.approval - content.balance.generals.fireApproval);
+      return { ok: true };
+    }
     case 'setRebelPolicy': {
       if (!['tolerate', 'suppress', 'concede'].includes(action.policy)) {
         return { ok: false, reason: `unknown rebel policy ${String(action.policy)}` };

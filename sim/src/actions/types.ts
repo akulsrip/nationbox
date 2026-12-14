@@ -45,6 +45,8 @@ export type Action =
   | ReleasePuppetAction
   | SetTitlePresetAction
   | SetMinisterAction
+  | AppointGeneralAction
+  | FireGeneralAction
   | SetResearchPrioritiesAction
   | DeclareWarAction
   | SetFrontOrdersAction
@@ -113,6 +115,21 @@ export interface SetMinisterAction {
   type: 'setMinister';
   nationId: NationId;
   ministry: Ministry;
+}
+
+/** Put a general in command of this nation's side of a war (free). */
+export interface AppointGeneralAction {
+  type: 'appointGeneral';
+  nationId: NationId;
+  warId: string;
+  generalId: number;
+}
+
+/** Dismiss a general: costs political capital and angers the military. */
+export interface FireGeneralAction {
+  type: 'fireGeneral';
+  nationId: NationId;
+  generalId: number;
 }
 
 /** Split research points over the branches (values are normalised to sum to 1). Costs a little political capital. */

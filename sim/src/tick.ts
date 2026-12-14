@@ -9,6 +9,7 @@ import type { Content, Ministry } from './content/types';
 import { updateCabinet } from './systems/ministers';
 import { updateResearch } from './systems/research';
 import { updateLeaders } from './systems/leaders';
+import { updateGenerals } from './systems/generals';
 import { updateOpposition } from './systems/opposition';
 import { updateEconomy, updatePoliticalCapital } from './systems/economy';
 import { consumeResources, produceResources } from './systems/resources';
@@ -109,6 +110,7 @@ export function tick(
     const elected = updateParliament(state, nation, electionRng, content);
     if (elected) events.push({ type: 'election', nationId: nation.id });
     updateLeaders(state, nation, elected, content);
+    updateGenerals(state, nation, content);
   }
 
   updateOpposition(state, content);

@@ -8,6 +8,7 @@ import type { WorldMap } from '../worldgen';
 import type { GameState, Leader, LeaderCause, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
 import { fatigueOf } from './rebels';
+import { generalCoupChance, takeCoupGeneral } from './generals';
 import { resolveElection, voteOut } from './opposition';
 
 /**
@@ -116,7 +117,8 @@ export function coupChancePerYear(state: GameState, nation: Nation, content: Con
     b.coupPerLowStability * Math.max(0, 0.5 - nation.resources.stability) +
     b.coupPerMilitary * (military ? military.power * (1 - military.approval) : 0) +
     b.coupPerTenureYear * years +
-    content.balance.rebels.coupPerFatigue * fatigueOf(state, nation, content);
+    content.balance.rebels.coupPerFatigue * fatigueOf(state, nation, content) +
+    generalCoupChance(state, nation, content);
   return raw * (1 + b.coupInteriorSwing * (0.5 - (interior?.skill ?? 0.5)));
 }
 
@@ -133,7 +135,12 @@ export function assassinate(state: GameState, nation: Nation, rng: Rng, content:
 
 function coup(state: GameState, nation: Nation, rng: Rng, content: Content): void {
   const b = content.balance.leaders;
+  const general = takeCoupGeneral(state, nation, content);
   replaceLeader(state, nation, 'coup', rng, content);
+  if (general) {
+    nation.leader.name = general.name;
+    nation.leader.birthYear = general.birthYear;
+  }
   nation.resources.stability = clamp01(nation.resources.stability - b.coupStability);
   nation.resources.politicalCapital = 0;
   if (nation.government !== 'authoritarian') nation.government = 'authoritarian';
