@@ -9,6 +9,7 @@ import { NewGame } from './ui/NewGame';
 import { BottomBar } from './ui/BottomBar';
 import type { PanelId } from './ui/BottomBar';
 import { PanelShell } from './ui/PanelShell';
+import { OppositionPanel } from './ui/panels/OppositionPanel';
 import { BudgetPanel } from './ui/panels/BudgetPanel';
 import { CabinetPanel } from './ui/panels/CabinetPanel';
 import { PopulationPanel } from './ui/panels/PopulationPanel';
@@ -50,6 +51,7 @@ const PANEL_TITLES: Record<PanelId, string> = {
   diplomacy: 'Diplomacy and trade',
   military: 'Military',
   titles: 'Titles',
+  opposition: 'Opposition',
 };
 
 export function App() {
@@ -96,6 +98,14 @@ export function App() {
     window.addEventListener('click', onClick);
     return () => window.removeEventListener('click', onClick);
   }, []);
+
+  // Voted out: the world runs fast until the next election (the clock still stops at the big moments).
+  const inOpposition = (snap?.opposition ?? null) !== null;
+  const wasOpposition = useRef(false);
+  useEffect(() => {
+    if (inOpposition && !wasOpposition.current) sim.setSpeed(4);
+    wasOpposition.current = inOpposition;
+  }, [inOpposition]);
 
   // Space pauses and resumes.
   useEffect(() => {
@@ -209,6 +219,7 @@ export function App() {
       </main>
       {nation && (
         <BottomBar
+          opposition={(snap?.opposition ?? null) !== null}
           open={panel}
           setOpen={setPanel}
           pendingEvents={nation.events.pending.length}
@@ -230,6 +241,8 @@ export function App() {
           {(() => {
             const props = { snap, map: world.map, nation, view: snap.view, act: sim.act };
             switch (panel) {
+              case 'opposition':
+                return <OppositionPanel {...props} />;
               case 'budget':
                 return <BudgetPanel {...props} />;
               case 'cabinet':

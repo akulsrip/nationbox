@@ -57,7 +57,12 @@ export type Action =
   | AnswerTreatyAction
   | JoinWarAction
   | SetIntelAction
-  | RunOperationAction;
+  | RunOperationAction
+  | CampaignAction
+  | ExposeScandalAction
+  | OpposeLawAction
+  | StrikeDealAction
+  | CallConfidenceVoteAction;
 
 export interface SetBudgetAction {
   type: 'setBudget';
@@ -321,4 +326,28 @@ export interface SetOccupationPolicyAction {
   type: 'setOccupationPolicy';
   nationId: NationId;
   policy: OccupationPolicy;
+}
+
+/** Opposition play (only while the player leads the opposition of `nationId`). */
+export interface CampaignAction {
+  type: 'campaign';
+  nationId: NationId;
+}
+export interface ExposeScandalAction {
+  type: 'exposeScandal';
+  nationId: NationId;
+}
+export interface OpposeLawAction {
+  type: 'opposeLaw';
+  nationId: NationId;
+  category: LawCategoryId;
+}
+export interface StrikeDealAction {
+  type: 'strikeDeal';
+  nationId: NationId;
+  faction: FactionId;
+}
+export interface CallConfidenceVoteAction {
+  type: 'callConfidenceVote';
+  nationId: NationId;
 }

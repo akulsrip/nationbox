@@ -8,6 +8,7 @@ import type { WorldMap } from '../worldgen';
 import type { GameState, Leader, LeaderCause, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
 import { fatigueOf } from './rebels';
+import { resolveElection, voteOut } from './opposition';
 
 /**
  * PLACEHOLDER leaders (data/balance.json "leaders"; see docs/leaders.md). Each nation has a leader
@@ -144,8 +145,9 @@ function coup(state: GameState, nation: Nation, rng: Rng, content: Content): voi
   }
   const total = nation.factions.reduce((a, f) => a + f.power, 0);
   for (const f of nation.factions) f.power /= total;
-  if (!nation.aiControlled && !state.gameOver) {
+  if ((!nation.aiControlled || state.opposition?.nationId === nation.id) && !state.gameOver) {
     state.gameOver = { nationId: nation.id, cause: 'coup', tick: state.tick };
+    state.opposition = null;
   }
 }
 
@@ -174,12 +176,21 @@ export function updateLeaders(
     assassinate(state, nation, rng, content);
     return;
   }
-  if (!nation.aiControlled) return; // the player is ageless, has no term limit and is not voted out here
+  if (!nation.aiControlled) {
+    // The player is ageless and has no term limit, but a democracy can still vote them out.
+    if (elected && nation.government === 'democracy' && !state.gameOver) {
+      if (rng.next() < b.electionReplaceChance * (1 - nation.parliament.mandate)) {
+        voteOut(state, nation, rng, content);
+      }
+    }
+    return;
+  }
   if (age > b.deathFromAge && rng.next() < b.deathPerYear * (age - b.deathFromAge) * dt) {
     replaceLeader(state, nation, 'death', rng, content);
     return;
   }
   if (elected && nation.government === 'democracy') {
+    if (resolveElection(state, nation, rng, content)) return;
     const replace =
       tenure > b.termLimitYears ||
       rng.next() < b.electionReplaceChance * (1 - nation.parliament.mandate);

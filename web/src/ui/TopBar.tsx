@@ -49,7 +49,25 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) 
           ))}
         </select>
       </label>
-      {nation && t ? (
+      {snap.opposition && nation ? (
+        <div className="stats" data-testid="stats">
+          <span className="stat violet">
+            <Icon name="crown" />
+            <span className="stat-label">Opposition capital</span>
+            <b>{num(snap.opposition.politicalCapital)}</b>
+          </span>
+          <span className="stat teal">
+            <Icon name="shield" />
+            <span className="stat-label">Your support</span>
+            <b>{pct(snap.opposition.support)}</b>
+          </span>
+          <span className="stat red">
+            <Icon name="flag" />
+            <span className="stat-label">Government mandate</span>
+            <b>{pct(nation.parliament.mandate)}</b>
+          </span>
+        </div>
+      ) : nation && t ? (
         <div className="stats" data-testid="stats">
           <Tip
             lines={[

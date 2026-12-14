@@ -9,6 +9,7 @@ import type { Content, Ministry } from './content/types';
 import { updateCabinet } from './systems/ministers';
 import { updateResearch } from './systems/research';
 import { updateLeaders } from './systems/leaders';
+import { updateOpposition } from './systems/opposition';
 import { updateEconomy, updatePoliticalCapital } from './systems/economy';
 import { consumeResources, produceResources } from './systems/resources';
 import { updateMarket } from './systems/market';
@@ -110,6 +111,7 @@ export function tick(
     updateLeaders(state, nation, elected, content);
   }
 
+  updateOpposition(state, content);
   updateWars(state, content);
 
   for (const decision of input.decisions ?? []) {
