@@ -12,9 +12,9 @@ import type {
   OperationId,
 } from '../content/types';
 import type { DecisionRecord } from '../ai/types';
-import type { ResourceAmounts, WorldMap } from '../worldgen/types';
+import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 26;
+export const SCHEMA_VERSION = 27;
 
 export type NationId = string;
 
@@ -127,8 +127,16 @@ export interface HistoryEvent {
   province: number;
 }
 
-export const TRADED = ['food', 'timber', 'ore', 'fuel'] as const;
+export const TRADED = ['food', 'timber', 'ore', 'fuel', 'goods', 'uranium', 'rareMetals'] as const;
 export type TradedResource = (typeof TRADED)[number];
+
+/** Everything a nation can hold in store: the six raw resources plus manufactured goods. */
+export type StockId = ResourceId | 'goods';
+export type Stockpile = Record<StockId, number>;
+
+/** What can be built in a province (see systems/construction.ts). */
+export const BUILDINGS = ['farm', 'mine', 'factory'] as const;
+export type BuildingKind = (typeof BUILDINGS)[number];
 
 /** Agreements beyond treaties: free trade (no tariffs, full trade share) and intel sharing. */
 export type PactKind = 'freeTrade' | 'intelSharing';
@@ -191,7 +199,7 @@ export interface Nation {
   capital: number;
   resources: Resources;
   /** Raw resources held in storage. Food and timber spoil slowly. */
-  stockpile: ResourceAmounts;
+  stockpile: Stockpile;
   /**
    * Extraction capacity: how much of the provinces' potential output the nation can actually
    * work. Grown from the infrastructure budget. See systems/resources.ts.
@@ -355,6 +363,8 @@ export interface ProvinceState {
   entrench: number;
   /** 0..1 progress of the current attack on this province; at 1 it falls. */
   progress: number;
+  /** Building levels (0..maxLevel) raised in this province by its owner (see systems/construction.ts). */
+  build: Record<BuildingKind, number>;
   /** 0..1 partisan resistance against an occupier; zero while the owner holds the province. */
   resistance: number;
   /** 0..1 rebel control of the province; from 0.5 the rebels hold it (see systems/rebels.ts). */
@@ -578,8 +588,10 @@ export interface ResourceTickStats {
   coverage: number;
   /** Annual production of each resource. */
   production: ResourceAmounts;
+  /** Annual production of manufactured goods. */
+  goodsProduction: number;
   /** Share of demand met this tick (1 when there is no demand). */
-  satisfaction: Record<'food' | 'timber' | 'ore' | 'fuel', number>;
+  satisfaction: Record<TradedResource, number>;
   /** Multipliers 0..1 on civilian output and military growth from input shortages. */
   civilianFactor: number;
   militaryFactor: number;

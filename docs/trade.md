@@ -54,7 +54,7 @@ Placeholder numbers in `data/balance.json` under `market`. Save schema v23 (`Gam
 - **Transit.** Two nations with no relation of their own trade through the third nation that links them best (both legs open: no embargo or war), at half the share, with both legs' shipping costs plus an 8% cut paid to the middleman.
 - **Trade panel** in the web UI: world prices, our imports and exports, tariff buttons, loans owed and owed to us.
 
-Not built: uranium, rare metals and manufactured goods as traded goods (nothing consumes them yet; they come with era-dependent resource value), calling in loans as leverage, sanctions.
+Calling in loans as leverage is not built. Goods, uranium and rare metals are now traded (see docs/economy-depth.md).
 
 ## Not included
 

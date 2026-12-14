@@ -15,6 +15,7 @@ import { emptyTrade, initialMarket, proximity } from '../systems/market';
 import {
   calibrateResources,
   emptyAmounts,
+  emptyStock,
   initialNationResources,
   initialProvinceState,
 } from '../systems/resources';
@@ -159,7 +160,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         stability: rng.range(0.5, 0.7),
         warSupport: rng.range(0.2, 0.4),
       },
-      stockpile: emptyAmounts(),
+      stockpile: emptyStock(),
       extraction: 0,
       policy: { taxRate, budget },
       cabinet: generateCabinet(
@@ -220,7 +221,16 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         resources: {
           coverage: 1,
           production: emptyAmounts(),
-          satisfaction: { food: 1, timber: 1, ore: 1, fuel: 1 },
+          goodsProduction: 0,
+          satisfaction: {
+            food: 1,
+            timber: 1,
+            ore: 1,
+            fuel: 1,
+            goods: 1,
+            uranium: 1,
+            rareMetals: 1,
+          },
           civilianFactor: 1,
           militaryFactor: 1,
           health: 1,

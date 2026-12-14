@@ -11,7 +11,7 @@ import type {
 } from '../state/types';
 import { TRADED } from '../state/types';
 import { yearsPerTick } from './economy';
-import { annualDemand } from './resources';
+import { annualDemand, productionOf } from './resources';
 import {
   armyStrength,
   refreshRelations,
@@ -177,7 +177,7 @@ export function setSanction(
 /** What a nation could spare per year of a resource: its surplus above its own demand. */
 export function contractableAmount(nation: Nation, r: TradedResource, content: Content): number {
   const demand = annualDemand(nation, content)[r];
-  return Math.max(0, nation.lastTick.resources.production[r] - demand);
+  return Math.max(0, productionOf(nation, r) - demand);
 }
 
 export interface ContractTerms {

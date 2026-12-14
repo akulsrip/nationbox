@@ -38,7 +38,7 @@ export const TARGET_BANDS: Record<string, Band> = {
   priceAtCapWorst: { max: 0.05 },
   reservesLeft: { min: 0.2, max: 0.5 },
   techsFinal: { min: 12, max: 18 },
-  tradeShare: { min: 0.02, max: 0.08 },
+  tradeShare: { min: 0.04, max: 0.15 },
   zeroTreasuryShare: { max: 1 / 3 },
   maxGrowth: { max: 3 },
   rejected: { max: 0 },
@@ -92,7 +92,7 @@ export function measure(opts: RunOptions): BalanceMetrics {
       content.balance.market.basePrice[r] * content.balance.market.maxPriceFactor * 0.999,
     ]),
   ) as Record<TradedResource, number>;
-  const atCap: Record<TradedResource, number> = { food: 0, timber: 0, ore: 0, fuel: 0 };
+  const atCap = Object.fromEntries(TRADED.map((r) => [r, 0])) as Record<TradedResource, number>;
   const stability: number[] = [];
   const researchShares: number[] = [];
   const tradeShares: number[] = [];
@@ -120,12 +120,10 @@ export function measure(opts: RunOptions): BalanceMetrics {
     if (output > 0) tradeShares.push(traded / output);
   }
   const share = (r: TradedResource): number => atCap[r] / Math.max(1, samples);
-  const priceAtCap = {
-    food: share('food'),
-    timber: share('timber'),
-    ore: share('ore'),
-    fuel: share('fuel'),
-  };
+  const priceAtCap = Object.fromEntries(TRADED.map((r) => [r, share(r)])) as Record<
+    TradedResource,
+    number
+  >;
   const techs = state.nations.map((n) => n.research.techs.length);
   return {
     seed: opts.seed,

@@ -59,7 +59,10 @@ export function researchPointsPerYear(nation: Nation, content: Content): number 
     nation.lastTick.researchSpend *
     content.balance.research.pointsPerMoney *
     (1 + nation.lawEffects.research) *
-    techMultiplier(nation, 'researchSpeed', content)
+    techMultiplier(nation, 'researchSpeed', content) *
+    (1 -
+      content.balance.resources.advanced.rareResearchPenalty *
+        (1 - nation.lastTick.resources.satisfaction.rareMetals))
   );
 }
 

@@ -90,6 +90,8 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
       content.governments[nation.government].stabilityModifier +
       nation.lawEffects.stability +
       rebelStability(state, nation, content) +
+      content.balance.resources.advanced.stabilityPerGoodsShortage *
+        (1 - nation.lastTick.resources.satisfaction.goods) +
       (atWarNow
         ? w.stabilityPerOccupiedShare * occupiedShare(state, nation) +
           w.stabilityPerLowWarSupport * Math.max(0, 0.5 - nation.resources.warSupport)

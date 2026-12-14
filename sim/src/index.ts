@@ -17,7 +17,14 @@ export { stepWithAi, applyActions, takeControl } from './sim';
 export type { StepResult, ActionOutcome } from './sim';
 export { saveState, loadState, stateHash } from './save';
 export * from './worldgen';
-export { potentialOutput, capacityNeeded, annualDemand } from './systems/resources';
+export {
+  potentialOutput,
+  capacityNeeded,
+  annualDemand,
+  productionOf,
+  factoryFactor,
+  buildingFactors,
+} from './systems/resources';
 export {
   cannotContract,
   cannotUltimatum,
@@ -112,3 +119,5 @@ export {
   yearsAtWar,
 } from './systems/war';
 export { BRANCH_IDS, techMultiplier, nextTech, techCost, branchTechs } from './systems/research';
+export { buildCost, cannotBuild, buildingUpkeep } from './systems/construction';
+export { BUILDINGS } from './state/types';

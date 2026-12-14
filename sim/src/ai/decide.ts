@@ -2,6 +2,7 @@ import { clamp } from '../core/math';
 import { Rng } from '../core/rng';
 import type {
   BudgetCategory,
+  BuildingKind,
   GameState,
   Nation,
   NationId,
@@ -29,8 +30,9 @@ import { evaluateTreaty, joinOptions, ratifies, treatyDef } from '../systems/dip
 import { eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
 import { conscriptionShare, yearsPerTick } from '../systems/economy';
-import { annualDemand } from '../systems/resources';
-import { proximity } from '../systems/market';
+import { annualDemand, factoryFactor } from '../systems/resources';
+import { buildCost, cannotBuild } from '../systems/construction';
+import { debtOf, proximity } from '../systems/market';
 import { airShare, partisanLoad } from '../systems/fleets';
 import { rebelProvinces } from '../systems/rebels';
 import {
@@ -263,6 +265,15 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
           : pa.type === 'issueUltimatum'
             ? content.balance.pacts.ultimatumCost
             : 0;
+  const buildPick = pick(
+    state,
+    nation,
+    'build',
+    buildOptions(state, nation, content, rng),
+    content,
+  );
+  out.decisions.push(buildPick.record);
+  if (buildPick.action) out.actions.push(buildPick.action);
   // Pending events: one decision each, spending what political capital is left.
   let pcForEvents = pcBeforePact - pactCost;
   for (const pending of nation.events.pending) {
@@ -740,6 +751,85 @@ function intelOptions(
         share: nation.intel.share * 2,
         focus: nation.intel.focus,
       },
+    });
+  }
+  return options;
+}
+
+/**
+ * PLACEHOLDER construction decision: pick the best farm, mine or factory level to build, by the
+ * yearly return (in money at world prices) per money spent, lifted by shortages the building
+ * would ease. Only with a reserve in the treasury, and never more than a share of it at once.
+ */
+function buildOptions(state: GameState, nation: Nation, content: Content, rng: Rng): Option[] {
+  const x = content.balance.resources;
+  const c = x.construction;
+  const noise = content.balance.ai.noise;
+  const options: Option[] = [
+    { choice: 'build nothing', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  const revenue = nation.lastTick.revenue;
+  const treasury = nation.resources.treasury;
+  // Budget discipline: build only with a reserve in hand and no debt to service.
+  if (treasury < c.aiReserveYears * revenue || debtOf(state, nation.id) > 0) return options;
+  const sat = nation.lastTick.resources.satisfaction;
+  const price = state.market.price;
+  const n = nation.provinces.length;
+  const popTotal = nation.provinces.reduce(
+    (a, id) => a + (state.map.provinces[id]?.population ?? 0),
+    0,
+  );
+  const baseGoods =
+    nation.lastTick.resources.goodsProduction / factoryFactor(state, nation, content);
+  const candidates: { kind: BuildingKind; province: number; roi: number; need: number }[] = [];
+  for (const id of nation.provinces) {
+    const map = state.map.provinces[id];
+    const ps = state.provinceState[id];
+    if (!map || !ps || ps.occupier || ps.rebels >= content.balance.rebels.holdAt) continue;
+    const farmGain =
+      (map.resources.food * ps.health.food * price.food +
+        map.resources.timber * ps.health.timber * price.timber) *
+      c.farmBonus;
+    let mineGain = 0;
+    let mineNeed = 0;
+    for (const r of ['ore', 'fuel', 'uranium', 'rareMetals'] as const) {
+      const out = Math.min(
+        ps.reserves[r],
+        (map.resources[r] + ps.found[r]) * x.depletionRatePerYear,
+      );
+      mineGain += out * price[r] * c.mineBonus;
+      mineNeed = Math.max(mineNeed, out > 0 ? 1 - sat[r] : 0);
+    }
+    const share = popTotal > 0 ? (map.population / popTotal) * n : 0;
+    const factoryGain = baseGoods * c.factoryBonus * share * price.goods;
+    const gains: [BuildingKind, number, number][] = [
+      ['farm', farmGain, 1 - sat.food],
+      ['mine', mineGain, mineNeed],
+      ['factory', factoryGain, 1 - sat.goods],
+    ];
+    for (const [kind, gain, need] of gains) {
+      if (cannotBuild(state, nation, id, kind, content)) continue;
+      const cost = buildCost(state, nation, id, kind, content);
+      if (cost > c.aiSpendShare * treasury) continue;
+      const roi = gain / cost;
+      // A level must pay for its upkeep unless it eases a real shortage.
+      if (roi < c.upkeepShare && need < 0.1) continue;
+      candidates.push({ kind, province: id, roi, need });
+    }
+  }
+  candidates.sort((a, b) => b.roi + b.need - (a.roi + a.need) || a.province - b.province);
+  for (const cand of candidates.slice(0, 3)) {
+    options.push({
+      choice: `build ${cand.kind} in province ${cand.province}`,
+      reasons: [
+        {
+          factor: `yearly return ${Math.round(cand.roi * 100)}% of the cost`,
+          contribution: Math.min(0.8, cand.roi * 2),
+        },
+        { factor: 'shortage it would ease', contribution: 1.5 * cand.need },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: { type: 'build', nationId: nation.id, province: cand.province, kind: cand.kind },
     });
   }
   return options;

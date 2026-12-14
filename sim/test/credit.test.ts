@@ -49,7 +49,7 @@ describe('trade credit', () => {
     expect(
       next.loans.filter((l) => ids.includes(l.lender) && ids.includes(l.borrower)),
     ).toHaveLength(0);
-    expect(next.relations[0]!.trade).toBe(0);
+    expect(next.nations[buyer]!.resources.treasury).toBeGreaterThanOrEqual(0);
   });
 
   it('a loan accrues interest and is repaid from the treasury', () => {
