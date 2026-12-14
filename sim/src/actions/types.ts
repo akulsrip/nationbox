@@ -7,7 +7,7 @@ import type {
   OperationId,
   Stance,
 } from '../content/types';
-import type { BudgetShares, NationId } from '../state/types';
+import type { BudgetShares, NationId, PactKind, TradedResource } from '../state/types';
 
 /**
  * Everything a player or AI can do. Both use exactly the same actions and rules.
@@ -19,6 +19,13 @@ export type Action =
   | ProposeTradeDealAction
   | SetEmbargoAction
   | SetTariffAction
+  | ProposePactAction
+  | CancelPactAction
+  | ProposeContractAction
+  | CancelContractAction
+  | SetSanctionAction
+  | IssueUltimatumAction
+  | ReleasePuppetAction
   | SetTitlePresetAction
   | SetMinisterAction
   | SetResearchPrioritiesAction
@@ -196,4 +203,59 @@ export interface RunOperationAction {
   nationId: NationId;
   op: OperationId;
   target?: NationId;
+}
+
+/** Propose free trade or intel sharing. An AI target decides at once. */
+export interface ProposePactAction {
+  type: 'proposePact';
+  nationId: NationId;
+  target: NationId;
+  pact: PactKind;
+}
+
+export interface CancelPactAction {
+  type: 'cancelPact';
+  nationId: NationId;
+  target: NationId;
+  pact: PactKind;
+}
+
+/** A supply contract: `amount` units a year of `resource` for `years`, at today's world price. */
+export interface ProposeContractAction {
+  type: 'proposeContract';
+  nationId: NationId;
+  target: NationId;
+  resource: TradedResource;
+  amount: number;
+  years: number;
+  /** The proposer sells (true) or buys (false). */
+  sells: boolean;
+}
+
+/** End a contract early: the canceller loses trust like a breaker. */
+export interface CancelContractAction {
+  type: 'cancelContract';
+  nationId: NationId;
+  id: number;
+}
+
+export interface SetSanctionAction {
+  type: 'setSanction';
+  nationId: NationId;
+  target: NationId;
+  on: boolean;
+}
+
+/** Demand tribute, a border province or a puppet state from a neighbour; refusal raises tension. */
+export interface IssueUltimatumAction {
+  type: 'issueUltimatum';
+  nationId: NationId;
+  target: NationId;
+  demand: 'tribute' | 'province' | 'puppet';
+}
+
+export interface ReleasePuppetAction {
+  type: 'releasePuppet';
+  nationId: NationId;
+  target: NationId;
 }

@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 23;
+export const SCHEMA_VERSION = 24;
 
 export type NationId = string;
 
@@ -56,6 +56,9 @@ export interface GameState {
   blocs: Bloc[];
   /** Trade credit between nations, repaid with interest (see systems/market.ts). */
   loans: Loan[];
+  /** Long-term supply contracts between two nations (see systems/pacts.ts). */
+  contracts: Contract[];
+  nextContractId: number;
   /** Set when the player's nation falls to a coup or an assassination. */
   gameOver: GameOver | null;
 }
@@ -116,6 +119,27 @@ export interface HistoryEvent {
 
 export const TRADED = ['food', 'timber', 'ore', 'fuel'] as const;
 export type TradedResource = (typeof TRADED)[number];
+
+/** Agreements beyond treaties: free trade (no tariffs, full trade share) and intel sharing. */
+export type PactKind = 'freeTrade' | 'intelSharing';
+
+/** A fixed supply of one resource at a fixed price until `until`; breaking it costs trust. */
+export interface Contract {
+  id: number;
+  seller: NationId;
+  buyer: NationId;
+  resource: TradedResource;
+  /** Units per year. */
+  amount: number;
+  /** Money per unit, fixed when signed. */
+  price: number;
+  since: number;
+  until: number;
+  /** Years in which the contract was not fulfilled; at the limit it is broken. */
+  missedYears: number;
+  /** Who failed to deliver or pay most recently. */
+  fault: NationId | null;
+}
 
 /** Goods bought on credit: the borrower owes the lender `balance` and repays it with interest. */
 export interface Loan {
@@ -179,6 +203,10 @@ export interface Nation {
   events: EventsState;
   /** Import tariff, 0..maxTariff: raises revenue but cuts imports and annoys exporters. */
   tariff: number;
+  /** The nation this one is a puppet (client state) of, or null. */
+  overlord: NationId | null;
+  /** Nations this one sanctions: no trade with them, and partners' trade with them is cut. */
+  sanctions: NationId[];
   diplomacy: DiplomacyState;
   intel: IntelState;
   /** The current leader (see systems/leaders.ts). */
@@ -372,6 +400,8 @@ export interface Relation {
   trust: number;
   /** The treaty in force between the pair, if any (`by` is the proposer; for a guarantee, the guarantor). */
   treaty: Treaty | null;
+  /** Pacts in force between the pair (free trade, intel sharing). */
+  pacts: PactKind[];
 }
 
 export interface Treaty {

@@ -13,6 +13,7 @@ import { TRADED } from '../state/types';
 import { annualDemand } from './resources';
 import { atWar } from './war';
 import { yearsPerTick } from './economy';
+import { isSanctioned, runContracts, sanctionFactor } from './pacts';
 
 export const emptyTrade = (): NationTickStats['trade'] => ({
   imports: { food: 0, timber: 0, ore: 0, fuel: 0 },
@@ -128,6 +129,19 @@ export function updateMarket(state: GameState, content: Content): void {
   const importedNow = state.nations.map(() => ({ food: 0, timber: 0, ore: 0, fuel: 0 }));
   const moneyNet = state.nations.map(() => 0);
 
+  // Long-term supply contracts are filled before the open market.
+  for (const d of runContracts(state, content)) {
+    const si = index.get(d.seller);
+    const bi = index.get(d.buyer);
+    if (si === undefined || bi === undefined) continue;
+    (state.nations[si] as Nation).lastTick.trade.exports[d.resource] += d.qty / dt;
+    (state.nations[bi] as Nation).lastTick.trade.imports[d.resource] += d.qty / dt;
+    (importedNow[bi] as Record<TradedResource, number>)[d.resource] += d.qty;
+    moneyNet[si] = (moneyNet[si] as number) + d.value;
+    moneyNet[bi] = (moneyNet[bi] as number) - d.value;
+    spendLeft[bi] = Math.max(0, (spendLeft[bi] as number) - d.value);
+  }
+
   for (const r of TRADED) {
     const base = m.basePrice[r];
     const price = state.market.price[r];
@@ -153,7 +167,11 @@ export function updateMarket(state: GameState, content: Content): void {
     ): void => {
       const buyer = state.nations[b] as Nation;
       const seller = state.nations[s] as Nation;
-      const eff = share * (1 - buyer.tariff * m.tariffVolumeLoss);
+      const tariff = rel.pacts.includes('freeTrade') ? 0 : buyer.tariff;
+      const eff =
+        share *
+        (1 - tariff * m.tariffVolumeLoss) *
+        sanctionFactor(state, seller.id, buyer.id, content);
       let qty = Math.min(offer[s] as number, want[b] as number) * eff;
       const cut = via === null ? 0 : m.transitCut;
       const unitCost = price * (1 + shipping + cut);
@@ -174,7 +192,7 @@ export function updateMarket(state: GameState, content: Content): void {
       buyer.stockpile[r] += qty;
       seller.resources.treasury += sellerCash;
       buyer.resources.treasury -= cashPaid;
-      buyer.resources.treasury += qty * price * buyer.tariff;
+      buyer.resources.treasury += qty * price * tariff;
       if (via !== null) {
         (state.nations[via] as Nation).resources.treasury += qty * price * cut;
       }
@@ -197,9 +215,9 @@ export function updateMarket(state: GameState, content: Content): void {
       buyer.lastTick.trade.imports[r] += qty / dt;
       (importedNow[b] as Record<TradedResource, number>)[r] += qty;
       moneyNet[s] = (moneyNet[s] as number) + sellerCash;
-      moneyNet[b] = (moneyNet[b] as number) - cashPaid + qty * price * buyer.tariff;
-      if (buyer.tariff > 0) {
-        rel.opinion = clamp(rel.opinion - m.tariffOpinionPerYear * buyer.tariff * dt, 0, 1);
+      moneyNet[b] = (moneyNet[b] as number) - cashPaid + qty * price * tariff;
+      if (tariff > 0) {
+        rel.opinion = clamp(rel.opinion - m.tariffOpinionPerYear * tariff * dt, 0, 1);
       }
     };
 
@@ -209,12 +227,15 @@ export function updateMarket(state: GameState, content: Content): void {
           ? 1
           : Math.max(m.minSeaShare, proximity(rel.distance, m.farDistance));
       return clamp(
-        (rel.deal ? 1 : m.noDealShare) * (1 - rel.tension * m.tensionPenalty) * reach,
+        (rel.deal || rel.pacts.includes('freeTrade') ? 1 : m.noDealShare) *
+          (1 - rel.tension * m.tensionPenalty) *
+          reach,
         0,
         1,
       );
     };
-    const open = (rel: Relation): boolean => rel.embargo === null && !atWar(state, rel.a, rel.b);
+    const open = (rel: Relation): boolean =>
+      rel.embargo === null && !atWar(state, rel.a, rel.b) && !isSanctioned(state, rel.a, rel.b);
 
     for (const rel of state.relations) {
       if (!open(rel)) continue;
