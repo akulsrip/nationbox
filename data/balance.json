@@ -168,6 +168,25 @@
     "techSizeSpread": 0.05,
     "techNoise": 0.03
   },
+  "ownership": {
+    "_comment": "PLACEHOLDER ownership (systems/ownership.ts). Three sectors, each private, mixed or state-owned. State ownership sends a share of the sector's output value to the treasury but loses efficiency; in war it speeds military build-up, private industry slows it. Each step costs political capital, a compensation price (nationalise) or brings sale cash (privatise), and hits one faction while pleasing another.",
+    "sectorWeight": { "agriculture": 0.2, "extraction": 0.15, "industry": 0.65 },
+    "stateShare": { "private": 0, "mixed": 0.5, "state": 1 },
+    "efficiencyLoss": 0.12,
+    "stateProfit": 0.2,
+    "warControl": 0.5,
+    "compensationYears": 0.4,
+    "saleShare": 0.8,
+    "politicalCapitalCost": 5,
+    "cooldownYears": 3,
+    "nationaliseBusinessHit": 0.12,
+    "nationaliseWorkersGain": 0.05,
+    "privatiseWorkersHit": 0.12,
+    "privatiseBusinessGain": 0.05,
+    "aiWantedState": { "democracy": 0, "monarchy": 0.5, "authoritarian": 1 },
+    "aiWarState": 0.5,
+    "aiReserve": 15
+  },
   "rebels": {
     "_comment": "PLACEHOLDER (rebellions, secession, incumbency fatigue). A province with separatist unrest above unrestThreshold in a nation with stability below stabilityThreshold grows rebels (growPerYear x pressure), otherwise they fade (decayPerYear). At holdAt rebels control it: no yield, stability falls with the rebel share of population, supply thins. Policy: suppress cuts rebels but rebuilds unrest and costs a share of revenue; concede cuts both unrest and rebels at a larger share of revenue; tolerate does nothing. While rebels are present, conceding adds concedeStability to the stability target (appeasement). A nation loses at most one province per secessionCooldownYears. Rebels at secedeAt or more for secedeYears with stability below secedeStability break the province away to a bordering nation of the same culture (never the capital, never below minProvinces). Incumbency fatigue = (years in office - relief from decrees) / fatigueYears, capped at 1: it lowers the stability target and adds to the yearly coup chance; a new leader resets it.",
     "unrestThreshold": 0.8,

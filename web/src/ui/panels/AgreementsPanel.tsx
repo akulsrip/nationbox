@@ -38,6 +38,42 @@ export function AgreementsPanel({ snap, map, nation, view, act }: PanelProps) {
         {p.ultimatumCost}) demands something from a weaker neighbour; if it refuses, tension rises.
         You have {pc.toFixed(1)}.
       </p>
+      {nation.diplomacy.pactOffers.length > 0 && (
+        <>
+          <h3>Offers waiting</h3>
+          <ul data-testid="pact-offers">
+            {nation.diplomacy.pactOffers.map((o) => {
+              const b = o.body;
+              const text =
+                b.kind === 'pact'
+                  ? `offers ${b.pact === 'freeTrade' ? 'free trade' : 'intel sharing'}.`
+                  : b.kind === 'contract'
+                    ? `offers a ${b.years}-year contract: they ${b.sells ? 'sell you' : 'buy from you'} ${b.amount.toFixed(1)} ${b.resource} a year.`
+                    : `sends an ultimatum demanding ${b.demand === 'tribute' ? 'tribute' : b.demand === 'province' ? 'a province' : 'that you become their puppet'}. Refusing may mean war.`;
+              return (
+                <li key={o.uid} data-testid={`pact-offer-${o.uid}`}>
+                  {nameOf(o.from)} {text}{' '}
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      act({ type: 'answerOffer', nationId: nation.id, uid: o.uid, accept: true })
+                    }
+                  >
+                    Accept
+                  </button>{' '}
+                  <button
+                    onClick={() =>
+                      act({ type: 'answerOffer', nationId: nation.id, uid: o.uid, accept: false })
+                    }
+                  >
+                    Decline
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
       {nation.overlord && <p>You are a puppet of {nameOf(nation.overlord)}.</p>}
       {puppets.length > 0 && (
         <p data-testid="puppets">

@@ -39,4 +39,12 @@ Trade share about 3 to 12% of output (was 2 to 4%); the band is now 4 to 15%. Ze
 
 ## Not built
 
-Nationalisation and privatisation and AI offers to the player (part B), population groups, per-province construction of rail or power, construction time, demolition, goods-based war production, and era-dependent resource value.
+Population groups, per-province construction of rail or power, construction time, demolition, goods-based war production, and era-dependent resource value.
+
+## Part B: ownership and AI offers (schema v28)
+
+**Ownership** (`systems/ownership.ts`, `balance.ownership`, all placeholders). Three sectors (agriculture 20%, extraction 15%, industry 65% of output) are private, mixed or state-owned. `setOwnership` moves one sector one step (cooldown 3 years, 5 political capital). State ownership sends 20% of the state-owned output to the treasury as profit but loses up to 12% of output efficiency; in war, state industry speeds military build-up and private industry slows it (`warControl`). Nationalising pays a compensation price (0.4 years of revenue times the sector weight times the step), angers business and pleases workers a little; privatising brings 80% of that price as cash, angers workers and pleases business. Start: democracies private, monarchies mixed extraction, authoritarian states state extraction and mixed industry. The AI decides inside its monthly build decision (logged reasons): authoritarian and wartime governments lean state, democracies private; it needs 15 spare political capital and three times the price in treasury before nationalising. Ownership panel in the web UI.
+
+**AI offers to the player.** When an AI nation proposes a pact, supply contract or ultimatum to a player-controlled nation, it pays the political capital and the offer waits in `diplomacy.pactOffers` (expires after the usual offer time). The player answers with `answerOffer` in the Agreements panel (button badge shows the count). Accepting a pact or contract enacts it if still valid; accepting an ultimatum carries out the demand. Declining an ultimatum raises tension and costs opinion, and an aggressive proposer that out-guns the target declares war. Sanctions are still not offered to the player.
+
+Balance: 8 seeds, 50 years, 0 rejected actions, same misses as before (zero-treasury, some price caps, reserves/techs/trade in one seed).

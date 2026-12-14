@@ -9,6 +9,7 @@ import type { PanelId } from './ui/BottomBar';
 import { PanelShell } from './ui/PanelShell';
 import { BudgetPanel } from './ui/panels/BudgetPanel';
 import { CabinetPanel } from './ui/panels/CabinetPanel';
+import { OwnershipPanel } from './ui/panels/OwnershipPanel';
 import { ConstructionPanel } from './ui/panels/ConstructionPanel';
 import { DecreesPanel } from './ui/panels/DecreesPanel';
 import { TradePanel } from './ui/panels/TradePanel';
@@ -39,6 +40,7 @@ const PANEL_TITLES: Record<PanelId, string> = {
   decrees: 'Decrees and campaigns',
   construction: 'Construction',
   trade: 'Trade, tariffs and credit',
+  ownership: 'Ownership of industry',
   agreements: 'Agreements, sanctions and ultimatums',
   research: 'Research',
   diplomacy: 'Diplomacy and trade',
@@ -194,6 +196,7 @@ export function App() {
           setOpen={setPanel}
           pendingEvents={nation.events.pending.length}
           pendingOffers={nation.diplomacy.offers.length}
+          pendingPacts={nation.diplomacy.pactOffers.length}
           warCount={
             snap
               ? snap.wars.filter((w) => w.attacker === nation.id || w.defender === nation.id).length
@@ -248,6 +251,8 @@ export function App() {
                 return <MilitaryPanel {...props} />;
               case 'decrees':
                 return <DecreesPanel {...props} />;
+              case 'ownership':
+                return <OwnershipPanel {...props} />;
               case 'construction':
                 return <ConstructionPanel {...props} />;
               case 'trade':

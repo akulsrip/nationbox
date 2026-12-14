@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 27;
+export const SCHEMA_VERSION = 28;
 
 export type NationId = string;
 
@@ -232,6 +232,8 @@ export interface Nation {
   occupationPolicy: OccupationPolicy;
   /** How the government answers rebel provinces (see systems/rebels.ts). */
   rebelPolicy: RebelPolicy;
+  /** Who owns each sector (see systems/ownership.ts). */
+  ownership: Record<Sector, SectorOwnership>;
   /** Years of rule the leader is spared, from decrees; resets with a new leader. */
   fatigueRelief: number;
   /** The last province to break away from this nation, or null. */
@@ -451,10 +453,34 @@ export interface Treaty {
   by: NationId;
 }
 
+export const SECTORS = ['agriculture', 'extraction', 'industry'] as const;
+export type Sector = (typeof SECTORS)[number];
+export type OwnershipLevel = 'private' | 'mixed' | 'state';
+
+export interface SectorOwnership {
+  level: OwnershipLevel;
+  /** Tick of the last change (for the cooldown); -1 = never. */
+  since: number;
+}
+
 export interface TreatyOffer {
   uid: number;
   from: NationId;
   kind: TreatyKind;
+  since: number;
+}
+
+/** What an AI nation offers the player in a pact offer. */
+export type OfferBody =
+  | { kind: 'pact'; pact: PactKind }
+  | { kind: 'contract'; resource: TradedResource; amount: number; years: number; sells: boolean }
+  | { kind: 'ultimatum'; demand: 'tribute' | 'province' | 'puppet' };
+
+/** A pact, supply contract or ultimatum from an AI nation waiting for the player's answer. */
+export interface PactOffer {
+  uid: number;
+  from: NationId;
+  body: OfferBody;
   since: number;
 }
 
@@ -463,6 +489,8 @@ export interface DiplomacyState {
   betrayal: number;
   /** Treaty offers from AI nations waiting for the player's answer. */
   offers: TreatyOffer[];
+  /** Pact, contract and ultimatum offers from AI nations (see systems/offers.ts). */
+  pactOffers: PactOffer[];
   nextOfferUid: number;
 }
 

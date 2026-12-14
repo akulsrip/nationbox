@@ -28,6 +28,8 @@ import {
 import { cannotRun, runOperation, setIntel } from '../systems/intel';
 import { cannotIssue, issueDecree } from '../systems/decrees';
 import { build } from '../systems/construction';
+import { setOwnership } from '../systems/ownership';
+import { answerPactOffer } from '../systems/offers';
 import {
   cancelContract,
   cancelPact,
@@ -229,6 +231,10 @@ export function applyAction(state: GameState, action: Action, content: Content):
     }
     case 'build':
       return build(state, nation, action.province, action.kind, content);
+    case 'answerOffer':
+      return answerPactOffer(state, nation, action.uid, action.accept, content);
+    case 'setOwnership':
+      return setOwnership(state, nation, action.sector, action.level, content);
     case 'setRebelPolicy': {
       if (!['tolerate', 'suppress', 'concede'].includes(action.policy)) {
         return { ok: false, reason: `unknown rebel policy ${String(action.policy)}` };
