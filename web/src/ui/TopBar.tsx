@@ -4,6 +4,7 @@ import type { Snapshot } from '../protocol';
 import { MAP_MODES } from '../map/palette';
 import type { MapMode } from '../map/palette';
 import { Tip } from './Tip';
+import { Icon } from './Icon';
 import { money, num, pct } from './format';
 
 interface Props {
@@ -33,19 +34,20 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) 
       <div className="clock" data-testid="date">
         {formatDate(snap.date)}
       </div>
-      <div className="speeds">
-        {SPEEDS.map((x) => (
-          <button
-            key={x.s}
-            title={x.title}
-            className={speed === x.s ? 'on' : ''}
-            onClick={() => setSpeed(x.s)}
-            data-testid={`speed-${x.s}`}
-          >
-            {x.label}
-          </button>
-        ))}
-      </div>
+      <label className="layers" title="Map layer">
+        <span className="muted">Layer</span>
+        <select
+          value={mode}
+          onChange={(e) => setMode(e.target.value as MapMode)}
+          data-testid="mode-select"
+        >
+          {MAP_MODES.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+      </label>
       {nation && t ? (
         <div className="stats" data-testid="stats">
           <Tip
@@ -57,7 +59,11 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) 
               ['Tax rate', pct(nation.policy.taxRate)],
             ]}
           >
-            <span className="stat">Treasury {money(nation.resources.treasury)}</span>
+            <span className="stat gold">
+              <Icon name="coin" />
+              <span className="stat-label">Treasury</span>
+              <b>{money(nation.resources.treasury)}</b>
+            </span>
           </Tip>
           <Tip
             lines={[
@@ -65,7 +71,11 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) 
               ['Per year', 'set by government type'],
             ]}
           >
-            <span className="stat">Political capital {num(nation.resources.politicalCapital)}</span>
+            <span className="stat violet">
+              <Icon name="crown" />
+              <span className="stat-label">Political capital</span>
+              <b>{num(nation.resources.politicalCapital)}</b>
+            </span>
           </Tip>
           <Tip
             lines={[
@@ -74,7 +84,11 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) 
               ['Food met', pct(t.resources.satisfaction.food)],
             ]}
           >
-            <span className="stat">Stability {pct(nation.resources.stability)}</span>
+            <span className="stat teal">
+              <Icon name="shield" />
+              <span className="stat-label">Stability</span>
+              <b>{pct(nation.resources.stability)}</b>
+            </span>
           </Tip>
           <Tip
             lines={[
@@ -88,7 +102,11 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) 
               ['Falls with casualties and long wars', ''],
             ]}
           >
-            <span className="stat">War support {pct(nation.resources.warSupport)}</span>
+            <span className="stat red">
+              <Icon name="flag" />
+              <span className="stat-label">War support</span>
+              <b>{pct(nation.resources.warSupport)}</b>
+            </span>
           </Tip>
           <Tip
             lines={[
@@ -96,24 +114,29 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) 
               ['Pulled from industry by conscription', ''],
             ]}
           >
-            <span className="stat">Manpower {num(nation.resources.manpower)}</span>
+            <span className="stat blue">
+              <Icon name="people" />
+              <span className="stat-label">Manpower</span>
+              <b>{num(nation.resources.manpower)}</b>
+            </span>
           </Tip>
         </div>
       ) : (
         <div className="stats muted">Pick a nation to take over</div>
       )}
-      <nav className="modes" data-testid="modes">
-        {MAP_MODES.map((m) => (
+      <div className="speeds">
+        {SPEEDS.map((x) => (
           <button
-            key={m.id}
-            className={mode === m.id ? 'on' : ''}
-            onClick={() => setMode(m.id)}
-            data-testid={`mode-${m.id}`}
+            key={x.s}
+            title={x.title}
+            className={speed === x.s ? 'on' : ''}
+            onClick={() => setSpeed(x.s)}
+            data-testid={`speed-${x.s}`}
           >
-            {m.label}
+            {x.label}
           </button>
         ))}
-      </nav>
+      </div>
     </header>
   );
 }

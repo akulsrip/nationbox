@@ -103,3 +103,12 @@ Tooltip breakdowns show only what the sim exposes.
   last pause old) is what Continue resumes.
 - Worker messages: `save` and `load` (page to worker), `saveData`, `loadError` and a `world` message that
   carries `playerId` and `permanent` (worker to page).
+
+## Theme and shell (UI polish, part 1)
+
+- Dark theme only. CSS variables in `web/src/styles.css`: `--bg`, `--paper` (surface), `--paper-dark` (raised), `--ink`, `--ink-soft`, `--line`, plus semantic colours (gold treasury, violet political capital, teal stability, red war, blue manpower/info, green good). All colours are placeholders to tune.
+- Fonts are bundled through `@fontsource` (no network at run time): Inter (UI, tabular figures), Lora (headings and law documents), Courier Prime (typed memos and the newspaper).
+- Documents, memos and the newspaper stay light "paper" inside the dark UI: those classes redefine the variables locally.
+- Top bar: date and a map-layer dropdown (`data-testid=mode-select`) on the left, stat chips with icons in the middle, speed controls on the right.
+- Bottom bar: panels grouped as Economy, Politics, Foreign, War, Game, each with a small line icon (`web/src/ui/Icon.tsx`) and a red badge for pending items.
+- Side panel: a key-number strip (name, government, provinces, people, output) above the tabs.

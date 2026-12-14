@@ -1,3 +1,5 @@
+import { Icon } from './Icon';
+
 export type PanelId =
   | 'budget'
   | 'cabinet'
@@ -39,6 +41,23 @@ export const PANELS: { id: PanelId; label: string }[] = [
   { id: 'saves', label: 'Save / Load' },
 ];
 
+/** The bottom bar groups the panels; every panel appears in exactly one group. */
+const GROUPS: { name: string; tone: string; ids: PanelId[] }[] = [
+  {
+    name: 'Economy',
+    tone: 'gold',
+    ids: ['budget', 'construction', 'trade', 'ownership', 'research', 'population'],
+  },
+  {
+    name: 'Politics',
+    tone: 'violet',
+    ids: ['cabinet', 'parliament', 'laws', 'decrees', 'events', 'titles'],
+  },
+  { name: 'Foreign', tone: 'teal', ids: ['diplomacy', 'treaties', 'agreements', 'intelligence'] },
+  { name: 'War', tone: 'red', ids: ['military'] },
+  { name: 'Game', tone: 'blue', ids: ['saves'] },
+];
+
 export function BottomBar({
   open,
   setOpen,
@@ -56,19 +75,38 @@ export function BottomBar({
 }) {
   return (
     <footer className="bottombar" data-testid="bottombar">
-      {PANELS.map((p) => (
-        <button
-          key={p.id}
-          className={open === p.id ? 'on' : ''}
-          onClick={() => setOpen(open === p.id ? null : p.id)}
-          data-testid={`open-${p.id}`}
-        >
-          {p.label}
-          {p.id === 'military' && warCount > 0 ? ` (${warCount} at war)` : ''}
-          {p.id === 'agreements' && pendingPacts > 0 ? ` (${pendingPacts})` : ''}
-          {p.id === 'treaties' && pendingOffers > 0 ? ` (${pendingOffers})` : ''}
-          {p.id === 'events' && pendingEvents > 0 ? ` (${pendingEvents})` : ''}
-        </button>
+      {GROUPS.map((g) => (
+        <div key={g.name} className={`bargroup ${g.tone}`}>
+          <span className="bargroup-name">{g.name}</span>
+          <div className="bargroup-buttons">
+            {g.ids.map((id) => {
+              const p = PANELS.find((x) => x.id === id);
+              if (!p) return null;
+              const badge =
+                id === 'military'
+                  ? warCount
+                  : id === 'agreements'
+                    ? pendingPacts
+                    : id === 'treaties'
+                      ? pendingOffers
+                      : id === 'events'
+                        ? pendingEvents
+                        : 0;
+              return (
+                <button
+                  key={id}
+                  className={open === id ? 'on' : ''}
+                  onClick={() => setOpen(open === id ? null : id)}
+                  data-testid={`open-${id}`}
+                >
+                  <Icon name={id} />
+                  <span>{p.label}</span>
+                  {badge > 0 && <em className="badge">{badge}</em>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       ))}
     </footer>
   );
