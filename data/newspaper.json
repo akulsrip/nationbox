@@ -96,6 +96,24 @@
       "body": "A change at the top, by death, defeat at the polls or the end of a term, brings new faces to the capital.",
       "spin": "{a}: smooth transfer of leadership",
       "spinBody": "The government stresses continuity."
+    },
+    "nuclearProgramme": {
+      "headline": "{a} said to be building nuclear weapons",
+      "body": "Intelligence reports point to a weapons programme in {a}. Neighbours are said to be alarmed.",
+      "spin": "{a}: 'peaceful atomic research'",
+      "spinBody": "The government says the work is for power and medicine."
+    },
+    "nuclearTest": {
+      "headline": "{a} tests a nuclear weapon",
+      "body": "A nuclear device was detonated in {a}. The country is now counted among the nuclear powers.",
+      "spin": "{a} joins the nuclear club",
+      "spinBody": "The government calls the test a guarantee of peace."
+    },
+    "nuclearStrike": {
+      "headline": "Nuclear weapon used against {b}",
+      "body": "{a} has used a nuclear weapon in its war with {b}. The world is in shock.",
+      "spin": "{a}: 'decisive measure' ends resistance",
+      "spinBody": "The government says it had no other choice."
     }
   },
   "events": {
@@ -162,12 +180,24 @@
       "polarity": "bad",
       "headline": "Public mocks the government's propaganda",
       "spin": "Government praises public spirit"
+    },
+    "reactor_accident": {
+      "polarity": "bad",
+      "headline": "Reactor accident contaminates part of {a}",
+      "spin": "{a} 'reports a minor technical incident'"
+    },
+    "test_accident": {
+      "polarity": "bad",
+      "headline": "Nuclear test accident reported in {a}",
+      "spin": "{a} 'denies any accident at test site'"
     }
   },
   "domestic": [
     {
       "id": "farmersStruggle",
-      "when": { "farmersLivingBelow": 0.4 },
+      "when": {
+        "farmersLivingBelow": 0.4
+      },
       "honest": {
         "headline": "Farmers struggle to get by",
         "body": "Villagers say the harvest barely covers the tax collector and the seed for next year."
@@ -179,7 +209,9 @@
     },
     {
       "id": "workersStruggle",
-      "when": { "workersLivingBelow": 0.4 },
+      "when": {
+        "workersLivingBelow": 0.4
+      },
       "honest": {
         "headline": "Wages fall behind prices",
         "body": "Factory hands say the shops are full of things they cannot afford, and talk of walking out grows louder."
@@ -191,7 +223,9 @@
     },
     {
       "id": "middleStruggle",
-      "when": { "middleLivingBelow": 0.4 },
+      "when": {
+        "middleLivingBelow": 0.4
+      },
       "honest": {
         "headline": "Clerks and shopkeepers feel the squeeze",
         "body": "Families who once saved are now counting every coin, and the talk in the cafes is of leaving."

@@ -101,7 +101,11 @@ export function controllersOf(snap: Snapshot, owner: readonly number[]): number[
 
 /** Fill colour of every province in the given mode. */
 export function provinceFills(map: WorldMap, snap: Snapshot, mode: MapMode): number[] {
-  return rawFills(map, snap, mode).map((c) => mix(c, PARCHMENT, 0.22));
+  return rawFills(map, snap, mode).map((c, p) => {
+    const base = mix(c, PARCHMENT, 0.22);
+    const dev = snap.provinceState[p]?.devastation ?? 0;
+    return dev > 0.02 ? mix(base, 0x2b2118, Math.min(0.85, dev * 0.85)) : base;
+  });
 }
 
 function rawFills(map: WorldMap, snap: Snapshot, mode: MapMode): number[] {

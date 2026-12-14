@@ -1,6 +1,15 @@
 {
-  "_comment": "PLACEHOLDER tech tree: four branches, each a chain (a tech needs the one before it). historicalYear is when the tech naturally appears in a world like ours; researching it earlier costs more (soft gating). cost is in research points for a reference-sized economy. Effects are small multipliers. The military branch (attack, defence, supply, mobilisation, the motorised division) is the only war tech so far; nuclear techs and generals wait. Techs with historicalYear 2040 or later are the speculative near-future options (very expensive).",
-  "branches": ["agriculture", "industry", "extraction", "science", "military"],
+  "_comment": "PLACEHOLDER tech tree: eight branches, each a chain (a tech needs the one before it). historicalYear is when the tech naturally appears in a world like ours; researching it earlier costs more (soft gating). cost is in research points for a reference-sized economy. Effects are small multipliers. Military: attack, defence, supply, mobilisation, motorised division. Air and naval raise air and navy strength (airPower, navyPower) and unlock delivery (strategic_bombers, ballistic_submarines). Nuclear: fission starts a programme, atomic_weapons allows the first weapon, ballistic_missiles unlocks missiles, missile_defence blunts strikes. Techs with historicalYear 2040 or later are the speculative near-future options (very expensive).",
+  "branches": [
+    "agriculture",
+    "industry",
+    "extraction",
+    "science",
+    "military",
+    "air",
+    "naval",
+    "nuclear"
+  ],
   "techs": [
     {
       "id": "mechanised_farming",
@@ -374,6 +383,205 @@
         {
           "kind": "supply",
           "amount": 0.08
+        }
+      ]
+    },
+    {
+      "id": "fighter_escorts",
+      "label": "Fighter escorts",
+      "branch": "air",
+      "historicalYear": 1938,
+      "cost": 3,
+      "effects": [
+        {
+          "kind": "airPower",
+          "amount": 0.08
+        }
+      ]
+    },
+    {
+      "id": "strategic_bombers",
+      "label": "Strategic bombers",
+      "branch": "air",
+      "historicalYear": 1943,
+      "cost": 4,
+      "effects": [
+        {
+          "kind": "airPower",
+          "amount": 0.08
+        }
+      ]
+    },
+    {
+      "id": "jet_aircraft",
+      "label": "Jet aircraft",
+      "branch": "air",
+      "historicalYear": 1951,
+      "cost": 5,
+      "effects": [
+        {
+          "kind": "airPower",
+          "amount": 0.12
+        }
+      ]
+    },
+    {
+      "id": "radar_air_defence",
+      "label": "Radar air defence",
+      "branch": "air",
+      "historicalYear": 1960,
+      "cost": 5,
+      "effects": [
+        {
+          "kind": "airPower",
+          "amount": 0.08
+        },
+        {
+          "kind": "defence",
+          "amount": 0.03
+        }
+      ]
+    },
+    {
+      "id": "stealth_precision_strike",
+      "label": "Stealth and precision strike",
+      "branch": "air",
+      "historicalYear": 1990,
+      "cost": 7,
+      "effects": [
+        {
+          "kind": "airPower",
+          "amount": 0.12
+        }
+      ]
+    },
+    {
+      "id": "destroyer_escorts",
+      "label": "Destroyer escorts",
+      "branch": "naval",
+      "historicalYear": 1938,
+      "cost": 3,
+      "effects": [
+        {
+          "kind": "navyPower",
+          "amount": 0.08
+        }
+      ]
+    },
+    {
+      "id": "aircraft_carriers",
+      "label": "Aircraft carriers",
+      "branch": "naval",
+      "historicalYear": 1946,
+      "cost": 4,
+      "effects": [
+        {
+          "kind": "navyPower",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "sonar_antisubmarine",
+      "label": "Sonar and anti-submarine warfare",
+      "branch": "naval",
+      "historicalYear": 1955,
+      "cost": 5,
+      "effects": [
+        {
+          "kind": "navyPower",
+          "amount": 0.08
+        }
+      ]
+    },
+    {
+      "id": "ballistic_submarines",
+      "label": "Ballistic missile submarines",
+      "branch": "naval",
+      "historicalYear": 1964,
+      "cost": 6,
+      "effects": [
+        {
+          "kind": "navyPower",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "guided_missile_fleet",
+      "label": "Guided-missile fleet",
+      "branch": "naval",
+      "historicalYear": 1980,
+      "cost": 6,
+      "effects": [
+        {
+          "kind": "navyPower",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "nuclear_fission",
+      "label": "Nuclear fission",
+      "branch": "nuclear",
+      "historicalYear": 1942,
+      "cost": 4,
+      "effects": [
+        {
+          "kind": "civilianOutput",
+          "amount": 0.02
+        }
+      ]
+    },
+    {
+      "id": "atomic_weapons",
+      "label": "Atomic weapons",
+      "branch": "nuclear",
+      "historicalYear": 1946,
+      "cost": 6,
+      "effects": [
+        {
+          "kind": "attack",
+          "amount": 0.03
+        }
+      ]
+    },
+    {
+      "id": "thermonuclear_weapons",
+      "label": "Thermonuclear weapons",
+      "branch": "nuclear",
+      "historicalYear": 1956,
+      "cost": 8,
+      "effects": [
+        {
+          "kind": "attack",
+          "amount": 0.03
+        }
+      ]
+    },
+    {
+      "id": "ballistic_missiles",
+      "label": "Ballistic missiles",
+      "branch": "nuclear",
+      "historicalYear": 1962,
+      "cost": 8,
+      "effects": [
+        {
+          "kind": "attack",
+          "amount": 0.02
+        }
+      ]
+    },
+    {
+      "id": "missile_defence",
+      "label": "Missile defence",
+      "branch": "nuclear",
+      "historicalYear": 1985,
+      "cost": 8,
+      "effects": [
+        {
+          "kind": "defence",
+          "amount": 0.03
         }
       ]
     }

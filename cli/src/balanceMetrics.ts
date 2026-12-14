@@ -37,7 +37,7 @@ export const TARGET_BANDS: Record<string, Band> = {
   stabilityMinEver: { min: 0.25 },
   priceAtCapWorst: { max: 0.05 },
   reservesLeft: { min: 0.2, max: 0.5 },
-  techsFinal: { min: 12, max: 18 },
+  techsFinal: { min: 15, max: 22 },
   tradeShare: { min: 0.04, max: 0.15 },
   zeroTreasuryShare: { max: 1 / 3 },
   maxGrowth: { max: 3 },

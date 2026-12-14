@@ -8,6 +8,9 @@ export const BRANCH_IDS: readonly BranchId[] = [
   'extraction',
   'science',
   'military',
+  'air',
+  'naval',
+  'nuclear',
 ];
 
 /** The techs of a branch in research order (file order is chain order). */

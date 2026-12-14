@@ -78,6 +78,7 @@ export function initialProvinceState(map: WorldMap): ProvinceState[] {
     entrench: 0,
     resistance: 0,
     build: { farm: 0, mine: 0, factory: 0 },
+    devastation: 0,
     rebels: 0,
     rebelYears: 0,
     progress: 0,
@@ -107,10 +108,12 @@ export function potentialOutput(
     if (ps.occupier && ps.occupier !== nation.id) continue; // held by an enemy: yields nothing
     if (ps.rebels >= 0.5) continue; // held by rebels: yields nothing
     const b = built ? buildingFactors(ps, content) : { farm: 1, mine: 1 };
-    total.food += map.resources.food * ps.health.food * foodFactor * b.farm;
-    total.timber += map.resources.timber * ps.health.timber * timberFactor * b.farm;
+    const alive = 1 - ps.devastation;
+    total.food += map.resources.food * ps.health.food * foodFactor * b.farm * alive;
+    total.timber += map.resources.timber * ps.health.timber * timberFactor * b.farm * alive;
     for (const r of FINITE)
-      total[r] += Math.min(ps.reserves[r], (map.resources[r] + ps.found[r]) * rate * b.mine);
+      total[r] +=
+        Math.min(ps.reserves[r], (map.resources[r] + ps.found[r]) * rate * b.mine) * alive;
   }
   return total;
 }
@@ -141,7 +144,12 @@ export function annualDemand(nation: Nation, content: Content): Record<TradedRes
   const a = x.advanced;
   const civ = nation.resources.industry.civilian;
   const mil = nation.resources.industry.military;
-  const techs = nation.research.techs.length;
+  // Demand follows the civilian and military tech base; air, naval and nuclear techs add none.
+  const techs =
+    nation.research.techs.length -
+    techsIn(nation, content, 'air') -
+    techsIn(nation, content, 'naval') -
+    techsIn(nation, content, 'nuclear');
   return {
     goods: nation.population * a.goodsDemandPerMillion * (1 + a.goodsDemandPerTech * techs),
     rareMetals: (civ + mil) * a.rarePerIndustryTech * techs,

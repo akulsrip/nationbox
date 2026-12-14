@@ -5,6 +5,7 @@ import { Rng } from '../core/rng';
 import { dealMaxTension } from '../systems/cultures';
 import { MINISTRIES, replaceMinister } from '../systems/ministers';
 import { BRANCH_IDS } from '../systems/research';
+import { cannotStartProgramme, cannotStrike, launchStrike } from '../systems/nuclear';
 import type { BranchId, TreatyKind } from '../content/types';
 import {
   relationOf,
@@ -242,6 +243,20 @@ export function applyAction(state: GameState, action: Action, content: Content):
       return answerPactOffer(state, nation, action.uid, action.accept, content);
     case 'setOwnership':
       return setOwnership(state, nation, action.sector, action.level, content);
+    case 'startNuclearProgramme': {
+      const why = cannotStartProgramme(nation);
+      if (why) return { ok: false, reason: why };
+      const paid = spendPoliticalCapital(nation, content.balance.nuclear.programmeCost);
+      if (!paid.ok) return paid;
+      nation.nuclear.programme = true;
+      return { ok: true };
+    }
+    case 'launchStrike': {
+      const why = cannotStrike(state, nation, action.warId, action.province, content);
+      if (why) return { ok: false, reason: why };
+      launchStrike(state, nation, action.warId, action.province, content);
+      return { ok: true };
+    }
     case 'appointGeneral': {
       const war = state.wars.find((w) => w.id === action.warId);
       if (!war) return { ok: false, reason: `unknown war ${action.warId}` };

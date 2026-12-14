@@ -143,7 +143,7 @@
     }
   },
   "research": {
-    "_comment": "PLACEHOLDER (research). Research spending becomes points (pointsPerMoney, times science techs) split over the five branches by the nation's priorities; the branch's next tech unlocks when progress reaches its cost. Cost = tech cost * costScale * (output / referenceOutput) * (1 + aheadPenaltyPerYear * years ahead of the historical year) * (1 - catch-up for related nations that have it).",
+    "_comment": "PLACEHOLDER (research). Research spending becomes points (pointsPerMoney, times science techs) split over the eight branches by the nation's priorities; the branch's next tech unlocks when progress reaches its cost. Cost = tech cost * costScale * (output / referenceOutput) * (1 + aheadPenaltyPerYear * years ahead of the historical year) * (1 - catch-up for related nations that have it).",
     "pointsPerMoney": 0.3,
     "referenceOutput": 50,
     "costScale": 1,
@@ -699,5 +699,39 @@
     "fireApproval": 0.08,
     "aiRiskWeight": 2,
     "aiRiskThreshold": 0.08
+  },
+  "nuclear": {
+    "_comment": "PLACEHOLDER (nuclear). A programme (startNuclearProgramme: programmeCost political capital, needs fission) fills 1/yearsToBuild a year times research speed while it can pay moneyPerYearShare of revenue and uraniumPerYear uranium; the first weapon also needs the atomic weapons tech and is tested publicly (testOpinion hit with everyone). Then warheadsPerYear are added up to maxWarheads. Others find out about a programme at revealPerYearPerKnowledge x knowledge a year. A strike (launchStrike, cooldownDays apart) uses the best delivery (bomber, missile, submarine) with its reliability, cut by the target's air force (airDefence) or missile defence tech (missileDefence); on success the province is devastated (heals devastationDecayPerYear a year), casualtyShare of its population dies, the target's forces lose forceLossShare and take the stability and war support hits; the user suffers outrage (opinion and trust) and a home shock. A failed strike still costs the warhead and failedStrikeShare of the outrage. AI deterrence: weight deterrence on a nuclear-armed target, umbrella on a nuclear ally of the target.",
+    "programmeCost": 6,
+    "yearsToBuild": 6,
+    "moneyPerYearShare": 0.12,
+    "uraniumPerYear": 0.04,
+    "warheadsPerYear": 0.6,
+    "maxWarheads": 12,
+    "cooldownDays": 30,
+    "reliability": {
+      "bomber": 0.6,
+      "missile": 0.85,
+      "submarine": 0.9
+    },
+    "airDefence": 0.3,
+    "missileDefence": 0.3,
+    "failedStrikeShare": 0.4,
+    "devastationDecayPerYear": 0.02,
+    "casualtyShare": 0.5,
+    "forceLossShare": 0.08,
+    "targetStability": 0.1,
+    "targetWarSupport": 0.15,
+    "userStability": 0.05,
+    "userWarSupport": 0.1,
+    "userApproval": 0.1,
+    "outrageOpinion": 0.3,
+    "outrageTrust": 0.3,
+    "testOpinion": 0.08,
+    "revealPerYearPerKnowledge": 0.8,
+    "deterrence": 2.5,
+    "umbrella": 1.2,
+    "aiLaunchLosing": 3,
+    "aiLaunchBase": -4
   }
 }

@@ -13,7 +13,7 @@ describe('balance regression', () => {
       expect(m.priceAtCapWorst).toBeLessThan(0.35);
       expect(m.reservesLeft).toBeGreaterThan(0.1);
       expect(m.techsFinal).toBeGreaterThan(5);
-      expect(m.techsFinal).toBeLessThan(16);
+      expect(m.techsFinal).toBeLessThan(26);
       expect(m.zeroTreasuryShare).toBeLessThan(0.7);
       expect(m.maxGrowth).toBeLessThan(4);
     });

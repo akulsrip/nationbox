@@ -856,3 +856,9 @@ td {
   border-top: 1px solid var(--line);
   padding-top: 8px;
 }
+
+button.danger {
+  background: #7a2a26;
+  border-color: #c0504a;
+  color: #fff;
+}

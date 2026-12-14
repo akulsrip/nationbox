@@ -1,5 +1,10 @@
+import { useState } from 'react';
 import {
   airShare,
+  bestDelivery,
+  cannotStartProgramme,
+  cannotStrike,
+  warheadCount,
   defaultContent,
   generalAge,
   generalRisk,
@@ -20,6 +25,10 @@ const STANCES: { id: Stance; label: string }[] = [
 ];
 
 export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
+  const [armed, setArmed] = useState<string | null>(null);
+  const [target, setTarget] = useState<Record<string, number>>({});
+  const nuke = defaultContent.balance.nuclear;
+  const programmeWhy = cannotStartProgramme(nation);
   const peaceCost = defaultContent.balance.war.peaceCost;
   const load = partisanLoad(snap, nation.id);
   const rebelList = rebelProvinces(snap, nation);
@@ -156,6 +165,28 @@ export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
           })}
         </tbody>
       </table>
+      <h3>Nuclear weapons</h3>
+      <p className="muted" data-testid="nuclear-status">
+        {nation.nuclear.programme
+          ? `Programme ${pct(nation.nuclear.progress)} complete. Warheads: ${warheadCount(nation)}${
+              nation.nuclear.tested ? '' : ' (no weapon tested yet)'
+            }.`
+          : programmeWhy
+            ? `No programme: ${programmeWhy}.`
+            : 'No programme yet.'}{' '}
+        A programme costs {nuke.programmeCost} political capital, then {pct(nuke.moneyPerYearShare)}{' '}
+        of revenue and some uranium a year. The first weapon needs the atomic weapons tech, and
+        others may find out about it.
+      </p>
+      {!nation.nuclear.programme && (
+        <button
+          disabled={programmeWhy !== null || nation.resources.politicalCapital < nuke.programmeCost}
+          onClick={() => act({ type: 'startNuclearProgramme', nationId: nation.id })}
+          data-testid="start-nuclear"
+        >
+          Start nuclear programme
+        </button>
+      )}
       <h3>Wars</h3>
       {wars.length === 0 && (
         <p className="muted">You are at peace. Declare war from the Diplomacy panel.</p>
@@ -192,6 +223,73 @@ export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
                 ))}
               </select>
             </label>
+            {warheadCount(nation) >= 1 && (
+              <div className="card" data-testid={`strike-${w.id}`}>
+                <label className="slider">
+                  <span>Nuclear strike on</span>
+                  <select
+                    value={target[w.id] ?? ''}
+                    onChange={(e) => {
+                      setArmed(null);
+                      setTarget({ ...target, [w.id]: Number(e.target.value) });
+                    }}
+                  >
+                    <option value="">choose a province</option>
+                    {(snap.nations.find((n) => n.id === enemy)?.provinces ?? []).map((p) => (
+                      <option key={p} value={p}>
+                        {map.provinces[p]?.name ?? p}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {(() => {
+                  const province = target[w.id];
+                  const enemyNation = snap.nations.find((n) => n.id === enemy);
+                  const why =
+                    province === undefined
+                      ? 'choose a province'
+                      : cannotStrike({ ...snap, map }, nation, w.id, province, defaultContent);
+                  const way = enemyNation
+                    ? bestDelivery(nation, enemyNation, defaultContent)
+                    : null;
+                  return (
+                    <>
+                      <p className="muted">
+                        {way
+                          ? `Best delivery: ${way.delivery}, ${pct(way.chance)} to get through.`
+                          : 'No way to deliver a weapon.'}{' '}
+                        A strike devastates the province for decades and brings world outrage, a
+                        home shock and possible retaliation.
+                      </p>
+                      <button
+                        className={armed === w.id ? 'danger' : ''}
+                        disabled={why !== null}
+                        onClick={() => {
+                          if (armed !== w.id) {
+                            setArmed(w.id);
+                            return;
+                          }
+                          setArmed(null);
+                          act({
+                            type: 'launchStrike',
+                            nationId: nation.id,
+                            warId: w.id,
+                            province: province as number,
+                          });
+                        }}
+                        data-testid={`launch-${w.id}`}
+                      >
+                        {why !== null
+                          ? why
+                          : armed === w.id
+                            ? 'Confirm: launch now'
+                            : 'Launch strike'}
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+            )}
             <dl>
               <dt>War score</dt>
               <dd>{info ? (info.score >= 0 ? '+' : '') + pct(info.score) : '—'}</dd>

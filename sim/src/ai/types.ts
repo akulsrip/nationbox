@@ -23,6 +23,7 @@ export interface DecisionRecord {
     | 'event'
     | 'decree'
     | 'general'
+    | 'nuclear'
     | 'pact'
     | 'build'
     | 'diplomacy'

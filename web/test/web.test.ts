@@ -80,9 +80,12 @@ describe('player view', () => {
   it('covers every research branch', () => {
     expect(view?.research.map((r) => r.branch).sort()).toEqual([
       'agriculture',
+      'air',
       'extraction',
       'industry',
       'military',
+      'naval',
+      'nuclear',
       'science',
     ]);
   });

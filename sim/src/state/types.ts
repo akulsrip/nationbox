@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 32;
+export const SCHEMA_VERSION = 33;
 
 export type NationId = string;
 
@@ -277,6 +277,8 @@ export interface Nation {
   bombed: number;
   /** 0..1 share of sea trade cut off by an enemy navy this tick. */
   blockade: number;
+  /** Nuclear programme and arsenal (see systems/nuclear.ts). */
+  nuclear: NuclearState;
   occupationPolicy: OccupationPolicy;
   /** How the government answers rebel provinces (see systems/rebels.ts). */
   rebelPolicy: RebelPolicy;
@@ -420,6 +422,8 @@ export interface ProvinceState {
   progress: number;
   /** Building levels (0..maxLevel) raised in this province by its owner (see systems/construction.ts). */
   build: Record<BuildingKind, number>;
+  /** 0..1 nuclear devastation: yields nothing in proportion, heals slowly (see systems/nuclear.ts). */
+  devastation: number;
   /** 0..1 partisan resistance against an occupier; zero while the owner holds the province. */
   resistance: number;
   /** 0..1 rebel control of the province; from 0.5 the rebels hold it (see systems/rebels.ts). */
@@ -610,7 +614,25 @@ export interface IntelState {
   incidents: IntelRecord[];
 }
 
+/** A nation's nuclear programme and arsenal. */
+export interface NuclearState {
+  /** A programme is under way (progress 0..1; a first weapon needs the atomic weapons tech). */
+  programme: boolean;
+  progress: number;
+  /** Warheads (fractional while being built); only the whole part can be used. */
+  warheads: number;
+  /** A weapon has been tested or used: the world knows. */
+  tested: boolean;
+  /** The programme has been exposed to the world (before or without a test). */
+  revealed: boolean;
+  /** Tick of the last strike, or -1. */
+  lastStrike: number;
+}
+
 export type NewsKind =
+  | 'nuclearProgramme'
+  | 'nuclearTest'
+  | 'nuclearStrike'
   | 'warDeclared'
   | 'peace'
   | 'treatySigned'

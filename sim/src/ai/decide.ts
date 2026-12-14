@@ -13,6 +13,14 @@ import { BUDGET_CATEGORIES, SECTORS, TRADED } from '../state/types';
 import type { Action } from '../actions/types';
 import type { BranchId, Content, DecreeDef, OperationId } from '../content/types';
 import { generalRisk, generalScore } from '../systems/generals';
+import {
+  cannotStartProgramme,
+  cannotStrike,
+  deterrenceOf,
+  publiclyNuclear,
+  strikeTarget,
+  warheadCount,
+} from '../systems/nuclear';
 import { cannotIssue, decreeCost, decreeDef } from '../systems/decrees';
 import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
@@ -72,6 +80,18 @@ interface Option {
 }
 
 const HOLD_BIAS = 0.08;
+
+/** The share of research each branch is aimed at by the AI (the rest follows needs). */
+const RESEARCH_TARGET: Record<BranchId, number> = {
+  agriculture: 0.24,
+  industry: 0.24,
+  extraction: 0.2,
+  science: 0.2,
+  military: 0.08,
+  air: 0.03,
+  naval: 0.02,
+  nuclear: 0.02,
+};
 
 function score(reasons: readonly Reason[]): number {
   let total = 0;
@@ -251,7 +271,22 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     out.decisions.push(generalPick.record);
     out.actions.push(generalPick.action);
   }
-  const pcBeforePact = pcBeforeDecree - decreeSpent;
+  const nuclearPick = pick(
+    state,
+    nation,
+    'nuclear',
+    nuclearOptions(state, nation, content, rng, pcBeforeDecree - decreeSpent, out.actions),
+    content,
+  );
+  if (nuclearPick.action) {
+    out.decisions.push(nuclearPick.record);
+    out.actions.push(nuclearPick.action);
+  }
+  const nuclearSpent =
+    nuclearPick.action?.type === 'startNuclearProgramme'
+      ? content.balance.nuclear.programmeCost
+      : 0;
+  const pcBeforePact = pcBeforeDecree - decreeSpent - nuclearSpent;
   const pactPick = pick(
     state,
     nation,
@@ -376,7 +411,7 @@ function needs(
   const r = nation.resources;
   const civCap = nation.population * e.civilianCapPerMillionPeople;
   const share = nation.policy.budget;
-  const lag = techLag(state, nation);
+  const lag = techLag(state, nation, content);
   const saturation = (category: BudgetCategory): Reason => ({
     factor: 'already a large share of the budget',
     contribution: -1.5 * (share[category] - 1 / 3),
@@ -1078,6 +1113,87 @@ function pactOptions(
   return options;
 }
 
+/** PLACEHOLDER nuclear decision: start a programme when threatened, or (very rarely) strike. */
+function nuclearOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+  planned: readonly Action[],
+): Option[] {
+  const b = content.balance.nuclear;
+  const noise = content.balance.ai.noise;
+  const options: Option[] = [
+    { choice: 'no nuclear step', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  if (cannotStartProgramme(nation) === null && pc >= b.programmeCost) {
+    const rivalArmed = state.relations.some((rel) => {
+      if (rel.a !== nation.id && rel.b !== nation.id) return false;
+      const other = state.nations.find((n) => n.id === (rel.a === nation.id ? rel.b : rel.a));
+      return other !== undefined && publiclyNuclear(other) && other.nuclear.warheads > 0;
+    });
+    options.push({
+      choice: 'start a nuclear weapons programme',
+      reasons: [
+        { factor: 'a rival is nuclear-armed', contribution: rivalArmed ? 1.2 : 0 },
+        { factor: 'tension with rivals', contribution: 0.8 * nation.lastTick.maxTension },
+        { factor: 'aggressive leader', contribution: 0.6 * (nation.traits.aggressive - 0.5) },
+        {
+          factor: nation.stockpile.uranium > 0 ? 'uranium on hand' : 'no uranium on hand',
+          contribution: 1.5 * Math.min(1, nation.stockpile.uranium / (b.uraniumPerYear * 4)) - 1,
+        },
+        {
+          factor: 'great power ambition',
+          contribution:
+            0.7 *
+            clamp(
+              nation.population /
+                Math.max(
+                  1e-6,
+                  state.nations.reduce((a, n) => a + n.population, 0) / state.nations.length,
+                ) -
+                1,
+              0,
+              1,
+            ),
+        },
+        {
+          factor: 'programme is costly',
+          contribution: -0.9 - (nation.resources.treasury < nation.lastTick.revenue ? 0.6 : 0),
+        },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: { type: 'startNuclearProgramme', nationId: nation.id },
+    });
+  }
+  if (warheadCount(nation) >= 1) {
+    for (const war of warsOf(state, nation.id)) {
+      if (planned.some((x) => x.type === 'proposePeace' && x.warId === war.id)) continue;
+      const enemy = state.nations.find((n) => n.id === enemyOf(war, nation.id)) as Nation;
+      const province = strikeTarget(state, enemy);
+      if (cannotStrike(state, nation, war.id, province, content) !== null) continue;
+      const score = warScore(state, war, nation.id);
+      options.push({
+        choice: `nuclear strike on province ${province} in ${war.id}`,
+        reasons: [
+          { factor: 'reluctance to use the bomb', contribution: b.aiLaunchBase },
+          {
+            factor: 'losing the war badly',
+            contribution: b.aiLaunchLosing * Math.max(0, -score - 0.4),
+          },
+          { factor: 'aggressive leader', contribution: 1.0 * (nation.traits.aggressive - 0.5) },
+          { factor: 'cautious leader', contribution: -1.0 * (nation.traits.cautious - 0.5) },
+          { factor: 'enemy can retaliate', contribution: warheadCount(enemy) > 0 ? -4 : 0 },
+          { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+        ],
+        action: { type: 'launchStrike', nationId: nation.id, warId: war.id, province },
+      });
+    }
+  }
+  return options;
+}
+
 /** PLACEHOLDER general decision: swap a commander for a clearly better or safer one. Free. */
 function generalOptions(
   state: GameState,
@@ -1317,14 +1433,20 @@ function cabinetOptions(nation: Nation, content: Content, rng: Rng, pc: number):
 }
 
 /** How far the nation is behind the mean tech count of its related nations, 0..1. */
-function techLag(state: GameState, nation: Nation): number {
+function techLag(state: GameState, nation: Nation, content: Content): number {
   const others = state.relations
     .filter((r) => r.a === nation.id || r.b === nation.id)
     .map((r) => state.nations.find((n) => n.id === (r.a === nation.id ? r.b : r.a)))
     .filter((n): n is Nation => n !== undefined);
   if (others.length === 0) return 0;
-  const mean = others.reduce((a, n) => a + n.research.techs.length, 0) / others.length;
-  return clamp((mean - nation.research.techs.length) / 5, 0, 1);
+  // Only the civilian and military tech base counts; air, naval and nuclear techs do not.
+  const base = (n: Nation): number =>
+    n.research.techs.filter((id) => {
+      const branch = content.techs.find((t) => t.id === id)?.branch;
+      return branch !== 'air' && branch !== 'naval' && branch !== 'nuclear';
+    }).length;
+  const mean = others.reduce((a, n) => a + base(n), 0) / others.length;
+  return clamp((mean - base(nation)) / 5, 0, 1);
 }
 
 /** 0..1: how close home food production is to (or below) what people eat; 1 = at or under demand. */
@@ -1369,6 +1491,21 @@ function researchOptions(
       { factor: 'at war', contribution: warsOf(state, nation.id).length > 0 ? 1.2 : 0 },
       { factor: 'rivals nearby', contribution: 0.3 },
     ],
+    air: [
+      { factor: 'at war', contribution: warsOf(state, nation.id).length > 0 ? 0.8 : 0 },
+      { factor: 'air power matters', contribution: 0.2 },
+    ],
+    naval: [
+      {
+        factor: 'coastal and at war',
+        contribution: nation.navy > 0.05 && warsOf(state, nation.id).length > 0 ? 0.8 : 0,
+      },
+      { factor: 'sea trade to protect', contribution: nation.navy > 0.05 ? 0.2 : -0.2 },
+    ],
+    nuclear: [
+      { factor: 'tension with rivals', contribution: 0.6 * nation.lastTick.maxTension },
+      { factor: 'nuclear race', contribution: nation.nuclear.programme ? 0.4 : 0 },
+    ],
   };
   for (const to of BRANCH_IDS) {
     const finished = nextTech(nation, to, content) === undefined;
@@ -1380,7 +1517,10 @@ function researchOptions(
           factor: `${from}: ${x.factor}`,
           contribution: -x.contribution,
         })),
-        { factor: `${to} already well funded`, contribution: -1.5 * (share[to] - 0.25) },
+        {
+          factor: `${to} already well funded`,
+          contribution: -1.5 * (share[to] - RESEARCH_TARGET[to]),
+        },
         { factor: `${to} has nothing left to research`, contribution: finished ? -2 : 0 },
         { factor: 'political cost', contribution: -0.02 * r.priorityChangeCost },
         { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
@@ -1595,6 +1735,10 @@ function warOptions(
         contribution: cb === 'none' ? -0.4 : 0.2,
       },
       { factor: 'treaty with them', contribution: rel.treaty ? -1 : 0 },
+      {
+        factor: 'they are nuclear-armed or under an umbrella',
+        contribution: -deterrenceOf(state, other, content),
+      },
       { factor: 'they look unstable (estimated)', contribution: 0.3 * (0.5 - view.stability) },
       {
         factor: 'poor picture of them',

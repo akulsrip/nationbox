@@ -66,6 +66,11 @@ export function conditionsHold(
     return false;
   if (when.unrestAbove !== undefined && visibleUnrest(nation, content) <= when.unrestAbove)
     return false;
+  if (when.tech !== undefined && !nation.research.techs.includes(when.tech)) return false;
+  if (when.nuclearProgramme !== undefined) {
+    const has = nation.nuclear.programme || nation.nuclear.warheads > 0;
+    if (has !== when.nuclearProgramme) return false;
+  }
   for (const [cat, level] of Object.entries(when.lawAtMost ?? {})) {
     if ((nation.laws[cat as keyof Nation['laws']]?.level ?? 1) > (level ?? 1)) return false;
   }
@@ -211,6 +216,13 @@ export function applyEffects(
   }
   if (effects.population)
     nation.population = Math.max(0.1, nation.population * (1 + effects.population));
+  if (effects.contaminate) {
+    const rng = Rng.fromSeed('contaminate', state.seed, state.tick, nation.id);
+    const choices = nation.provinces.filter((p) => p !== nation.capital);
+    const id = choices.length > 0 ? rng.pick(choices) : nation.capital;
+    const ps = state.provinceState[id];
+    if (ps) ps.devastation = Math.max(ps.devastation, effects.contaminate);
+  }
   if (effects.civilianIndustry)
     r.industry.civilian = Math.max(0, r.industry.civilian * (1 + effects.civilianIndustry));
   for (const [key, delta] of Object.entries(effects.approval ?? {})) {

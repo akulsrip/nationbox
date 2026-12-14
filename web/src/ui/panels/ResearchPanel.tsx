@@ -10,6 +10,9 @@ const BRANCH_LABEL: Record<BranchId, string> = {
   extraction: 'Extraction',
   science: 'Science',
   military: 'Military',
+  air: 'Air',
+  naval: 'Naval',
+  nuclear: 'Nuclear',
 };
 
 export function ResearchPanel({ nation, view, act }: PanelProps) {
