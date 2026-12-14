@@ -336,6 +336,19 @@ export interface Balance {
     rebelsRegionalApproval: number;
     shareChangeCost: number;
     logKept: number;
+    /** Widest relative error of a belief at zero knowledge (0.9 = up to +-90%). */
+    beliefWidth: number;
+    /** Share of that width applied to army strength (rough strength is always visible), tech and stability. */
+    beliefArmyShare: number;
+    beliefTechShare: number;
+    beliefStabilityShare: number;
+    /** How fast the stored error random-walks, and how fast it decays back toward zero, per year. */
+    beliefDriftPerYear: number;
+    beliefDecayPerYear: number;
+    /** Share of the stored error left after a successful gather-intel operation. */
+    gatherSharpen: number;
+    /** Knowledge below which the AI prefers scouting before declaring war. */
+    scoutBeforeWar: number;
   };
   diplomacy: {
     startTrust: number;

@@ -5,6 +5,8 @@ import {
   knowledgeOf,
   networkIn,
   successChance,
+  armyStrength,
+  believedView,
   operationDef,
   tick,
   cloneData,
@@ -177,5 +179,46 @@ describe('operations', () => {
     expect(rejections(ok.events)).toEqual([]);
     expect(get(ok.state, a).intel.share).toBe(0.05);
     expect(get(ok.state, a).resources.politicalCapital).toBeLessThan(pc);
+  });
+});
+
+describe('beliefs', () => {
+  it('own nation and well-known nations are seen exactly, strangers through the error', () => {
+    const { state, a, b } = setup();
+    const na = get(state, a);
+    const nb = get(state, b);
+    na.intel.error[b] = { army: 1, tech: 1, stability: 1 };
+    const blurred = believedView(state, na, nb, defaultContent);
+    expect(blurred.army).toBeGreaterThan(armyStrength(nb, defaultContent));
+    expect(believedView(state, na, na, defaultContent).army).toBe(armyStrength(na, defaultContent));
+    na.intel.network[b] = 1;
+    na.intel.fresh[b] = 1;
+    const sharp = believedView(state, na, nb, defaultContent);
+    expect(sharp.army).toBeCloseTo(armyStrength(nb, defaultContent));
+    expect(sharp.techLevel).toBeCloseTo(nb.techLevel);
+  });
+
+  it('the standing error stays in range and moves over time', () => {
+    const { state, a, b } = setup();
+    const later = run(state, 365);
+    const e = get(later, a).intel.error[b]!;
+    expect(Math.abs(e.army)).toBeLessThanOrEqual(1);
+    expect(e.army).not.toBe(0);
+  });
+
+  it('a successful gather operation shrinks the error', () => {
+    const { state, a, b } = setup();
+    const na = get(state, a);
+    na.intel.network[b] = 1;
+    na.cabinet.find((m) => m.ministry === 'intelligence')!.skill = 1;
+    na.intel.error[b] = { army: 0.8, tech: 0.8, stability: 0.8 };
+    let sharpened = false;
+    for (let i = 0; i < 20 && !sharpened; i++) {
+      const s = tick(at(state, i * 5), {
+        actions: [{ type: 'runOperation', nationId: a, op: 'gatherIntel', target: b }],
+      });
+      if (Math.abs(get(s.state, a).intel.error[b]!.army) < 0.5) sharpened = true;
+    }
+    expect(sharpened).toBe(true);
   });
 });

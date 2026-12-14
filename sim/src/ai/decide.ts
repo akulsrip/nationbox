@@ -8,7 +8,15 @@ import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
 import { yearsSinceLawChange } from '../actions/apply';
 import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
-import { cannotRun, counterLevel, operationDef, successChance } from '../systems/intel';
+import {
+  believedArmy,
+  believedView,
+  cannotRun,
+  counterLevel,
+  knowledgeOf,
+  operationDef,
+  successChance,
+} from '../systems/intel';
 import { evaluateTreaty, joinOptions, ratifies, treatyDef } from '../systems/diplomacy';
 import { eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
@@ -501,7 +509,7 @@ function diplomacyOptions(
     // Earlier decisions this turn may have spent the political capital the call to arms needs.
     if (pc < d.joinCost) continue;
     const enemy = state.nations.find((n) => n.id === j.enemy) as Nation;
-    const ratio = mine / Math.max(1e-6, armyStrength(enemy, content));
+    const ratio = mine / Math.max(1e-6, believedArmy(state, nation.id, enemy, content));
     options.push({
       choice: `join the war against ${j.enemy} for ${j.partner}`,
       reasons: [
@@ -567,6 +575,18 @@ function intelOptions(
         choice: `gather intelligence on ${other.id}`,
         reasons: [
           { factor: 'rivalry tension', contribution: 0.6 * rel.tension },
+          {
+            factor: 'blind to a likely target',
+            contribution:
+              rel.tension > 0.4
+                ? 0.8 *
+                  Math.max(
+                    0,
+                    content.balance.intel.scoutBeforeWar -
+                      knowledgeOf(state, nation, other, content),
+                  )
+                : 0,
+          },
           { factor: 'at war', contribution: atWar ? 0.4 : 0 },
           {
             factor: 'stale picture',
@@ -582,7 +602,12 @@ function intelOptions(
       options.push({
         choice: `steal technology from ${other.id}`,
         reasons: [
-          { factor: 'tech gap', contribution: 0.5 * (other.techLevel - nation.techLevel + 0.1) },
+          {
+            factor: 'tech gap (estimated)',
+            contribution:
+              0.5 *
+              (believedView(state, nation, other, content).techLevel - nation.techLevel + 0.1),
+          },
           { factor: 'chance of success', contribution: 0.3 * drift('stealTech') },
           { factor: 'risk of exposure', contribution: -0.3 - 0.3 * (1 - nation.traits.aggressive) },
           { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
@@ -970,7 +995,9 @@ function warOptions(
     if (warBetween(state, nation.id, other.id) || state.tick < rel.truceUntil) continue;
     if (rel.border <= 0 && rel.seaLinks <= 0) continue;
     const grudge = rel.a === nation.id ? rel.grudge.a : rel.grudge.b;
-    const ratio = mine / Math.max(1e-6, armyStrength(other, content));
+    const view = believedView(state, nation, other, content);
+    const ratio = mine / Math.max(1e-6, view.army);
+    const scout = content.balance.intel.scoutBeforeWar;
     const cb = casusBelliAgainst(state, nation, other, content);
     const reasons: Reason[] = [
       { factor: 'reluctance to fight', contribution: -a.reluctance },
@@ -999,6 +1026,11 @@ function warOptions(
         contribution: cb === 'none' ? -0.4 : 0.2,
       },
       { factor: 'treaty with them', contribution: rel.treaty ? -1 : 0 },
+      { factor: 'they look unstable (estimated)', contribution: 0.3 * (0.5 - view.stability) },
+      {
+        factor: 'poor picture of them',
+        contribution: -1 * Math.max(0, scout - view.knowledge),
+      },
       { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
     ];
     const label = `declare war on ${other.id}`;
@@ -1022,7 +1054,7 @@ function warOptions(
     const enemy = state.nations.find((n) => n.id === enemyOf(war, nation.id)) as Nation;
     const side = sideKey(war, nation.id);
     const current = war.orders[side];
-    const ratio = mine / Math.max(1e-6, armyStrength(enemy, content));
+    const ratio = mine / Math.max(1e-6, believedArmy(state, nation.id, enemy, content));
     const score = warScore(state, war, nation.id);
     const stance = ratio >= a.advanceRatio ? 'advance' : ratio >= 0.8 ? 'hold' : 'defend';
     const candidates = objectiveCandidates(state, war, nation.id, content);

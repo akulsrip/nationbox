@@ -3,7 +3,8 @@ import type { Content, FactionId, TreatyDef, TreatyKind } from '../content/types
 import type { Bloc, GameState, Nation, NationId, Relation, War } from '../state/types';
 import type { Reason } from '../ai/types';
 import { yearsPerTick } from './economy';
-import { armyStrength, enemyOf, relationOf, startWar, warBetween, warsOf } from './war';
+import { believedArmy } from './intel';
+import { enemyOf, relationOf, startWar, warBetween, warsOf } from './war';
 
 export const TREATY_KINDS: readonly TreatyKind[] = [
   'nonAggression',
@@ -26,7 +27,8 @@ function nationOf(state: GameState, id: NationId): Nation {
 
 /** Rivalry with a third nation that both share, weighted by how strong it is (0..1). */
 export function sharedThreat(state: GameState, a: NationId, b: NationId, content: Content): number {
-  const strengths = state.nations.map((n) => armyStrength(n, content));
+  // The proposer's picture of the world: other nations' armies come through its intelligence.
+  const strengths = state.nations.map((n) => believedArmy(state, a, n, content));
   const mean = strengths.reduce((x, y) => x + y, 0) / Math.max(1, strengths.length);
   let best = 0;
   state.nations.forEach((c, i) => {

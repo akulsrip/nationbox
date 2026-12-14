@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 19;
+export const SCHEMA_VERSION = 20;
 
 export type NationId = string;
 
@@ -368,6 +368,12 @@ export interface IntelRecord {
   note: string;
 }
 
+export interface BeliefError {
+  army: number;
+  tech: number;
+  stability: number;
+}
+
 export interface IntelState {
   /** Share of yearly revenue spent on the agency, 0..maxShare. */
   share: number;
@@ -377,6 +383,12 @@ export interface IntelState {
   network: Record<NationId, number>;
   /** 0..1 freshness of gathered intel per target; fades within about a year. */
   fresh: Record<NationId, number>;
+  /**
+   * Standing error (-1..1) in this nation's picture of each other nation's army, tech and stability.
+   * It drifts like a random walk, fades slowly, and shrinks when a gather-intel operation succeeds.
+   * How much of it shows depends on knowledge (see believedView in systems/intel.ts).
+   */
+  error: Record<NationId, BeliefError>;
   /** 0..1 counter-intelligence boost from operations; fades. */
   counter: number;
   /** No new operation before this tick. */
