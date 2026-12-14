@@ -82,6 +82,7 @@ describe('player view', () => {
       'agriculture',
       'extraction',
       'industry',
+      'military',
       'science',
     ]);
   });

@@ -1,8 +1,9 @@
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import { useEffect, useRef, useState } from 'react';
-import type { WorldMap } from '@nationbox/sim';
+import type { Stance, WorldMap } from '@nationbox/sim';
 import type { MapGeometry, Snapshot } from '../protocol';
-import { INK, OCEAN, controllersOf, ownersOf, provinceFills } from './palette';
+import { INK, OCEAN, controllersOf, nationColour, ownersOf, provinceFills } from './palette';
+import { dragSources, frontArrows } from './arrows';
 import { FINITE_LABELS } from './palette';
 import type { MapMode } from './palette';
 
@@ -15,6 +16,9 @@ interface Scene {
   fills: Graphics[];
   borders: Graphics;
   overlay: Graphics;
+  arrows: Graphics;
+  /** The arrow being dragged, if any. */
+  preview: Graphics;
   nationLabels: Text[];
   provinceLabels: Text[];
   fit: number;
@@ -22,7 +26,7 @@ interface Scene {
   /** True once the user has panned or zoomed, so a resize no longer refits the map. */
   touched: boolean;
   /** What was last drawn, so unchanged layers are not redrawn on every snapshot. */
-  drawn: { fills: string; borders: string; overlay: string };
+  drawn: { fills: string; borders: string; overlay: string; arrows: string };
 }
 
 interface Props {
@@ -34,12 +38,14 @@ interface Props {
   /** Nation index to outline as "yours" (or null). */
   yours: number | null;
   onSelect: (province: number | null) => void;
+  /** Set the player's objective in a war by dragging an arrow on the map. */
+  onOrder?: (warId: string, objective: number, stance: Stance) => void;
 }
 
 const flat = (pts: { x: number; y: number }[]): number[] =>
   pts.flatMap((p) => [p.x * SCALE, p.y * SCALE]);
 
-export function MapView({ map, geometry, snap, mode, selected, yours, onSelect }: Props) {
+export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, onOrder }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
   const [ready, setReady] = useState(0);
@@ -47,6 +53,10 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect }
   snapRef.current = snap;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const onOrderRef = useRef(onOrder);
+  onOrderRef.current = onOrder;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
 
   // Build the scene once per world.
   useEffect(() => {
@@ -78,8 +88,10 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect }
       });
       const borders = new Graphics();
       const overlay = new Graphics();
+      const arrows = new Graphics();
+      const preview = new Graphics();
       const cities = new Graphics();
-      world.addChild(borders, overlay, cities);
+      world.addChild(borders, overlay, cities, arrows, preview);
       for (const p of map.provinces) {
         cities
           .circle(
@@ -132,12 +144,14 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect }
         fills,
         borders,
         overlay,
+        arrows,
+        preview,
         nationLabels,
         provinceLabels,
         fit,
         zoom: 1,
         touched: false,
-        drawn: { fills: '', borders: '', overlay: '' },
+        drawn: { fills: '', borders: '', overlay: '', arrows: '' },
       };
       scene.current = s;
       const refit = (): void => {
@@ -161,12 +175,50 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect }
       // Pan with drag, zoom with the wheel, select with a click.
       const canvas = app.canvas;
       let drag: { x: number; y: number; moved: number } | null = null;
+      /** An arrow being drawn from one of the player's front provinces. */
+      let arrow: { source: number; options: { warId: string; targets: number[] }[] } | null = null;
+      const provinceAt = (e: PointerEvent): number => {
+        const r = canvas.getBoundingClientRect();
+        const cx = Math.floor((e.clientX - r.left - world.position.x) / world.scale.x / SCALE);
+        const cy = Math.floor((e.clientY - r.top - world.position.y) / world.scale.y / SCALE);
+        return cx >= 0 && cy >= 0 && cx < map.width && cy < map.height
+          ? (map.cellProvince[cy * map.width + cx] as number)
+          : -1;
+      };
       const down = (e: PointerEvent): void => {
         drag = { x: e.clientX, y: e.clientY, moved: 0 };
         canvas.setPointerCapture(e.pointerId);
+        arrow = null;
+        if (modeRef.current === 'war' && onOrderRef.current) {
+          const at = provinceAt(e);
+          const options = dragSources(map, snapRef.current).filter((o) => o.province === at);
+          if (options.length > 0) arrow = { source: at, options };
+        }
       };
       const move = (e: PointerEvent): void => {
         if (!drag) return;
+        if (arrow) {
+          drag.moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
+          drag.x = e.clientX;
+          drag.y = e.clientY;
+          const r = canvas.getBoundingClientRect();
+          const px = (e.clientX - r.left - world.position.x) / world.scale.x;
+          const py = (e.clientY - r.top - world.position.y) / world.scale.y;
+          const from = map.provinces[arrow.source] as WorldMap['provinces'][number];
+          const hit = provinceAt(e);
+          const ok = arrow.options.some((o) => o.targets.includes(hit));
+          s.preview.clear();
+          drawArrow(
+            s.preview,
+            (from.city.x + 0.5) * SCALE,
+            (from.city.y + 0.5) * SCALE,
+            px,
+            py,
+            ok ? 0x1f4e79 : 0x8a8070,
+            0.8,
+          );
+          return;
+        }
         const dx = e.clientX - drag.x;
         const dy = e.clientY - drag.y;
         drag.moved += Math.abs(dx) + Math.abs(dy);
@@ -176,16 +228,21 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect }
         world.position.set(world.position.x + dx, world.position.y + dy);
       };
       const up = (e: PointerEvent): void => {
-        if (drag && drag.moved < 5) {
-          const r = canvas.getBoundingClientRect();
-          const cx = Math.floor((e.clientX - r.left - world.position.x) / world.scale.x / SCALE);
-          const cy = Math.floor((e.clientY - r.top - world.position.y) / world.scale.y / SCALE);
-          const prov =
-            cx >= 0 && cy >= 0 && cx < map.width && cy < map.height
-              ? (map.cellProvince[cy * map.width + cx] as number)
-              : -1;
+        if (arrow && drag && drag.moved >= 5) {
+          const hit = provinceAt(e);
+          const o = arrow.options.find((x) => x.targets.includes(hit));
+          const war = snapRef.current.wars.find((w) => w.id === o?.warId);
+          const you = snapRef.current.view?.nationId;
+          if (o && war && onOrderRef.current) {
+            const mine = war.attacker === you ? war.orders.attacker : war.orders.defender;
+            onOrderRef.current(o.warId, hit, mine.stance);
+          }
+        } else if (drag && drag.moved < 5) {
+          const prov = provinceAt(e);
           onSelectRef.current(prov >= 0 ? prov : null);
         }
+        s.preview.clear();
+        arrow = null;
         drag = null;
       };
       const wheel = (e: WheelEvent): void => {
@@ -297,6 +354,25 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect }
         }
       }
     }
+    const list = mode === 'war' ? frontArrows(map, snap) : [];
+    const arrowSig = list.map((a) => `${a.warId}:${a.nation}:${a.from}>${a.to}`).join('|');
+    if (arrowSig !== s.drawn.arrows) {
+      s.drawn.arrows = arrowSig;
+      s.arrows.clear();
+      for (const a of list) {
+        const f = map.provinces[a.from] as WorldMap['provinces'][number];
+        const t = map.provinces[a.to] as WorldMap['provinces'][number];
+        drawArrow(
+          s.arrows,
+          (f.city.x + 0.5) * SCALE,
+          (f.city.y + 0.5) * SCALE,
+          (t.city.x + 0.5) * SCALE,
+          (t.city.y + 0.5) * SCALE,
+          a.own ? 0x1f4e79 : nationColour(a.nation),
+          a.own ? 1 : 0.85,
+        );
+      }
+    }
     s.nationLabels.forEach((t, i) => {
       const n = snap.nations[i];
       t.text = n?.name ?? '';
@@ -322,6 +398,39 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect }
   );
 }
 
+/** A thick line with an arrowhead, in world units. */
+function drawArrow(
+  g: Graphics,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  colour: number,
+  alpha: number,
+): void {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 1) return;
+  const ux = dx / len;
+  const uy = dy / len;
+  const head = Math.min(len * 0.5, 22);
+  const bx = x2 - ux * head;
+  const by = y2 - uy * head;
+  g.moveTo(x1, y1).lineTo(bx, by).stroke({ width: 5, color: colour, alpha, cap: 'round' });
+  g.poly([
+    x2,
+    y2,
+    bx - uy * head * 0.55,
+    by + ux * head * 0.55,
+    bx + uy * head * 0.55,
+    by - ux * head * 0.55,
+  ]).fill({
+    color: colour,
+    alpha,
+  });
+}
+
 function Legend({ mode }: { mode: MapMode }) {
   const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
   if (mode === 'resources') {
@@ -340,7 +449,7 @@ function Legend({ mode }: { mode: MapMode }) {
   const text: Partial<Record<MapMode, string>> = {
     intel: 'Bluer = better intelligence on that nation (your own is fully known)',
     unrest: 'Redder = more separatist unrest (real value, not the visible part)',
-    war: 'Red line = front. Dark tint = held by an enemy. Faded = at peace.',
+    war: 'Red line = front. Dark tint = held by an enemy. Blue arrow = your offensive; drag from a front province of yours into an enemy province to aim it. Other arrows show enemy offensives you have good intel on.',
     culture: 'One colour per culture',
     terrain: 'Province terrain, shaded by elevation',
   };

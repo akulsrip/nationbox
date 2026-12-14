@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildMix,
   cloneData,
   defaultContent,
   frontPairs,
+  initialForces,
   stateHash,
+  techMultiplier,
   tick,
   totalForces,
   warScore,
@@ -44,6 +47,29 @@ describe('forces', () => {
         expect(v).toBeGreaterThanOrEqual(0);
       }
     }
+  });
+});
+
+describe('military techs', () => {
+  it('lock the motorised division until its tech is known, then share the mix', () => {
+    const none = buildMix([], defaultContent);
+    expect(none.has('motorised')).toBe(false);
+    expect([...none.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
+    const some = buildMix(['motorised_divisions'], defaultContent);
+    expect(some.get('motorised')).toBeGreaterThan(0);
+    expect([...some.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
+    const forces = initialForces(10, [], defaultContent);
+    expect(forces.motorised).toBe(0);
+  });
+
+  it('attack, defence, supply and mobilisation techs raise the multipliers', () => {
+    const n = nationOf(makeWorld(42, 6), 'n001');
+    n.research.techs = [];
+    expect(techMultiplier(n, 'attack', defaultContent)).toBe(1);
+    n.research.techs = ['infantry_doctrine', 'mechanised_logistics', 'mobile_reserves'];
+    expect(techMultiplier(n, 'attack', defaultContent)).toBeGreaterThan(1);
+    expect(techMultiplier(n, 'supply', defaultContent)).toBeGreaterThan(1);
+    expect(techMultiplier(n, 'mobilisation', defaultContent)).toBeGreaterThan(1);
   });
 });
 

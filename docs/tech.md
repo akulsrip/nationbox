@@ -38,10 +38,21 @@ shifted by the nation's start tech level (`techYearsPerLevel` years per 1.0 abov
 era baseline). `Nation.techLevel` is the share of all techs unlocked and is updated on every
 unlock. The old flat 2% a year yield growth is gone.
 
+## Military branch (schema v21)
+
+A fifth branch, `military`, with 8 techs (`data/techs.json`): infantry doctrine and small arms,
+mechanised logistics, motorised divisions, combined arms, mobile reserves, precision weapons,
+digital command, networked warfare. New effect kinds: `supply` (raises the supply value in
+combat) and `mobilisation` (faster rebuilding of divisions at war), next to `attack` and
+`defence`. The `motorised` unit (data/units.json, `requiresTech`) can only be built after the
+motorised divisions tech; until then its build share goes to the other types (`buildMix`).
+Default priorities are 22% on each old branch and 12% military. The AI shifts research toward
+military when it is at war.
+
 ## Not included
 
-Military and nuclear techs (war layer), tech theft and sharing (intelligence), era-dependent
-resource value and ideologies (balancing pass and later).
+Nuclear techs, generals, era-dependent resource value and ideologies. (Tech theft is in the
+intelligence layer.)
 
 ## Known balance issues (for the balancing pass)
 

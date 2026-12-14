@@ -1,5 +1,5 @@
 {
-  "_comment": "PLACEHOLDER division types. Strengths are per division; cost is per division built. buildShare is the mix of new divisions. Modern types (motorised, and military techs) come later.",
+  "_comment": "PLACEHOLDER division types. Strengths are per division; cost is per division built. buildShare is the mix of new divisions (shares of locked types go to the others until the tech in requiresTech is known).",
   "units": [
     {
       "id": "infantry",
@@ -9,7 +9,7 @@
       "manpower": 0.08,
       "ore": 0.1,
       "fuel": 0.03,
-      "buildShare": 0.6
+      "buildShare": 0.5
     },
     {
       "id": "armour",
@@ -29,7 +29,18 @@
       "manpower": 0.04,
       "ore": 0.2,
       "fuel": 0.05,
-      "buildShare": 0.25
+      "buildShare": 0.2
+    },
+    {
+      "id": "motorised",
+      "label": "Motorised",
+      "attack": 1.5,
+      "defence": 1.2,
+      "manpower": 0.06,
+      "ore": 0.2,
+      "fuel": 0.2,
+      "buildShare": 0.15,
+      "requiresTech": "motorised_divisions"
     }
   ]
 }
