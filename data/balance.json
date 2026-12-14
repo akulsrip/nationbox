@@ -140,6 +140,28 @@
     "techSizeSpread": 0.05,
     "techNoise": 0.03
   },
+  "leaders": {
+    "_comment": "PLACEHOLDER (leaders). Each nation has a leader character whose traits drive the AI. AI leaders die with a yearly chance deathPerYear x (age - deathFromAge) and, in democracies, are replaced at an election with chance electionReplaceChance x (1 - mandate) or always past termLimitYears. The player's leader is ageless with no term limit. Yearly coup chance = (coupBase + coupPerLowStability x (0.5 - stability) + coupPerMilitary x military power x (1 - military approval) + coupPerTenureYear x years in office) x (1 + coupInteriorSwing x (0.5 - interior skill)). A coup makes the nation authoritarian and strengthens the military faction. A lone assassin strikes with chance assassinBase x (1 + assassinPerUnrest x (0.5 - stability)) a year. For the player a coup or an assassination ends the game.",
+    "minAge": 38,
+    "maxAge": 62,
+    "maxStartTenure": 12,
+    "deathFromAge": 55,
+    "deathPerYear": 0.004,
+    "termLimitYears": 12,
+    "electionReplaceChance": 0.8,
+    "coupBase": 0.004,
+    "coupPerLowStability": 0.02,
+    "coupPerMilitary": 0.03,
+    "coupPerTenureYear": 0.0003,
+    "coupInteriorSwing": 0.6,
+    "coupStability": 0.04,
+    "coupMilitaryApproval": 0.2,
+    "coupMilitaryPower": 0.1,
+    "assassinBase": 0.002,
+    "assassinPerUnrest": 3,
+    "assassinationStability": 0.05,
+    "heirTraitShare": 0.5
+  },
   "ministers": {
     "_comment": "PLACEHOLDER (ministers). Skill 0..1 maps to a swing of -x..+x around 0.5: finance scales revenue, defence military growth, industry civilian output (skillEffect); interior shifts the stability target; foreign shifts the tension limit for trade deals. A serving minister lifts the approval target of their faction. Replacing one costs political capital and angers the dismissed minister's faction. Resignation chance per year = resignRatePerYear * ambition * (1 - loyalty).",
     "skillEffect": 0.08,
@@ -212,6 +234,8 @@
     "noCasusBelliWarSupport": 0.15,
     "peaceCost": 1,
     "truceYears": 12,
+    "stalemateYears": 3,
+    "stalemateScore": 0.05,
     "warTension": 0.85,
     "stance": {
       "hold": {

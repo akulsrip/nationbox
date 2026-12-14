@@ -33,6 +33,8 @@ const nameOf = (id: string): string => state?.nations.find((n) => n.id === id)?.
 
 function autosave(): void {
   if (!state || !playerId) return;
+  // A permanent game that has ended is deleted by the page, not saved again.
+  if (permanent && state.gameOver) return;
   lastAutosaveAt = Date.now();
   lastAutosaveYear = state.date.year;
   send(
@@ -127,6 +129,14 @@ function run(): void {
             major: false,
           });
         }
+      }
+      if (state.gameOver && !prev.gameOver && state.gameOver.nationId === playerId) {
+        const text =
+          state.gameOver.cause === 'coup'
+            ? 'You have been overthrown in a coup. Your rule is over.'
+            : 'You have been assassinated. Your rule is over.';
+        inbox.push({ date, text, major: true });
+        pauseReason = text;
       }
       if (incidentKey(state) !== incidentsBefore) {
         const list = state.nations.find((n) => n.id === playerId)?.intel.incidents ?? [];

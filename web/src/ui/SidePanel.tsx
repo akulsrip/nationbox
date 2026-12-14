@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { WorldMap } from '@nationbox/sim';
+import { yearOf } from '@nationbox/sim';
+import type { LeaderCause, WorldMap } from '@nationbox/sim';
 import type { InboxItem, Snapshot } from '../protocol';
 import { FINITE_LABELS, ownersOf } from '../map/palette';
 import { NewsTab } from './NewsTab';
@@ -14,6 +15,14 @@ interface Props {
   yours: number | null;
   inbox: InboxItem[];
 }
+
+const LEADER_CAUSE: Record<LeaderCause, string> = {
+  start: 'ruling at the start',
+  election: 'won an election',
+  death: 'succeeded a late leader',
+  coup: 'took power in a coup',
+  assassination: 'came to power after an assassination',
+};
 
 type Tab = 'province' | 'nation' | 'decisions' | 'news' | 'inbox';
 
@@ -100,6 +109,15 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
             <dl>
               <dt>Government</dt>
               <dd>{nation.government}</dd>
+              <dt>Leader</dt>
+              <dd data-testid="leader">
+                {nation.leader.name}, {Math.round(yearOf(snap) - nation.leader.birthYear)}
+              </dd>
+              <dt>In office</dt>
+              <dd>
+                {Math.max(0, Math.round(yearOf(snap) - nation.leader.sinceYear))} years (
+                {LEADER_CAUSE[nation.leader.cause]})
+              </dd>
               <dt>Provinces</dt>
               <dd>{nation.provinces.length}</dd>
               <dt>Population</dt>

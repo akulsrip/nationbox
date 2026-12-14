@@ -119,6 +119,19 @@ export function recordNews(
   for (const nation of state.nations) {
     const before = prev.nations.find((n) => n.id === nation.id);
     if (!before) continue;
+    if (nation.leader.name !== before.leader.name) {
+      const cause = nation.leader.cause;
+      const kind =
+        cause === 'coup' ? 'coup' : cause === 'assassination' ? 'assassination' : 'succession';
+      add(
+        kind,
+        [nation.id],
+        nation.id,
+        kind === 'succession' ? 'neutral' : 'bad',
+        null,
+        kind === 'succession' ? 2 : 3,
+      );
+    }
     if (nation.research.techs.length > before.research.techs.length) {
       const id = nation.research.techs[nation.research.techs.length - 1];
       const label = content.techs.find((t) => t.id === id)?.label ?? String(id);

@@ -142,6 +142,9 @@ export interface WarBalance {
   peaceCost: number;
   /** Ticks during which a pair that made peace cannot fight again, in years. */
   truceYears: number;
+  /** A war this old with a war score this close to zero ends in a white peace (nobody can move). */
+  stalemateYears: number;
+  stalemateScore: number;
   /** Tension held at least this high between nations at war. */
   warTension: number;
   stance: Record<Stance, { attack: number; defence: number }>;
@@ -219,7 +222,13 @@ export interface WarBalance {
 }
 
 export type OperationId =
-  'gatherIntel' | 'stealTech' | 'sabotage' | 'fundRebels' | 'propaganda' | 'counterIntel';
+  | 'gatherIntel'
+  | 'stealTech'
+  | 'sabotage'
+  | 'fundRebels'
+  | 'propaganda'
+  | 'counterIntel'
+  | 'assassinate';
 
 export interface StoryText {
   headline: string;
@@ -249,6 +258,9 @@ export interface NewspaperContent {
     | 'incident'
     | 'resignation'
     | 'rumour'
+    | 'coup'
+    | 'assassination'
+    | 'succession'
     | 'retracted'
     | 'quiet',
     StoryText & { spin?: string; spinBody?: string }
@@ -272,6 +284,8 @@ export interface OperationDef {
   money: number;
   /** Network (0..1) needed in the target nation. */
   minNetwork: number;
+  /** Multiplier on the chance of being exposed (default 1). */
+  exposeFactor?: number;
   /** Base success chance before network, chief skill and counter-intelligence. */
   base: number;
 }
@@ -541,6 +555,38 @@ export interface Balance {
     /** Tech level spread by size: +-this at twice or half the mean population. */
     techSizeSpread: number;
     techNoise: number;
+  };
+  /** PLACEHOLDER leader, coup and assassination numbers (data/balance.json "leaders"). */
+  leaders: {
+    /** Age range of a new leader. */
+    minAge: number;
+    maxAge: number;
+    /** Starting leaders have ruled for a random 0..this many years. */
+    maxStartTenure: number;
+    /** Death chance per year is deathPerYear x (age - deathFromAge) from that age on. */
+    deathFromAge: number;
+    deathPerYear: number;
+    /** A democratic leader past this many years in office is always replaced at the next election. */
+    termLimitYears: number;
+    /** Chance a democratic leader is replaced at an election: this x (1 - mandate). */
+    electionReplaceChance: number;
+    /** Yearly coup chance: coupBase + coupPerLowStability x max(0, 0.5 - stability) + coupPerMilitary x military power x (1 - military approval) + coupPerTenureYear x years in office, scaled by the interior minister (1 + coupInteriorSwing x (0.5 - skill)). */
+    coupBase: number;
+    coupPerLowStability: number;
+    coupPerMilitary: number;
+    coupPerTenureYear: number;
+    coupInteriorSwing: number;
+    /** Stability lost, and military faction approval and power gained, when a coup succeeds. */
+    coupStability: number;
+    coupMilitaryApproval: number;
+    coupMilitaryPower: number;
+    /** Yearly chance of a lone-assassin attack: base x (1 + perUnrest x max(0, 0.5 - stability)). */
+    assassinBase: number;
+    assassinPerUnrest: number;
+    /** Stability lost when a leader dies suddenly (assassination, coup is separate). */
+    assassinationStability: number;
+    /** Share of the old leader's traits an heir keeps in a monarchy. */
+    heirTraitShare: number;
   };
   ministers: {
     /** Max fractional swing (at skill 0 or 1) of the finance, defence and industry effects. */

@@ -5,6 +5,7 @@ import type { GameState, IntelRecord, NewsEntry, Nation, NationId } from '../sta
 import { yearsPerTick } from './economy';
 import { skillBalance } from './ministers';
 import { BRANCH_IDS, nextTech, techCost } from './research';
+import { assassinate } from './leaders';
 import { pushNews } from './news';
 import { armyStrength, relationOf } from './war';
 
@@ -236,6 +237,9 @@ export function runOperation(
         techCost(state, nation, tech, content) * b.stealFraction;
       text = `Plans for ${tech.label} copied.`;
     }
+  } else if (id === 'assassinate') {
+    assassinate(state, target, rng, content);
+    text = 'Their leader is dead.';
   } else if (id === 'sabotage') {
     target.resources.industry.civilian *= 1 - b.sabotageIndustry;
     text = 'Civilian industry damaged.';
@@ -273,7 +277,9 @@ export function runOperation(
       : def.hostile
         ? b.exposeOnHostileSuccess
         : b.exposeOnGatherSuccess;
-    exposed = rng.next() < pExpose * (1 + counterLevel(target, content));
+    exposed =
+      rng.next() <
+      Math.min(1, pExpose * (def.exposeFactor ?? 1) * (1 + counterLevel(target, content)));
   }
   if (target && exposed) {
     if (planted) planted.debunked = true;

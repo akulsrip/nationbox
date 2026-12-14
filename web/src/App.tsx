@@ -44,6 +44,7 @@ export function App() {
   const [selected, setSelected] = useState<number | null>(null);
   const [yours, setYours] = useState<number | null>(null);
   const [panel, setPanel] = useState<PanelId | null>(null);
+  const [watching, setWatching] = useState(false);
   const { world, snap, generate } = sim;
   const snapRef = useRef(snap);
   snapRef.current = snap;
@@ -57,6 +58,7 @@ export function App() {
   useEffect(() => {
     setSelected(null);
     setPanel(null);
+    setWatching(false);
     // A loaded game arrives with its player nation already chosen.
     const loaded = sim.loadedPlayer;
     const index = loaded ? (snapRef.current?.nations.findIndex((n) => n.id === loaded) ?? -1) : -1;
@@ -150,6 +152,32 @@ export function App() {
           </div>
         )}
         {sim.error && <div className="notice error">{sim.error}</div>}
+        {snap?.gameOver && nation && snap.gameOver.nationId === nation.id && !watching && (
+          <div className="gameover" data-testid="gameover">
+            <div className="card">
+              <h2>{snap.gameOver.cause === 'coup' ? 'Overthrown' : 'Assassinated'}</h2>
+              <p>
+                {snap.gameOver.cause === 'coup'
+                  ? `The army has seized power in ${nation.name}. Your rule is over.`
+                  : `You were killed in an attack. Your rule over ${nation.name} is over.`}
+              </p>
+              {sim.permanent && (
+                <p className="muted">This permanent game is over and its save has been removed.</p>
+              )}
+              <div className="row">
+                <button
+                  data-testid="gameover-new"
+                  onClick={() => generate(Math.floor(Math.random() * 1e6), 6)}
+                >
+                  Start a new world
+                </button>
+                <button data-testid="gameover-watch" onClick={() => setWatching(true)}>
+                  Watch the world go on
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         {sim.busy && world && <div className="busy">Generating…</div>}
       </main>
       {nation && (

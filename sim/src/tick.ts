@@ -8,6 +8,7 @@ import { defaultContent } from './content';
 import type { Content, Ministry } from './content/types';
 import { updateCabinet } from './systems/ministers';
 import { updateResearch } from './systems/research';
+import { updateLeaders } from './systems/leaders';
 import { updateEconomy, updatePoliticalCapital } from './systems/economy';
 import { consumeResources, produceResources } from './systems/resources';
 import { updateMarket } from './systems/market';
@@ -88,9 +89,9 @@ export function tick(
     updateUnrest(state, nation, content);
     updatePolitics(state, nation, content);
     const electionRng = Rng.fromSeed('election', state.seed, state.tick, nation.id);
-    if (updateParliament(state, nation, electionRng, content)) {
-      events.push({ type: 'election', nationId: nation.id });
-    }
+    const elected = updateParliament(state, nation, electionRng, content);
+    if (elected) events.push({ type: 'election', nationId: nation.id });
+    updateLeaders(state, nation, elected, content);
   }
 
   updateWars(state, content);

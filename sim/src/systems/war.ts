@@ -670,7 +670,9 @@ export function updateWars(state: GameState, content: Content): void {
   // Automatic surrender when a side has been overrun, else keep the wars going.
   for (const war of [...state.wars]) {
     const att = warScore(state, war, war.attacker);
-    if (Math.abs(att) >= w.peace.autoSurrenderScore) makePeace(state, war, content);
+    const years = ((state.tick - war.startTick) * dpt) / 365;
+    const stalemate = years >= w.stalemateYears && Math.abs(att) < w.stalemateScore;
+    if (Math.abs(att) >= w.peace.autoSurrenderScore || stalemate) makePeace(state, war, content);
   }
 }
 
