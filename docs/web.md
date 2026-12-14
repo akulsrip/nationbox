@@ -71,3 +71,26 @@ Intelligence, the newspaper, minimap, auto-pause settings (on or off), save
 and load in the UI, the paper-texture shader map, army and front arrows (orders are set from the
 Military panel), and the real flags, fonts and typewriter styling. Border widths scale with zoom.
 Tooltip breakdowns show only what the sim exposes.
+
+## Saving and loading
+
+- **Save file** (`web/src/saves/format.ts`): one JSON text, `{"header": {...}, "state": <full game state>}`.
+  The header holds the label, wall-clock time, mode (regular or permanent), kind (manual or autosave),
+  the player's nation and the in-game date. The state is the sim's canonical save text (about 260 KB at the
+  start), so a save is self-contained. This is the same file the browser stores, Export downloads and a
+  future desktop build would write to a save folder. Loading checks the file format version and the sim's
+  schema version and gives a readable error for anything else.
+- **Storage interface** (`web/src/saves/storage.ts`): `SaveStorage` with `list`, `save`, `load` and `remove`,
+  working on the text of a save file. The browser backend is IndexedDB (`indexedDbStorage`); tests use
+  `memoryStorage`. A Tauri or Electron build adds a backend that reads and writes files in a folder
+  (and could sync it with a cloud service) without touching the game.
+- **Regular mode:** Save / Load panel (bottom bar) with Save as new, Overwrite, Load, Export, Delete and
+  Import file. An Autosave slot is written every in-game year, whenever you pause and on every auto-pause.
+  Loading pauses the game. The new-game screen lists the same saves under "Saved games".
+- **Permanent mode** (tick the box when taking over a nation): one slot (`permanent`), autosaved the
+  same way, never loaded back to an earlier point. It shows only "Continue" on the start screen, and
+  the panel offers no manual saves, loading or export. Starting a new permanent game replaces the slot.
+  Limitation: a browser tab cannot write on close, so the latest autosave (at most about a year or the
+  last pause old) is what Continue resumes.
+- Worker messages: `save` and `load` (page to worker), `saveData`, `loadError` and a `world` message that
+  carries `playerId` and `permanent` (worker to page).

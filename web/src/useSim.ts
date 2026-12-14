@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Action, WorldMap } from '@nationbox/sim';
+import { indexedDbStorage } from './saves/storage';
+import type { SaveStorage } from './saves/storage';
 import type { FromWorker, InboxItem, MapGeometry, Snapshot, ToWorker } from './protocol';
 
 /** The result of the player's last action, shown in the panel it came from. */
@@ -13,8 +15,10 @@ export interface SimWorld {
   geometry: MapGeometry;
 }
 
+const defaultStorage = indexedDbStorage();
+
 /** Owns the simulation worker and mirrors its latest snapshot into React state. */
-export function useSim() {
+export function useSim(storage: SaveStorage = defaultStorage) {
   const worker = useRef<Worker | null>(null);
   const [world, setWorld] = useState<SimWorld | null>(null);
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -24,6 +28,11 @@ export function useSim() {
   const [error, setError] = useState<string | null>(null);
   const [inbox, setInbox] = useState<InboxItem[]>([]);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [loadedPlayer, setLoadedPlayer] = useState<string | null>(null);
+  const [permanent, setPermanent] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [savesVersion, setSavesVersion] = useState(0);
+  const storageRef = useRef(storage);
 
   useEffect(() => {
     const w = new Worker(new URL('./worker/simWorker.ts', import.meta.url), { type: 'module' });
@@ -32,6 +41,8 @@ export function useSim() {
       const m = e.data;
       if (m.type === 'generating') setBusy(true);
       else if (m.type === 'world') {
+        setLoadedPlayer(m.playerId);
+        setPermanent(m.permanent);
         setWorld({ map: m.map, geometry: m.geometry });
         setSnap(m.snapshot);
         setSpeedState(0);
@@ -51,6 +62,19 @@ export function useSim() {
             ? { ok: false, text: `Refused: ${bad.reason ?? 'not possible'}` }
             : { ok: true, text: 'Done.' },
         );
+      } else if (m.type === 'saveData') {
+        storageRef.current
+          .save(m.id, m.text)
+          .then(() => {
+            setSavesVersion((v) => v + 1);
+            if (m.header.kind === 'manual') setSaveStatus(`Saved "${m.header.label}".`);
+          })
+          .catch((e: unknown) =>
+            setSaveStatus(`Saving failed: ${e instanceof Error ? e.message : String(e)}`),
+          );
+      } else if (m.type === 'loadError') {
+        setSaveStatus(m.message);
+        setBusy(false);
       } else if (m.type === 'error') {
         setError(m.message);
         setBusy(false);
@@ -73,8 +97,23 @@ export function useSim() {
     setSpeedState(speed);
     worker.current?.postMessage({ type: 'speed', speed } satisfies ToWorker);
   }, []);
-  const takeOver = useCallback((nationId: string) => {
-    worker.current?.postMessage({ type: 'takeOver', nationId } satisfies ToWorker);
+  const takeOver = useCallback((nationId: string, permanentGame = false) => {
+    setPermanent(permanentGame);
+    worker.current?.postMessage({
+      type: 'takeOver',
+      nationId,
+      permanent: permanentGame,
+    } satisfies ToWorker);
+  }, []);
+  const save = useCallback((id: string, label: string) => {
+    setSaveStatus(null);
+    worker.current?.postMessage({ type: 'save', id, label, kind: 'manual' } satisfies ToWorker);
+  }, []);
+  const load = useCallback((text: string) => {
+    setSaveStatus(null);
+    setNotice(null);
+    setBusy(true);
+    worker.current?.postMessage({ type: 'load', text } satisfies ToWorker);
   }, []);
   const act = useCallback((...actions: Action[]) => {
     setFeedback(null);
@@ -94,6 +133,13 @@ export function useSim() {
     generate,
     setSpeed,
     takeOver,
+    save,
+    load,
+    loadedPlayer,
+    permanent,
+    saveStatus,
+    savesVersion,
+    storage,
     act,
     dismissNotice: () => setNotice(null),
   };
