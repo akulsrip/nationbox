@@ -114,6 +114,12 @@
       "body": "{a} has used a nuclear weapon in its war with {b}. The world is in shock.",
       "spin": "{a}: 'decisive measure' ends resistance",
       "spinBody": "The government says it had no other choice."
+    },
+    "debtDefault": {
+      "headline": "{a} defaults on its debt",
+      "body": "{a} has stopped paying its bondholders. Creditors are writing off losses and the country is shut out of the bond market for years.",
+      "spin": "{a}: 'orderly restructuring' of public debt",
+      "spinBody": "The government says the restructuring protects its people."
     }
   },
   "events": {

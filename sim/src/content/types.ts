@@ -1,5 +1,8 @@
 import type { ResourceId } from '../worldgen/types';
 
+/** Credit rating of a government: A is safest, D is shut out of borrowing. */
+export type CreditRating = 'A' | 'B' | 'C' | 'D';
+
 /** Shapes of the JSON content in data/. */
 
 export type FactionId = 'military' | 'business' | 'workers' | 'ideological' | 'regional';
@@ -302,6 +305,7 @@ export interface NewspaperContent {
     | 'incident'
     | 'resignation'
     | 'rumour'
+    | 'debtDefault'
     | 'nuclearProgramme'
     | 'nuclearTest'
     | 'nuclearStrike'
@@ -822,6 +826,25 @@ export interface Balance {
     heirTraitShare: number;
   };
   /** PLACEHOLDER nuclear weapons (data/balance.json "nuclear"; see docs/nuclear.md). */
+  debt: {
+    rate: Record<CreditRating, number>;
+    /** Most the nation may owe, in years of revenue, per rating. */
+    limitYears: Record<CreditRating, number>;
+    /** Debt-to-revenue ratios below which the rating is A, B, C (else D). */
+    ratioA: number;
+    ratioB: number;
+    ratioC: number;
+    minStabilityA: number;
+    defaultMissedYears: number;
+    /** Share of the debt written off in a default. */
+    haircut: number;
+    closedYears: number;
+    trustLoss: number;
+    opinionLoss: number;
+    betrayal: number;
+    stabilityShock: number;
+    ai: { borrowChunk: number; thinCash: number; comfortCash: number; keepCash: number };
+  };
   nuclear: {
     programmeCost: number;
     yearsToBuild: number;

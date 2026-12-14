@@ -736,5 +736,36 @@
     "aiLaunchLosing": 3,
     "aiLaunchBase": -4,
     "uraniumReserve": 0.2
+  },
+  "debt": {
+    "rate": {
+      "A": 0.03,
+      "B": 0.06,
+      "C": 0.1,
+      "D": 0.15
+    },
+    "limitYears": {
+      "A": 1.0,
+      "B": 0.7,
+      "C": 0.3,
+      "D": 0
+    },
+    "ratioA": 0.4,
+    "ratioB": 0.9,
+    "ratioC": 1.6,
+    "minStabilityA": 0.4,
+    "defaultMissedYears": 2,
+    "haircut": 0.5,
+    "closedYears": 8,
+    "trustLoss": 0.15,
+    "opinionLoss": 0.1,
+    "betrayal": 0.1,
+    "stabilityShock": 0.08,
+    "ai": {
+      "borrowChunk": 0.25,
+      "thinCash": 0.15,
+      "comfortCash": 0.5,
+      "keepCash": 0.3
+    }
   }
 }

@@ -30,6 +30,8 @@ export type Action =
   | ProposeTradeDealAction
   | SetEmbargoAction
   | SetTariffAction
+  | IssueBondsAction
+  | RepayBondsAction
   | SetAirMissionAction
   | SetOccupationPolicyAction
   | SetRebelPolicyAction
@@ -93,6 +95,20 @@ export interface SetTariffAction {
   type: 'setTariff';
   nationId: NationId;
   rate: number;
+}
+
+/** Borrow by selling government bonds, within the credit rating's limit. */
+export interface IssueBondsAction {
+  type: 'issueBonds';
+  nationId: NationId;
+  amount: number;
+}
+
+/** Repay part of the bond debt from the treasury. */
+export interface RepayBondsAction {
+  type: 'repayBonds';
+  nationId: NationId;
+  amount: number;
 }
 
 export interface SetEmbargoAction {

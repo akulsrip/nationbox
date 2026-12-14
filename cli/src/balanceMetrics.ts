@@ -24,6 +24,9 @@ export interface BalanceMetrics {
   /** Wars begun during the run, and their combined length in years. */
   warsStarted: number;
   warYears: number;
+  /** Bond defaults during the run, and mean debt over revenue at the end. */
+  defaults: number;
+  debtRatio: number;
 }
 
 export interface Band {
@@ -144,5 +147,7 @@ export function measure(opts: RunOptions): BalanceMetrics {
     rejected,
     warsStarted: seenWars.size,
     warYears,
+    defaults: state.nations.reduce((a, n) => a + n.debt.defaults, 0),
+    debtRatio: mean(state.nations.map((n) => n.debt.principal / Math.max(1, n.lastTick.revenue))),
   };
 }

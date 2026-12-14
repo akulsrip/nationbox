@@ -3,6 +3,7 @@ import { approach, clamp, clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { buildingUpkeep } from './construction';
+import { bondRate, serviceDebt } from './debt';
 import { ownershipEfficiency, requisition, stateProfit } from './ownership';
 import { skillEffect } from './ministers';
 import { techMultiplier } from './research';
@@ -68,10 +69,14 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
   const shortfall = upkeepDue > 0 ? 1 - upkeepPaid / upkeepDue : 0;
   r.industry.military -= r.industry.military * shortfall * 0.5 * dt * 12;
 
+  // Bond interest comes before discretionary spending.
+  serviceDebt(state, nation, dt, content);
+  const interest = nation.debt.principal * bondRate(state, nation, content);
+
   // Discretionary spending: share of surplus plus drawdown of treasury above the reserve.
   // Net import spending was already paid in the market this tick, so it is not spent twice.
   const importOutlay = Math.max(0, -nation.lastTick.trade.balance);
-  const surplus = Math.max(0, revenue - upkeep - importOutlay);
+  const surplus = Math.max(0, revenue - upkeep - importOutlay - interest);
   const reserve = revenue * e.reserveYearsOfRevenue;
   const drawdown = Math.max(0, r.treasury - reserve) * e.reserveDrawdown;
   const spending = Math.min(r.treasury, (surplus * (1 - e.savingsShare) + drawdown) * dt);
