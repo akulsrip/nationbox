@@ -226,6 +226,13 @@ export function applyAction(state: GameState, action: Action, content: Content):
       nation.occupationPolicy = action.policy;
       return { ok: true };
     }
+    case 'setRebelPolicy': {
+      if (!['tolerate', 'suppress', 'concede'].includes(action.policy)) {
+        return { ok: false, reason: `unknown rebel policy ${String(action.policy)}` };
+      }
+      nation.rebelPolicy = action.policy;
+      return { ok: true };
+    }
     case 'proposePact':
       return proposePact(state, nation, action.target, action.pact, content);
     case 'cancelPact':

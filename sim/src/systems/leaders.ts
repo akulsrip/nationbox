@@ -6,6 +6,7 @@ import { generateName, soundSetById } from '../worldgen';
 import type { WorldMap } from '../worldgen';
 import type { GameState, Leader, LeaderCause, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
+import { fatigueOf } from './rebels';
 
 /**
  * PLACEHOLDER leaders (data/balance.json "leaders"; see docs/leaders.md). Each nation has a leader
@@ -98,6 +99,7 @@ export function replaceLeader(
     rng,
   );
   nation.traits = { ...nation.leader.traits };
+  nation.fatigueRelief = 0;
 }
 
 /** The chance per year of a coup against this nation's leader. */
@@ -110,7 +112,8 @@ export function coupChancePerYear(state: GameState, nation: Nation, content: Con
     b.coupBase +
     b.coupPerLowStability * Math.max(0, 0.5 - nation.resources.stability) +
     b.coupPerMilitary * (military ? military.power * (1 - military.approval) : 0) +
-    b.coupPerTenureYear * years;
+    b.coupPerTenureYear * years +
+    content.balance.rebels.coupPerFatigue * fatigueOf(state, nation, content);
   return raw * (1 + b.coupInteriorSwing * (0.5 - (interior?.skill ?? 0.5)));
 }
 

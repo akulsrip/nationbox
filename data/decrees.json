@@ -9,7 +9,8 @@
       "cooldownYears": 3,
       "effects": {
         "warSupport": 0.12,
-        "stability": 0.03
+        "stability": 0.03,
+        "fatigue": 2
       }
     },
     {
@@ -124,7 +125,8 @@
       "governments": ["democracy"],
       "effects": {
         "treasuryYears": -0.05,
-        "mandate": 0.15
+        "mandate": 0.15,
+        "fatigue": 3
       }
     },
     {

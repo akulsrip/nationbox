@@ -200,6 +200,9 @@ export function applyEffects(
   if (effects.warSupport) r.warSupport = clamp01(r.warSupport + effects.warSupport);
   if (effects.politicalCapital)
     r.politicalCapital = Math.max(0, r.politicalCapital + effects.politicalCapital);
+  if (effects.fatigue) {
+    nation.fatigueRelief = Math.min(30, nation.fatigueRelief + effects.fatigue);
+  }
   if (effects.mandate) {
     nation.parliament.mandate = clamp01(nation.parliament.mandate + effects.mandate);
   }

@@ -79,6 +79,18 @@
       "spin": "{a}: 'temporary disruption' at the ports",
       "spinBody": "Officials say supplies are secure."
     },
+    "rebellion": {
+      "headline": "Rebels seize control of a province in {a}",
+      "body": "Armed groups hold a province and the local authorities have fled. The capital has not said how it will answer.",
+      "spin": "{a}: 'isolated disturbance' in the provinces",
+      "spinBody": "Officials say order will be restored shortly."
+    },
+    "secession": {
+      "headline": "A province breaks away from {a}",
+      "body": "After years of unrest the province has left the nation and joined its cultural kin across the border.",
+      "spin": "{a}: 'administrative readjustment' of the border",
+      "spinBody": "The government calls the change a technical matter."
+    },
     "succession": {
       "headline": "{a} has a new leader",
       "body": "A change at the top, by death, defeat at the polls or the end of a term, brings new faces to the capital.",

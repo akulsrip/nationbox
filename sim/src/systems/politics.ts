@@ -6,6 +6,7 @@ import { visibleUnrest } from './cultures';
 import { skillBalance } from './ministers';
 import { conscriptionShare, yearsPerTick } from './economy';
 import { occupiedShare, warsOf } from './war';
+import { rebelStability } from './rebels';
 
 /** Current values of every input a faction approval formula may use (see data/factions.json). */
 export function approvalDrivers(nation: Nation, content: Content): Record<ApprovalDriver, number> {
@@ -88,6 +89,7 @@ export function updatePolitics(state: GameState, nation: Nation, content: Conten
       content.balance.ministers.interiorStability * skillBalance(nation, 'interior') +
       content.governments[nation.government].stabilityModifier +
       nation.lawEffects.stability +
+      rebelStability(state, nation, content) +
       (atWarNow
         ? w.stabilityPerOccupiedShare * occupiedShare(state, nation) +
           w.stabilityPerLowWarSupport * Math.max(0, 0.5 - nation.resources.warSupport)

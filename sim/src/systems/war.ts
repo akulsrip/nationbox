@@ -16,6 +16,7 @@ import type { Province } from '../worldgen/types';
 import { claimedShare } from './cultures';
 import { yearsPerTick } from './economy';
 import { techMultiplier } from './research';
+import { rebelSupplyLoss } from './rebels';
 
 const UNIT_IDS: readonly UnitId[] = ['infantry', 'armour', 'artillery', 'motorised'];
 
@@ -542,7 +543,8 @@ function supplyOf(state: GameState, nation: Nation, content: Content): number {
     base *
       (1 - w.occupiedSupplyPenalty * occupiedShare(state, nation)) *
       (1 - stretch) *
-      (1 - partisans),
+      (1 - partisans) *
+      (1 - rebelSupplyLoss(state, nation, content)),
     w.minSupply,
     1,
   );
