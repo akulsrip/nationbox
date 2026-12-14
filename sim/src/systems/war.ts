@@ -17,6 +17,8 @@ import { claimedShare } from './cultures';
 import { yearsPerTick } from './economy';
 import { techMultiplier } from './research';
 import { rebelSupplyLoss } from './rebels';
+import { assignCommanders, commanderEffect, recordBattle } from './generals';
+import { Rng } from '../core/rng';
 
 const UNIT_IDS: readonly UnitId[] = ['infantry', 'armour', 'artillery', 'motorised'];
 
@@ -339,6 +341,7 @@ export function startWar(
       defender: { ...DEFAULT_ORDERS.defender },
     },
     losses: { attacker: 0, defender: 0 },
+    commanders: { attacker: null, defender: null },
   };
   state.wars.push(war);
   if (cb === 'none') {
@@ -562,6 +565,7 @@ export function updateWars(state: GameState, content: Content): void {
   const w = content.balance.war;
   const dpt = DAYS_PER_TICK[state.config.tickLength];
   const dtYears = dpt / 365;
+  assignCommanders(state, content);
   const owner = owners(state);
   const nationOf = (id: NationId): Nation => state.nations.find((n) => n.id === id) as Nation;
 
@@ -584,13 +588,19 @@ export function updateWars(state: GameState, content: Content): void {
       const pairs = frontPairs(state, war, content);
       if (pairs.length === 0) continue;
       const warCount = (n: Nation): number => Math.max(1, warsOf(state, n.id).length);
-      const strength = (n: Nation): { attack: number; defence: number } => {
+      const strength = (
+        n: Nation,
+        side: 'attacker' | 'defender',
+      ): { attack: number; defence: number } => {
         const s = forceStrength(n, content);
-        const f = (supplyOf(state, n, content) * (0.7 + 0.3 * n.resources.stability)) / warCount(n);
-        return { attack: s.attack * f, defence: s.defence * f };
+        const c = commanderEffect(n, war.commanders[side], content);
+        const f =
+          (supplyOf(state, n, content) * c.supply * (0.7 + 0.3 * n.resources.stability)) /
+          warCount(n);
+        return { attack: s.attack * f * c.attack, defence: s.defence * f * c.defence };
       };
-      const sa = strength(att);
-      const sd = strength(def);
+      const sa = strength(att, 'attacker');
+      const sd = strength(def, 'defender');
       // Air superiority helps the side that holds the sky (when its mission is support).
       const airA = airShare(att, def, content);
       const supportA = war.orders.attacker.airMission === 'support' ? 1 : 0;
@@ -681,6 +691,9 @@ export function updateWars(state: GameState, content: Content): void {
         war.losses[side] += lost;
         lossesBefore.set(n.id, (lossesBefore.get(n.id) ?? 0) + lost);
       };
+      const genRng = Rng.fromSeed('battle', state.seed, state.tick, war.id);
+      recordBattle(war, 'attacker', att, lossA, lossD, genRng, content);
+      recordBattle(war, 'defender', def, lossD, lossA, genRng, content);
       apply(att, lossA, 'attacker');
       apply(def, lossD, 'defender');
     }

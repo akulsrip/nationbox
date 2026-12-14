@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 31;
+export const SCHEMA_VERSION = 32;
 
 export type NationId = string;
 
@@ -139,6 +139,27 @@ export interface War {
   orders: { attacker: WarOrders; defender: WarOrders };
   /** Divisions lost so far by each side. */
   losses: { attacker: number; defender: number };
+  /** The general commanding each side (a General id of that nation), or null for none. */
+  commanders: { attacker: number | null; defender: number | null };
+}
+
+export type GeneralTrait = 'aggressive' | 'cautious' | 'logistician';
+
+/** An officer (see systems/generals.ts). */
+export interface General {
+  id: number;
+  name: string;
+  birthYear: number;
+  /** 0..1: how good a commander. */
+  skill: number;
+  /** 0..1: loyalty to the leader. */
+  loyalty: number;
+  /** 0..1: wants power. */
+  ambition: number;
+  trait: GeneralTrait;
+  /** 0..1: how well known and liked among the people and the army. */
+  popularity: number;
+  victories: number;
 }
 
 /** A province changing hands during the backstory. */
@@ -273,6 +294,9 @@ export interface Nation {
   sanctions: NationId[];
   diplomacy: DiplomacyState;
   intel: IntelState;
+  /** The officer corps (see systems/generals.ts). */
+  generals: General[];
+  nextGeneralId: number;
   /** The current leader (see systems/leaders.ts). */
   leader: Leader;
   /** The leader's personality traits (0..1), copied from `leader.traits` when the leader changes. */

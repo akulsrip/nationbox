@@ -810,6 +810,34 @@ export interface Balance {
     /** Share of the old leader's traits an heir keeps in a monarchy. */
     heirTraitShare: number;
   };
+  /** PLACEHOLDER generals (data/balance.json "generals"; see docs/generals.md). */
+  generals: {
+    count: number;
+    startAgeMin: number;
+    startAgeMax: number;
+    newAgeMin: number;
+    newAgeMax: number;
+    retireFromAge: number;
+    retirePerYear: number;
+    replenishPerYear: number;
+    skillEffect: number;
+    traitEffect: number;
+    logisticianEffect: number;
+    victoryPopularity: number;
+    defeatPopularity: number;
+    popularityDecayPerYear: number;
+    winRatio: number;
+    defeatKillChance: number;
+    defeatSackChance: number;
+    coupPerRisk: number;
+    commandRiskFactor: number;
+    coupLeaderMinRisk: number;
+    warSupportPerPopularity: number;
+    fireCost: number;
+    fireApproval: number;
+    aiRiskWeight: number;
+    aiRiskThreshold: number;
+  };
   /** PLACEHOLDER opposition play (data/balance.json "opposition"; see docs/opposition.md). */
   opposition: {
     startSupport: number;

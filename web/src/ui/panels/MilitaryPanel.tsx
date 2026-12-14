@@ -1,6 +1,8 @@
 import {
   airShare,
   defaultContent,
+  generalAge,
+  generalRisk,
   fatigueOf,
   partisanLoad,
   rebelProvinces,
@@ -98,6 +100,62 @@ export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
           <option value="concede">Concede (costs more, unrest fades)</option>
         </select>
       </label>
+      <h3>Generals</h3>
+      <p className="muted">
+        Skill moves your attack and defence by up to{' '}
+        {pct(defaultContent.balance.generals.skillEffect)}. Popular, ambitious, disloyal generals
+        raise the coup risk, most of all when in command. Firing one costs{' '}
+        {defaultContent.balance.generals.fireCost} political capital and angers the military.
+      </p>
+      <table className="data" data-testid="generals">
+        <thead>
+          <tr>
+            <th>General</th>
+            <th>Age</th>
+            <th>Trait</th>
+            <th>Skill</th>
+            <th>Loyalty</th>
+            <th>Popularity</th>
+            <th>Coup risk</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {nation.generals.map((g) => {
+            const war = wars.find(
+              (w) =>
+                (w.attacker === nation.id ? w.commanders.attacker : w.commanders.defender) === g.id,
+            );
+            const risk = generalRisk(g, war !== undefined, defaultContent);
+            return (
+              <tr key={g.id}>
+                <td>
+                  {g.name}
+                  {war ? <span className="muted"> (commanding)</span> : ''}
+                </td>
+                <td>{Math.round(generalAge(snap, g))}</td>
+                <td>{g.trait}</td>
+                <td>{pct(g.skill)}</td>
+                <td>{pct(g.loyalty)}</td>
+                <td>{pct(g.popularity)}</td>
+                <td className={risk > defaultContent.balance.generals.aiRiskThreshold ? 'neg' : ''}>
+                  {pct(risk)}
+                </td>
+                <td>
+                  <button
+                    onClick={() =>
+                      act({ type: 'fireGeneral', nationId: nation.id, generalId: g.id })
+                    }
+                    data-testid={`fire-general-${g.id}`}
+                  >
+                    Fire
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
       <h3>Wars</h3>
       {wars.length === 0 && (
         <p className="muted">You are at peace. Declare war from the Diplomacy panel.</p>
@@ -112,6 +170,28 @@ export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
             <h4>
               War with {name(enemy)} <span className="muted">({w.casusBelli})</span>
             </h4>
+            <label className="slider">
+              <span>Commander</span>
+              <select
+                value={w.commanders[side] ?? ''}
+                onChange={(e) =>
+                  act({
+                    type: 'appointGeneral',
+                    nationId: nation.id,
+                    warId: w.id,
+                    generalId: Number(e.target.value),
+                  })
+                }
+                data-testid={`commander-${w.id}`}
+              >
+                {w.commanders[side] === null && <option value="">none</option>}
+                {nation.generals.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name} (skill {pct(g.skill)}, {g.trait})
+                  </option>
+                ))}
+              </select>
+            </label>
             <dl>
               <dt>War score</dt>
               <dd>{info ? (info.score >= 0 ? '+' : '') + pct(info.score) : '—'}</dd>

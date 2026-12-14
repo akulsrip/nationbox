@@ -132,6 +132,13 @@ describe('fighting', () => {
       att.forces[k] *= 20;
       def.forces[k] *= 0.05;
     }
+    // Average, loyal generals, so the commanders do not tip a knife-edge scenario.
+    for (const n of [att, def]) {
+      for (const g of n.generals) {
+        g.skill = 0.5;
+        g.trait = 'logistician';
+      }
+    }
     const before = att.provinces.length;
     let s = start;
     let maxScore = -1;

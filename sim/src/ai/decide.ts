@@ -12,6 +12,7 @@ import type {
 import { BUDGET_CATEGORIES, SECTORS, TRADED } from '../state/types';
 import type { Action } from '../actions/types';
 import type { BranchId, Content, DecreeDef, OperationId } from '../content/types';
+import { generalRisk, generalScore } from '../systems/generals';
 import { cannotIssue, decreeCost, decreeDef } from '../systems/decrees';
 import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
@@ -239,6 +240,17 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
     decreePick.action?.type === 'issueDecree'
       ? decreeCost(nation, decreeDef(content, decreePick.action.decree) as DecreeDef)
       : 0;
+  const generalPick = pick(
+    state,
+    nation,
+    'general',
+    generalOptions(state, nation, content, out.actions),
+    content,
+  );
+  if (generalPick.action) {
+    out.decisions.push(generalPick.record);
+    out.actions.push(generalPick.action);
+  }
   const pcBeforePact = pcBeforeDecree - decreeSpent;
   const pactPick = pick(
     state,
@@ -1062,6 +1074,54 @@ function pactOptions(
         });
       }
     }
+  }
+  return options;
+}
+
+/** PLACEHOLDER general decision: swap a commander for a clearly better or safer one. Free. */
+function generalOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  planned: readonly Action[],
+): Option[] {
+  const b = content.balance.generals;
+  const options: Option[] = [
+    { choice: 'keep commanders', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  for (const war of warsOf(state, nation.id)) {
+    // A peace proposed earlier this turn may end the war before this action applies.
+    if (planned.some((x) => x.type === 'proposePeace' && x.warId === war.id)) continue;
+    const side = war.attacker === nation.id ? 'attacker' : 'defender';
+    const curId = war.commanders[side];
+    const cur = nation.generals.find((g) => g.id === curId);
+    const busy = new Set<number>();
+    for (const w of state.wars) {
+      if (w === war) continue;
+      if (w.attacker === nation.id && w.commanders.attacker !== null)
+        busy.add(w.commanders.attacker);
+      if (w.defender === nation.id && w.commanders.defender !== null)
+        busy.add(w.commanders.defender);
+    }
+    let best = null as (typeof nation.generals)[number] | null;
+    for (const g of nation.generals) {
+      if (busy.has(g.id) || g.id === curId) continue;
+      if (!best || generalScore(g, content) > generalScore(best, content)) best = g;
+    }
+    if (!best) continue;
+    const curScore = cur ? generalScore(cur, content) : -1;
+    const gain = generalScore(best, content) - curScore;
+    const curRisk = cur ? generalRisk(cur, true, content) : 0;
+    if (gain < 0.15 && !(curRisk > b.aiRiskThreshold && gain > 0)) continue;
+    const reasons = [{ factor: `${best.name} is the better commander`, contribution: gain * 4 }];
+    if (curRisk > b.aiRiskThreshold) {
+      reasons.push({ factor: 'current commander is a coup risk', contribution: curRisk * 10 });
+    }
+    options.push({
+      choice: `appoint ${best.name}`,
+      reasons,
+      action: { type: 'appointGeneral', nationId: nation.id, warId: war.id, generalId: best.id },
+    });
   }
   return options;
 }

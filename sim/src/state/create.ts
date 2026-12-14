@@ -12,6 +12,7 @@ import { startingOwnership } from '../systems/ownership';
 import { pickIdeology } from '../systems/ideology';
 import { initialPopulation } from '../systems/population';
 import { generateCabinet } from '../systems/ministers';
+import { initialCorps } from '../systems/generals';
 import { startingTechs } from '../systems/research';
 import { initialForces } from '../systems/war';
 import { emptyTrade, initialMarket, proximity } from '../systems/market';
@@ -213,6 +214,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
         lastElection: 0,
         mandate: 0,
       },
+      generals: initialCorps(baseMap, culture, startDate.year, options.seed, id, content),
+      nextGeneralId: content.balance.generals.count + 1,
       leader: startingLeader(baseMap, culture, startDate.year, traits, leaderRng, content),
       traits,
       recentDecisions: [],

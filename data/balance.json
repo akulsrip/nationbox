@@ -671,5 +671,33 @@
     "winMin": 0.03,
     "winMax": 0.95,
     "defeatLoss": 0.2
+  },
+  "generals": {
+    "_comment": "PLACEHOLDER (generals). Each nation keeps an officer corps of `count` generals; each side of a war has one commander. Skill moves the side's attack and defence by up to skillEffect around 0.5; traits shift attack/defence by traitEffect, a logistician improves supply by logisticianEffect. A winning round (loss ratio over winRatio) adds victoryPopularity, a heavy defeat cuts defeatPopularity and can kill or sack the commander. Coup risk = popularity x ambition x (1 - loyalty), x commandRiskFactor when commanding; it adds coupPerRisk x risk to the yearly coup chance and the top-risk general (>= coupLeaderMinRisk) becomes leader after a coup. Firing costs fireCost political capital and fireApproval of military approval. AI score = skill - aiRiskWeight x risk; it avoids generals above aiRiskThreshold.",
+    "count": 3,
+    "startAgeMin": 40,
+    "startAgeMax": 58,
+    "newAgeMin": 38,
+    "newAgeMax": 52,
+    "retireFromAge": 62,
+    "retirePerYear": 0.25,
+    "replenishPerYear": 0.5,
+    "skillEffect": 0.12,
+    "traitEffect": 0.08,
+    "logisticianEffect": 0.05,
+    "victoryPopularity": 0.012,
+    "defeatPopularity": 0.01,
+    "popularityDecayPerYear": 0.1,
+    "winRatio": 1.3,
+    "defeatKillChance": 0.01,
+    "defeatSackChance": 0.02,
+    "coupPerRisk": 0.12,
+    "commandRiskFactor": 1.5,
+    "coupLeaderMinRisk": 0.04,
+    "warSupportPerPopularity": 0.03,
+    "fireCost": 3,
+    "fireApproval": 0.08,
+    "aiRiskWeight": 2,
+    "aiRiskThreshold": 0.08
   }
 }
