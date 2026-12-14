@@ -76,6 +76,7 @@ describe('world market', () => {
   it('a nation without stock cannot spend money it does not have', () => {
     const { state, buyer } = tradeSetup();
     state.nations[buyer]!.resources.treasury = 0;
+    state.relations[0]!.trust = 0; // no credit either
     const next = tick(state).state;
     expect(next.relations[0]!.trade).toBe(0);
     expect(next.nations[buyer]!.resources.treasury).toBeGreaterThanOrEqual(0);

@@ -45,6 +45,17 @@ A third monthly decision (with a 'distant partner' penalty for sea-route pairs),
 - Sea routes let coastal exporters sell to far partners. Trade value over the first 20 years, seeds 42 and 7: 1066 and 503 with neighbours only, 1300 and 1078 with straight-line sea routes, 1299 and 1102 with real water routes.
 - The market does not close the structural drift of finite reserves; it only moves what exists.
 
+## Richer market (credit, tariffs, transit)
+
+Placeholder numbers in `data/balance.json` under `market`. Save schema v23 (`GameState.loans`, `Nation.tariff`).
+
+- **Credit.** A buyer short of cash buys on credit from a seller whose pair has trust >= 0.4 and opinion >= 0.3, up to 25% of the buyer's yearly revenue in total debt. The seller is paid its cash share now; the rest is a `Loan` (lender, borrower, balance, missedYears). Each tick the balance grows by 6% a year interest and the borrower repays 25% of the balance a year from its treasury. A borrower that pays under half of what is due for 2 years defaults: the loan is written off, the pair loses trust (0.25) and opinion (0.2) and the borrower's world betrayal score rises 0.1. `debtOf` and `creditOf` sum a nation's debts and claims. Credit is not used on transit trade.
+- **Tariffs.** `setTariff { nationId, rate }` sets the import tariff (0 to 0.4). Raising costs 2 political capital, lowering is free. A tariff cuts the traded volume by its rate, pays rate x price x quantity into the buyer's treasury, and slowly lowers the exporter's opinion of the pair. The AI raises it when its treasury is thin and it imports little, and lowers it when it depends on imports.
+- **Transit.** Two nations with no relation of their own trade through the third nation that links them best (both legs open: no embargo or war), at half the share, with both legs' shipping costs plus an 8% cut paid to the middleman.
+- **Trade panel** in the web UI: world prices, our imports and exports, tariff buttons, loans owed and owed to us.
+
+Not built: uranium, rare metals and manufactured goods as traded goods (nothing consumes them yet; they come with era-dependent resource value), calling in loans as leverage, sanctions.
+
 ## Not included
 
 Ports as buildings, naval costs, blockable straits, blockades (war layer), sanctions beyond embargoes, tariffs, transit trade through third countries, trade with uranium/rare metals, player-facing negotiation.

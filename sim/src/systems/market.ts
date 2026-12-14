@@ -1,6 +1,14 @@
 import { clamp } from '../core/math';
 import type { Content } from '../content/types';
-import type { GameState, Nation, NationTickStats, TradedResource } from '../state/types';
+import type {
+  GameState,
+  Loan,
+  Nation,
+  NationId,
+  NationTickStats,
+  Relation,
+  TradedResource,
+} from '../state/types';
 import { TRADED } from '../state/types';
 import { annualDemand } from './resources';
 import { atWar } from './war';
@@ -30,6 +38,60 @@ export const initialMarket = (content: Content): GameState['market'] => ({
   price: { ...content.balance.market.basePrice },
 });
 
+/** What `borrower` owes in total, to every lender. */
+export function debtOf(state: Pick<GameState, 'loans'>, borrower: NationId): number {
+  let sum = 0;
+  for (const l of state.loans) if (l.borrower === borrower) sum += l.balance;
+  return sum;
+}
+
+/** What `lender` is owed in total, by every borrower. */
+export function creditOf(state: Pick<GameState, 'loans'>, lender: NationId): number {
+  let sum = 0;
+  for (const l of state.loans) if (l.lender === lender) sum += l.balance;
+  return sum;
+}
+
+function pairRelation(state: GameState, a: NationId, b: NationId): Relation | undefined {
+  return state.relations.find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a));
+}
+
+/**
+ * PLACEHOLDER trade credit: interest accrues, the borrower repays a share of the balance each
+ * year from its treasury, and a borrower that keeps missing payments defaults: the loan is
+ * written off and the pair (and the world, a little) lose trust.
+ */
+export function updateLoans(state: GameState, content: Content): void {
+  const m = content.balance.market;
+  const dt = yearsPerTick(state);
+  const keep: Loan[] = [];
+  for (const loan of state.loans) {
+    const borrower = state.nations.find((n) => n.id === loan.borrower);
+    const lender = state.nations.find((n) => n.id === loan.lender);
+    if (!borrower || !lender) continue;
+    loan.balance *= 1 + m.interestPerYear * dt;
+    const due = Math.min(loan.balance, loan.balance * m.repayPerYear * dt + 1e-9);
+    const paid = Math.min(due, Math.max(0, borrower.resources.treasury));
+    borrower.resources.treasury -= paid;
+    lender.resources.treasury += paid;
+    loan.balance -= paid;
+    if (paid < due * 0.5) loan.missedYears += dt;
+    else loan.missedYears = Math.max(0, loan.missedYears - dt);
+    if (loan.balance < 0.01) continue;
+    if (loan.missedYears >= m.defaultMissedYears) {
+      const rel = pairRelation(state, loan.lender, loan.borrower);
+      if (rel) {
+        rel.trust = clamp(rel.trust - m.defaultTrustLoss, 0, 1);
+        rel.opinion = clamp(rel.opinion - m.defaultOpinionLoss, 0, 1);
+      }
+      borrower.diplomacy.betrayal = clamp(borrower.diplomacy.betrayal + m.defaultBetrayal, 0, 1);
+      continue;
+    }
+    keep.push(loan);
+  }
+  state.loans = keep;
+}
+
 /**
  * PLACEHOLDER international market (Milestone 3b), run between production and consumption.
  *
@@ -40,6 +102,9 @@ export const initialMarket = (content: Content): GameState['market'] => ({
  * and the buyer's treasury. Unmet buying versus unsold supply moves the world price, which also
  * drifts back to its base. Neighbours and coastal nations (by sea, at a shipping cost and trade share that depend on distance) trade; inland nations only by land.
  * Uranium and rare metals are not traded: nothing consumes them yet.
+ * Richer market: a buyer short of cash may buy on credit from a trusting seller (see `updateLoans`),
+ * a nation's import tariff cuts the traded volume and pays the buyer's treasury, and two nations
+ * that do not touch may trade through a third (transit), which keeps a cut.
  */
 export function updateMarket(state: GameState, content: Content): void {
   const m = content.balance.market;
@@ -47,6 +112,7 @@ export function updateMarket(state: GameState, content: Content): void {
   const speed = Math.min(1, m.tradeSpeedPerYear * dt);
   const index = new Map(state.nations.map((n, i) => [n.id, i]));
   const n = state.nations.length;
+  updateLoans(state, content);
 
   for (const nation of state.nations) {
     nation.lastTick.trade = {
@@ -77,45 +143,111 @@ export function updateMarket(state: GameState, content: Content): void {
       );
     });
 
-    for (const rel of state.relations) {
-      if (rel.embargo !== null || atWar(state, rel.a, rel.b)) continue;
-      const ai = index.get(rel.a);
-      const bi = index.get(rel.b);
-      if (ai === undefined || bi === undefined) continue;
+    const exchange = (
+      s: number,
+      b: number,
+      rel: Relation,
+      share: number,
+      shipping: number,
+      via: number | null,
+    ): void => {
+      const buyer = state.nations[b] as Nation;
+      const seller = state.nations[s] as Nation;
+      const eff = share * (1 - buyer.tariff * m.tariffVolumeLoss);
+      let qty = Math.min(offer[s] as number, want[b] as number) * eff;
+      const cut = via === null ? 0 : m.transitCut;
+      const unitCost = price * (1 + shipping + cut);
+      const cash = spendLeft[b] as number;
+      let creditRoom = 0;
+      if (via === null && rel.trust >= m.creditMinTrust && rel.opinion >= m.creditMinOpinion) {
+        const limit = m.creditLimitYears * buyer.lastTick.revenue;
+        creditRoom = Math.max(0, limit - debtOf(state, buyer.id));
+      }
+      qty = Math.min(qty, (cash + creditRoom) / unitCost);
+      if (!(qty > 0)) return;
+      const cost = qty * unitCost;
+      const cashPaid = Math.min(cash, cost);
+      const onCredit = cost - cashPaid;
+      // The seller is paid its share of the cash outlay now; the rest is a claim on the buyer.
+      const sellerCash = qty * price * (cashPaid / cost);
+      seller.stockpile[r] -= qty;
+      buyer.stockpile[r] += qty;
+      seller.resources.treasury += sellerCash;
+      buyer.resources.treasury -= cashPaid;
+      buyer.resources.treasury += qty * price * buyer.tariff;
+      if (via !== null) {
+        (state.nations[via] as Nation).resources.treasury += qty * price * cut;
+      }
+      if (onCredit > 1e-9) {
+        const existing = state.loans.find((l) => l.lender === seller.id && l.borrower === buyer.id);
+        if (existing) existing.balance += onCredit;
+        else
+          state.loans.push({
+            lender: seller.id,
+            borrower: buyer.id,
+            balance: onCredit,
+            missedYears: 0,
+          });
+      }
+      spendLeft[b] = cash - cashPaid;
+      offer[s] = (offer[s] as number) - qty;
+      want[b] = (want[b] as number) - qty;
+      rel.trade += qty * price;
+      seller.lastTick.trade.exports[r] += qty / dt;
+      buyer.lastTick.trade.imports[r] += qty / dt;
+      (importedNow[b] as Record<TradedResource, number>)[r] += qty;
+      moneyNet[s] = (moneyNet[s] as number) + sellerCash;
+      moneyNet[b] = (moneyNet[b] as number) - cashPaid + qty * price * buyer.tariff;
+      if (buyer.tariff > 0) {
+        rel.opinion = clamp(rel.opinion - m.tariffOpinionPerYear * buyer.tariff * dt, 0, 1);
+      }
+    };
+
+    const shareOf = (rel: Relation): number => {
       const reach =
         rel.border > 0 || rel.seaLinks > 0
           ? 1
           : Math.max(m.minSeaShare, proximity(rel.distance, m.farDistance));
-      const share = clamp(
+      return clamp(
         (rel.deal ? 1 : m.noDealShare) * (1 - rel.tension * m.tensionPenalty) * reach,
         0,
         1,
       );
+    };
+    const open = (rel: Relation): boolean => rel.embargo === null && !atWar(state, rel.a, rel.b);
+
+    for (const rel of state.relations) {
+      if (!open(rel)) continue;
+      const ai = index.get(rel.a);
+      const bi = index.get(rel.b);
+      if (ai === undefined || bi === undefined) continue;
+      const share = shareOf(rel);
       const shipping = shippingRate(rel, m);
-      const pairs: [number, number][] = [
-        [ai, bi],
-        [bi, ai],
-      ];
-      for (const [s, b] of pairs) {
-        let qty = Math.min(offer[s] as number, want[b] as number) * share;
-        const unitCost = price * (1 + shipping);
-        qty = Math.min(qty, (spendLeft[b] as number) / unitCost);
-        if (!(qty > 0)) continue;
-        const seller = state.nations[s] as Nation;
-        const buyer = state.nations[b] as Nation;
-        seller.stockpile[r] -= qty;
-        buyer.stockpile[r] += qty;
-        seller.resources.treasury += qty * price;
-        buyer.resources.treasury -= qty * unitCost;
-        spendLeft[b] = (spendLeft[b] as number) - qty * unitCost;
-        offer[s] = (offer[s] as number) - qty;
-        want[b] = (want[b] as number) - qty;
-        rel.trade += qty * price;
-        seller.lastTick.trade.exports[r] += qty / dt;
-        buyer.lastTick.trade.imports[r] += qty / dt;
-        (importedNow[b] as Record<TradedResource, number>)[r] += qty;
-        moneyNet[s] = (moneyNet[s] as number) + qty * price;
-        moneyNet[b] = (moneyNet[b] as number) - qty * unitCost;
+      exchange(ai, bi, rel, share, shipping, null);
+      exchange(bi, ai, rel, share, shipping, null);
+    }
+
+    // Transit: pairs with no relation of their own trade through the best third nation.
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const a = state.nations[i] as Nation;
+        const b = state.nations[j] as Nation;
+        if (pairRelation(state, a.id, b.id)) continue;
+        if (atWar(state, a.id, b.id)) continue;
+        let best: { via: number; legA: Relation; legB: Relation; share: number } | null = null;
+        for (let k = 0; k < n; k++) {
+          if (k === i || k === j) continue;
+          const c = state.nations[k] as Nation;
+          const legA = pairRelation(state, a.id, c.id);
+          const legB = pairRelation(state, c.id, b.id);
+          if (!legA || !legB || !open(legA) || !open(legB)) continue;
+          const sh = Math.min(shareOf(legA), shareOf(legB)) * m.transitShare;
+          if (!best || sh > best.share) best = { via: k, legA, legB, share: sh };
+        }
+        if (!best) continue;
+        const shipping = shippingRate(best.legA, m) + shippingRate(best.legB, m);
+        exchange(i, j, best.legB, best.share, shipping, best.via);
+        exchange(j, i, best.legB, best.share, shipping, best.via);
       }
     }
 

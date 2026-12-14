@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 22;
+export const SCHEMA_VERSION = 23;
 
 export type NationId = string;
 
@@ -54,6 +54,8 @@ export interface GameState {
   wars: War[];
   /** Alliance and trade blocs founded during play. */
   blocs: Bloc[];
+  /** Trade credit between nations, repaid with interest (see systems/market.ts). */
+  loans: Loan[];
   /** Set when the player's nation falls to a coup or an assassination. */
   gameOver: GameOver | null;
 }
@@ -115,6 +117,15 @@ export interface HistoryEvent {
 export const TRADED = ['food', 'timber', 'ore', 'fuel'] as const;
 export type TradedResource = (typeof TRADED)[number];
 
+/** Goods bought on credit: the borrower owes the lender `balance` and repays it with interest. */
+export interface Loan {
+  lender: NationId;
+  borrower: NationId;
+  balance: number;
+  /** Years of missed repayments; at the default limit the loan is written off. */
+  missedYears: number;
+}
+
 export interface Market {
   /** Current world price per unit of each traded resource. */
   price: Record<TradedResource, number>;
@@ -166,6 +177,8 @@ export interface Nation {
   lawEffects: LawEffects;
   parliament: ParliamentState;
   events: EventsState;
+  /** Import tariff, 0..maxTariff: raises revenue but cuts imports and annoys exporters. */
+  tariff: number;
   diplomacy: DiplomacyState;
   intel: IntelState;
   /** The current leader (see systems/leaders.ts). */

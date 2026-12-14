@@ -123,7 +123,9 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
       ? content.balance.market.dealCost
       : tradePick.action?.type === 'setEmbargo' && tradePick.action.on
         ? content.balance.market.embargoCost
-        : 0;
+        : tradePick.action?.type === 'setTariff' && tradePick.action.rate > nation.tariff
+          ? content.balance.market.tariffCost
+          : 0;
   const cabinetPick = pick(
     state,
     nation,
@@ -994,6 +996,37 @@ function tradeOptions(
   ];
   const own = meanDependence(nation);
   const shortage = 1 - nation.lastTick.resources.civilianFactor;
+  // Import tariff: raised when the treasury is thin and we hardly import, lowered when we depend on imports.
+  const cash = nation.resources.treasury / Math.max(1, nation.lastTick.revenue);
+  if (nation.tariff < m.maxTariff && pc >= m.tariffCost) {
+    options.push({
+      choice: 'raise the import tariff',
+      reasons: [
+        { factor: 'treasury is thin', contribution: 0.7 * (1 - Math.min(1, cash)) },
+        { factor: 'few imports to lose', contribution: 0.6 * (0.3 - own) },
+        { factor: 'already high tariff', contribution: -2 * nation.tariff },
+        { factor: 'political cost', contribution: -0.02 * m.tariffCost },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: {
+        type: 'setTariff',
+        nationId: nation.id,
+        rate: Math.min(m.maxTariff, nation.tariff + 0.1),
+      },
+    });
+  }
+  if (nation.tariff > 0) {
+    options.push({
+      choice: 'lower the import tariff',
+      reasons: [
+        { factor: 'import dependence', contribution: 1.2 * own },
+        { factor: 'input shortage', contribution: 0.8 * shortage },
+        { factor: 'treasury is comfortable', contribution: 0.4 * Math.min(1, cash) },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: { type: 'setTariff', nationId: nation.id, rate: Math.max(0, nation.tariff - 0.1) },
+    });
+  }
   for (const rel of state.relations) {
     if (rel.a !== nation.id && rel.b !== nation.id) continue;
     if (warBetween(state, rel.a, rel.b)) continue; // no deals with an enemy

@@ -194,6 +194,18 @@ export function applyAction(state: GameState, action: Action, content: Content):
     }
     case 'setEmbargo':
       return setEmbargo(state, nation, action.target, action.on, content);
+    case 'setTariff': {
+      const m = content.balance.market;
+      if (!Number.isFinite(action.rate) || action.rate < 0 || action.rate > m.maxTariff) {
+        return { ok: false, reason: `tariff must be between 0 and ${m.maxTariff}` };
+      }
+      if (action.rate > nation.tariff) {
+        const paid = spendPoliticalCapital(nation, m.tariffCost);
+        if (!paid.ok) return paid;
+      }
+      nation.tariff = action.rate;
+      return { ok: true };
+    }
   }
 }
 

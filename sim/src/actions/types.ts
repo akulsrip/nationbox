@@ -18,6 +18,7 @@ export type Action =
   | SetTaxRateAction
   | ProposeTradeDealAction
   | SetEmbargoAction
+  | SetTariffAction
   | SetTitlePresetAction
   | SetMinisterAction
   | SetResearchPrioritiesAction
@@ -54,6 +55,13 @@ export interface ProposeTradeDealAction {
 }
 
 /** Impose (on) or lift (off) an embargo against a neighbour. Only the imposer can lift it. */
+/** Set the import tariff (0..maxTariff). Raising it costs political capital; lowering is free. */
+export interface SetTariffAction {
+  type: 'setTariff';
+  nationId: NationId;
+  rate: number;
+}
+
 export interface SetEmbargoAction {
   type: 'setEmbargo';
   nationId: NationId;
