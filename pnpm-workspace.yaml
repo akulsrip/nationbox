@@ -2,6 +2,7 @@ packages:
   - sim
   - cli
   - web
+  - session
 
 onlyBuiltDependencies:
   - esbuild

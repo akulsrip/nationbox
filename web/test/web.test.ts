@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld, defaultContent, stepWithAi } from '@nationbox/sim';
 import { MAP_MODES, controllersOf, ownersOf, provinceFills } from '../src/map/palette';
-import { geometryOf, playerView, snapshotOf } from '../src/worker/geometry';
+import { geometryOf, playerView, snapshotOf } from '@nationbox/session';
 
 const state = createWorld({ seed: 42, nations: 6 }, defaultContent);
 

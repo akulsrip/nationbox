@@ -42,6 +42,12 @@ importers:
         specifier: workspace:*
         version: link:../sim
 
+  session:
+    dependencies:
+      '@nationbox/sim':
+        specifier: workspace:*
+        version: link:../sim
+
   sim: {}
 
   web:
@@ -55,6 +61,9 @@ importers:
       '@fontsource/courier-prime':
         specifier: ^5.3.1
         version: 5.3.1
+      '@nationbox/session':
+        specifier: workspace:*
+        version: link:../session
       '@nationbox/sim':
         specifier: workspace:*
         version: link:../sim

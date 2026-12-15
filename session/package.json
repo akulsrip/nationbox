@@ -1,0 +1,13 @@
+{
+  "name": "@nationbox/session",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Environment-free game session: run loop, inbox, auto-pause, autosave and players. Shared by the web worker and the LAN host.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@nationbox/sim": "workspace:*"
+  }
+}

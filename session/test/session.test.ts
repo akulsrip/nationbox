@@ -1,0 +1,316 @@
+import { describe, expect, it } from 'vitest';
+import { cloneData, createWorld, defaultContent } from '@nationbox/sim';
+import type { Content, GameState } from '@nationbox/sim';
+import { GameSession, LOCAL_PLAYER, ManualClock, inboxFor, packSave } from '../src';
+import type { FromSession, Lobby, SaveHeader, SessionOptions } from '../src';
+
+const world = createWorld({ seed: 42, nations: 4 }, defaultContent);
+
+/** A fresh copy of the shared world, optionally changed. */
+function freshState(change?: (s: GameState) => void): GameState {
+  const { map, ...rest } = world;
+  const s: GameState = { ...cloneData(rest), map };
+  change?.(s);
+  return s;
+}
+
+function header(nationId: string, extra: Partial<SaveHeader> = {}): SaveHeader {
+  return {
+    format: 'nationbox-save',
+    version: 1,
+    label: 'test',
+    savedAt: 'now',
+    mode: 'regular',
+    kind: 'manual',
+    nationId,
+    nation: nationId,
+    date: '',
+    ...extra,
+  };
+}
+
+/** A session with a manual clock and a log of every message per player. */
+function setup(mode: 'single' | 'multi', extra: Partial<SessionOptions> = {}) {
+  const clock = new ManualClock();
+  const log = new Map<string, FromSession[]>();
+  const session = new GameSession({
+    mode,
+    clock,
+    room: 'ABCD',
+    graceMs: 1000,
+    countdownMs: 500,
+    send: (id, m) => {
+      const list = log.get(id) ?? [];
+      list.push(m);
+      log.set(id, list);
+    },
+    ...extra,
+  });
+  const of = <T extends FromSession['type']>(id: string, type: T) =>
+    (log.get(id) ?? []).filter((m): m is Extract<FromSession, { type: T }> => m.type === type);
+  const lobby = (id: string): Lobby => {
+    const all = of(id, 'lobby');
+    return (all[all.length - 1] as { lobby: Lobby }).lobby;
+  };
+  return { clock, log, session, of, lobby };
+}
+
+/** Content where an assassination operation always works. */
+function sureAssassins(): Content {
+  const content = cloneData(defaultContent);
+  content.intel.operations.find((o) => o.id === 'assassinate')!.base = 100;
+  return content;
+}
+
+const [A, B] = [world.relations[0]!.a, world.relations[0]!.b];
+
+/** A two-player room: p1 holds A, p2 holds B, game loaded and paused. */
+function room(extra: Partial<SessionOptions> = {}) {
+  const t = setup('multi', extra);
+  t.session.load(packSave(header(''), freshState()));
+  t.session.connect('p1', 'Ana');
+  t.session.connect('p2', 'Bo');
+  t.session.handle('p1', { type: 'claim', nationId: A });
+  t.session.handle('p2', { type: 'claim', nationId: B });
+  return t;
+}
+
+function readyAll(t: ReturnType<typeof setup>, ids: string[]): void {
+  for (const id of ids) t.session.handle(id, { type: 'ready', ready: true });
+}
+
+describe('single-player session', () => {
+  it('runs the clock at the chosen speed and stops when paused', () => {
+    const t = setup('single');
+    t.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), freshState()) });
+    expect(t.of(LOCAL_PLAYER, 'world')).toHaveLength(1);
+    const start = t.session.current!.tick;
+    t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 2 });
+    t.clock.advance(1000);
+    expect(t.session.current!.tick).toBe(start + 50);
+    t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 0 });
+    t.clock.advance(1000);
+    expect(t.session.current!.tick).toBe(start + 50);
+    expect(t.of(LOCAL_PLAYER, 'snapshot').length).toBeGreaterThan(5);
+  });
+
+  it('autosaves when the in-game year turns', () => {
+    const t = setup('single');
+    t.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), freshState()) });
+    t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 4 });
+    t.clock.advance(800);
+    const saves = t.of(LOCAL_PLAYER, 'saveData');
+    expect(saves.some((s) => s.header.kind === 'autosave' && s.id === 'autosave')).toBe(true);
+  });
+
+  it('auto-pauses on being overthrown even with auto-pause off', () => {
+    // A lone assassin strikes every tick.
+    const content = cloneData(defaultContent);
+    content.balance.leaders.assassinBase = 1e6;
+    const t = setup('single', { content });
+    t.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), freshState()) });
+    t.session.handle(LOCAL_PLAYER, { type: 'takeOver', nationId: A });
+    t.session.handle(LOCAL_PLAYER, { type: 'settings', autoPause: 'off' });
+    t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 1 });
+    t.clock.advance(100);
+    const pause = t.of(LOCAL_PLAYER, 'autoPause');
+    expect(pause).toHaveLength(1);
+    expect(pause[0]!.reason).toMatch(/assassinated/);
+    expect(t.session.speed).toBe(0);
+    t.clock.advance(1000);
+    expect(t.of(LOCAL_PLAYER, 'autoPause')).toHaveLength(1);
+  });
+
+  it('only accepts actions for the player nation', () => {
+    const t = setup('single');
+    t.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), freshState()) });
+    t.session.handle(LOCAL_PLAYER, {
+      type: 'actions',
+      actions: [
+        { type: 'setTaxRate', nationId: A, taxRate: 0.3 },
+        { type: 'setTaxRate', nationId: B, taxRate: 0.3 },
+      ],
+    });
+    const out = t.of(LOCAL_PLAYER, 'outcomes')[0]!.outcomes;
+    expect(out).toHaveLength(1);
+    expect(out[0]!.action.nationId).toBe(A);
+  });
+});
+
+describe('inbox per player', () => {
+  it('a war declared on you pauses with an attack notice; a spectator hears of it too', () => {
+    const prev = freshState();
+    const next = freshState((s) => {
+      s.wars.push({ id: 'w-test', attacker: A, defender: B } as GameState['wars'][number]);
+    });
+    const victim = inboxFor(prev, next, [], B);
+    expect(victim.pauseReason).toMatch(/You are being attacked/);
+    const watcher = inboxFor(prev, next, [], null);
+    expect(watcher.items.map((i) => i.text)).toEqual(victim.items.map((i) => i.text));
+    expect(watcher.pauseReason).not.toMatch(/attacked/);
+  });
+});
+
+describe('multiplayer session', () => {
+  it('starts paused; unpausing needs everyone ready and then a countdown', () => {
+    const t = room();
+    expect(t.session.speed).toBe(0);
+    t.session.handle('p1', { type: 'ready', ready: true });
+    t.clock.advance(2000);
+    expect(t.session.speed).toBe(0);
+    expect(t.lobby('p2').countdownMs).toBeNull();
+    t.session.handle('p2', { type: 'ready', ready: true });
+    expect(t.lobby('p1').countdownMs).toBe(500);
+    t.clock.advance(499);
+    expect(t.session.speed).toBe(0);
+    t.clock.advance(1);
+    expect(t.session.speed).toBe(2);
+    expect(t.lobby('p1').started).toBe(true);
+    expect(t.lobby('p1').players.every((p) => !p.ready)).toBe(true);
+  });
+
+  it('any pause cancels the countdown and clears ready flags', () => {
+    const t = room();
+    readyAll(t, ['p1', 'p2']);
+    t.clock.advance(300);
+    t.session.handle('p2', { type: 'speed', speed: 0 });
+    expect(t.lobby('p1').countdownMs).toBeNull();
+    expect(t.lobby('p1').players.some((p) => p.ready)).toBe(false);
+    t.clock.advance(1000);
+    expect(t.session.speed).toBe(0);
+  });
+
+  it('anyone can pause a running game', () => {
+    const t = room();
+    readyAll(t, ['p1', 'p2']);
+    t.clock.advance(500);
+    const tick = t.session.current!.tick;
+    t.clock.advance(200);
+    expect(t.session.current!.tick).toBeGreaterThan(tick);
+    t.session.handle('p1', { type: 'speed', speed: 0 });
+    const paused = t.session.current!.tick;
+    t.clock.advance(1000);
+    expect(t.session.current!.tick).toBe(paused);
+  });
+
+  it('runs at the lowest speed asked for among connected players', () => {
+    const t = room();
+    t.session.handle('p1', { type: 'speed', speed: 4 });
+    t.session.handle('p2', { type: 'speed', speed: 3 });
+    readyAll(t, ['p1', 'p2']);
+    t.clock.advance(500);
+    expect(t.session.speed).toBe(3);
+    const tick = t.session.current!.tick;
+    t.clock.advance(1000);
+    expect(t.session.current!.tick).toBe(tick + 200);
+    t.session.handle('p1', { type: 'speed', speed: 1 });
+    expect(t.session.speed).toBe(1);
+    expect(t.lobby('p2').speed).toBe(1);
+    // A disconnected player's wish no longer counts.
+    t.session.disconnect('p1');
+    expect(t.session.speed).toBe(3);
+  });
+
+  it('never auto-pauses; a fallen player becomes a spectator and may take an AI nation', () => {
+    const content = sureAssassins();
+    const t = room({ content });
+    const s = t.session;
+    // A runs an assassination on B (neighbours) with a full network: B falls, the game goes on.
+    const st = s.current!;
+    const a = st.nations.find((n) => n.id === A)!;
+    a.intel.network[B] = 1;
+    a.resources.politicalCapital = 50;
+    a.resources.treasury = 1000;
+    readyAll(t, ['p1', 'p2']);
+    t.clock.advance(500);
+    s.handle('p1', {
+      type: 'actions',
+      actions: [{ type: 'runOperation', nationId: A, op: 'assassinate', target: B }],
+    });
+    expect(t.of('p1', 'outcomes').at(-1)!.outcomes[0]!.ok).toBe(true);
+    const bo = t.lobby('p1').players.find((p) => p.id === 'p2')!;
+    expect(bo.nationId).toBeNull();
+    expect(bo.fallen).toMatchObject({ nationId: B, cause: 'assassination' });
+    expect(t.of('p2', 'inbox').flatMap((m) => m.items.map((i) => i.text))).toContain(
+      'You have been assassinated. Your rule is over.',
+    );
+    expect(s.current!.nations.find((n) => n.id === B)!.aiControlled).toBe(true);
+    expect(t.of('p1', 'autoPause')).toHaveLength(0);
+    expect(s.speed).toBe(2);
+    // Taking over a nation nobody holds.
+    const free = s.current!.nations.find((n) => n.id !== A && n.id !== B)!;
+    s.handle('p2', { type: 'claim', nationId: A });
+    expect(t.of('p2', 'error').at(-1)!.message).toMatch(/held by Ana/);
+    s.handle('p2', { type: 'claim', nationId: free.id });
+    expect(t.lobby('p2').players.find((p) => p.id === 'p2')!.nationId).toBe(free.id);
+    expect(s.current!.nations.find((n) => n.id === free.id)!.aiControlled).toBe(false);
+  });
+
+  it('rejects actions for a nation the player does not hold', () => {
+    const t = room();
+    t.session.handle('p1', {
+      type: 'actions',
+      actions: [
+        { type: 'setTaxRate', nationId: B, taxRate: 0.3 },
+        { type: 'setTaxRate', nationId: A, taxRate: 0.3 },
+      ],
+    });
+    const out = t.of('p1', 'outcomes').at(-1)!.outcomes;
+    expect(out.find((o) => o.action.nationId === B)).toMatchObject({
+      ok: false,
+      reason: 'not your nation',
+    });
+    expect(out.find((o) => o.action.nationId === A)!.ok).toBe(true);
+    expect(t.session.current!.nations.find((n) => n.id === B)!.policy.taxRate).not.toBe(0.3);
+  });
+
+  it('a disconnected nation runs untouched for the grace period, then the AI covers until reconnect', () => {
+    const t = room();
+    t.session.disconnect('p2');
+    t.clock.advance(999);
+    expect(t.session.current!.nations.find((n) => n.id === B)!.aiControlled).toBe(false);
+    t.clock.advance(1);
+    expect(t.session.current!.nations.find((n) => n.id === B)!.aiControlled).toBe(true);
+    expect(t.lobby('p1').players.find((p) => p.id === 'p2')!.aiCovering).toBe(true);
+    t.session.connect('p2', 'Bo');
+    expect(t.session.current!.nations.find((n) => n.id === B)!.aiControlled).toBe(false);
+    const me = t.lobby('p2').players.find((p) => p.id === 'p2')!;
+    expect(me).toMatchObject({ nationId: B, aiCovering: false, connected: true });
+    expect(t.of('p2', 'world').at(-1)!.playerId).toBe(B);
+  });
+
+  it('pauses when everyone has left', () => {
+    const t = room();
+    readyAll(t, ['p1', 'p2']);
+    t.clock.advance(500);
+    t.session.disconnect('p1');
+    expect(t.session.speed).toBe(2);
+    t.session.disconnect('p2');
+    expect(t.session.speed).toBe(0);
+  });
+
+  it('host saves keep the seats, and loading gives players their nations back', () => {
+    const files: { id: string; text: string; header: SaveHeader }[] = [];
+    const t = room({ writeSave: (id, text, h) => files.push({ id, text, header: h }) });
+    t.session.handle('p1', { type: 'save', id: 'mine', label: 'Mine', kind: 'manual' });
+    expect(files).toHaveLength(1);
+    expect(files[0]!.header.multiplayer!.players).toEqual([
+      { id: 'p1', name: 'Ana', nationId: A },
+      { id: 'p2', name: 'Bo', nationId: B },
+    ]);
+    const u = setup('multi');
+    u.session.load(files[0]!.text);
+    u.session.connect('p2', 'Bo');
+    expect(u.lobby('p2').players.find((p) => p.id === 'p2')!.nationId).toBe(B);
+    expect(u.lobby('p2').started).toBe(true);
+    // p1 has not come back: after the grace period the AI covers for them.
+    u.clock.advance(1000);
+    expect(u.lobby('p2').players.find((p) => p.id === 'p1')!.aiCovering).toBe(true);
+  });
+
+  it('refuses world changes from players', () => {
+    const t = room();
+    t.session.handle('p1', { type: 'generate', seed: 1, nations: 4 });
+    expect(t.of('p1', 'error').at(-1)!.message).toMatch(/host decides/);
+  });
+});

@@ -16,7 +16,7 @@ import {
   warsOf,
 } from '@nationbox/sim';
 import type { Content, GameState } from '@nationbox/sim';
-import type { MapGeometry, PlayerView, Snapshot } from '../protocol';
+import type { MapGeometry, PlayerView, Snapshot } from './protocol';
 
 export function snapshotOf(s: GameState, view: PlayerView | null = null): Snapshot {
   const { map, ...rest } = s;

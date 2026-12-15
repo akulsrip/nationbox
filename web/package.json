@@ -14,6 +14,7 @@
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/lora": "^5.3.1",
     "@fontsource/courier-prime": "^5.3.1",
+    "@nationbox/session": "workspace:*",
     "@nationbox/sim": "workspace:*",
     "pixi.js": "^8.23.0",
     "react": "^19.3.1",
