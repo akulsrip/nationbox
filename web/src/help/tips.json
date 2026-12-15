@@ -1,0 +1,199 @@
+{
+  "_comment": "Texts for the helper: first-time tips per panel, glossary terms, alert wording and the first-steps checklist. Plain text, written in the chief of staff's voice where it is a memo.",
+  "tips": {
+    "budget": {
+      "title": "Budget and taxes",
+      "body": [
+        "Tax rate sets how much of the economy becomes revenue; the four shares split what is left.",
+        "Try: keep a little in the treasury. A nation at zero cannot pay for anything."
+      ]
+    },
+    "cabinet": {
+      "title": "Cabinet",
+      "body": [
+        "Ministers are people with skill, loyalty and ambition. Skill gives a small bonus to their ministry.",
+        "Try: replace a minister who is disloyal or ambitious before they resign or plot. It costs political capital."
+      ]
+    },
+    "events": {
+      "title": "Events and decisions",
+      "body": [
+        "Events wait here for your choice. Each option has a cost and a consequence; if you do nothing the default happens after a year."
+      ]
+    },
+    "treaties": {
+      "title": "Treaties and blocs",
+      "body": [
+        "Treaties bind you to other nations. In a democracy parliament must ratify them, and you can only hold two commitments at once."
+      ]
+    },
+    "intelligence": {
+      "title": "Intelligence",
+      "body": [
+        "Your agency's budget builds agent networks. More agents means clearer numbers about other nations; the rest is fog.",
+        "Try: gather intel on a neighbour before trusting what you see."
+      ]
+    },
+    "parliament": {
+      "title": "Parliament",
+      "body": [
+        "Factions are the parties. Seats decide who can pass or block laws. In a democracy the next election re-splits them."
+      ]
+    },
+    "laws": {
+      "title": "Laws and reforms",
+      "body": [
+        "Laws change the rules slowly: reforms hurt before they help. Each change is voted on, or blocked by an unhappy elite.",
+        "Try: one change at a time, and watch the stability number."
+      ]
+    },
+    "decrees": {
+      "title": "Decrees and campaigns",
+      "body": [
+        "Spend political capital on a one-off boost. Each decree has a cooldown and a possible backlash."
+      ]
+    },
+    "construction": {
+      "title": "Construction",
+      "body": [
+        "Farms, mines and factories take a month to a year to build and are paid up front. Click a province on the map to build; the colour shows expected return."
+      ]
+    },
+    "trade": {
+      "title": "Trade, tariffs and credit",
+      "body": [
+        "Nations trade what they have too much of. Tariffs raise money but shrink trade; credit lets a cash-short buyer borrow from a seller who trusts them."
+      ]
+    },
+    "population": {
+      "title": "Population",
+      "body": [
+        "People are split into classes with their own living standard. A struggling class turns its faction against you."
+      ]
+    },
+    "ownership": {
+      "title": "Ownership of industry",
+      "body": [
+        "State ownership gives profit and wartime control but loses efficiency; private industry is the reverse. Each change costs political capital and angers someone."
+      ]
+    },
+    "agreements": {
+      "title": "Agreements, sanctions and ultimatums",
+      "body": [
+        "Pacts, supply contracts, sanctions and ultimatums live here. Breaking a deal costs trust with everyone."
+      ]
+    },
+    "research": {
+      "title": "Research",
+      "body": [
+        "Your research budget is split across branches by priority. Each branch unlocks its next tech when progress is full.",
+        "Try: lean toward the branch your problems point at (farming for hunger, military in a war)."
+      ]
+    },
+    "diplomacy": {
+      "title": "Diplomacy and trade",
+      "body": [
+        "Open trade deals, embargoes and declarations of war here. Opinion, trust and tension decide what other nations accept."
+      ]
+    },
+    "military": {
+      "title": "Military",
+      "body": [
+        "Set each front's stance and objective; you can also drag an arrow on the War map layer. Supply and entrenchment decide how fast a front moves."
+      ]
+    },
+    "titles": {
+      "title": "Titles",
+      "body": ["Choose what your country calls its offices. It changes names only, never rules."]
+    },
+    "opposition": {
+      "title": "Opposition",
+      "body": [
+        "You lost power. Campaign, expose scandals and win support to take the next election."
+      ]
+    },
+    "saves": {
+      "title": "Save and load",
+      "body": [
+        "The game autosaves each year and when you pause. In a permanent game there is one slot and no going back."
+      ]
+    }
+  },
+  "glossary": [
+    {
+      "term": "Political capital",
+      "text": "What you spend on laws, firing ministers, declaring war and decrees. It builds slowly, capped at 60, and capital above 20 bleeds away, so spend it."
+    },
+    {
+      "term": "Stability",
+      "text": "How cohesive the nation is. Low stability brings unrest, strikes, rebels and coups."
+    },
+    {
+      "term": "War support",
+      "text": "How much the public tolerates a war. Casualties and long wars lower it, and it drags stability down."
+    },
+    {
+      "term": "Mandate",
+      "text": "A democracy's backing from the last election. It adds political capital and decides how easily you are re-elected."
+    },
+    {
+      "term": "Fog",
+      "text": "What you do not know about other nations. Agents, borders and alliances sharpen the numbers; the rest is ranges or unknown."
+    },
+    {
+      "term": "Faction",
+      "text": "A group such as the military or workers, with its own approval and power. Factions are the parties in parliament."
+    },
+    {
+      "term": "Conspiracy",
+      "text": "A coup builds in stages: grumbling, then plotting, then an attempt. Counter-measures work best early."
+    },
+    {
+      "term": "Tension",
+      "text": "How close two nations are to conflict. Rivalry, grudges and claims raise it."
+    }
+  ],
+  "alerts": {
+    "treasury": {
+      "text": "The treasury is nearly empty. Without money we cannot pay for anything. Consider raising taxes or cutting a budget share.",
+      "panel": "budget"
+    },
+    "food": {
+      "text": "People are short of food, which hits stability and growth. Research farming, build farms, or buy food abroad.",
+      "panel": "research"
+    },
+    "stability": {
+      "text": "Stability is falling. Unrest and coups follow if it stays low. A decree, a concession or less pressure on the factions may help.",
+      "panel": "decrees"
+    },
+    "warSupport": {
+      "text": "Public support for the war is low. A long war at this level will cost stability. Think about peace.",
+      "panel": "military"
+    },
+    "coup": {
+      "text": "There is talk of a plot against you. Act early: arrest, appease or sweep.",
+      "panel": "cabinet"
+    },
+    "research": {
+      "text": "Almost nothing goes into research. We will fall behind other nations; raise the research share.",
+      "panel": "budget"
+    },
+    "debt": {
+      "text": "Interest on our bonds is going unpaid. Two years of that is a default. Raise cash or repay.",
+      "panel": "budget"
+    },
+    "rebels": {
+      "text": "Rebels are growing in one of our provinces. Choose a policy: tolerate, suppress or concede.",
+      "panel": "military"
+    }
+  },
+  "checklist": [
+    { "id": "layers", "text": "Look at two or more map layers (the Layer menu, top left)" },
+    { "id": "budget", "text": "Set your budget and taxes" },
+    { "id": "research", "text": "Choose research priorities" },
+    { "id": "cabinet", "text": "Look over your cabinet" },
+    { "id": "build", "text": "Start a construction project" },
+    { "id": "news", "text": "Read the newspaper (News tab)" },
+    { "id": "unpause", "text": "Start the clock" }
+  ]
+}

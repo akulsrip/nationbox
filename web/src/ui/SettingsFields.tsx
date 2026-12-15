@@ -1,5 +1,6 @@
 import { updateSettings, useSettings } from '../settings';
 import { sounds } from '../sound';
+import { resetHelp } from '../help/store';
 
 /** Auto-pause and sound controls, shared by the new-game screen and the top bar. */
 export function SettingsFields() {
@@ -18,6 +19,18 @@ export function SettingsFields() {
           <option value="off">Never</option>
         </select>
       </label>
+      <label title="Tips, the first-steps list and advice from your chief of staff">
+        Helper
+        <input
+          type="checkbox"
+          checked={s.helper}
+          onChange={(e) => updateSettings({ helper: e.target.checked })}
+          data-testid="helper-toggle"
+        />
+      </label>
+      <button type="button" onClick={resetHelp} data-testid="reset-tips">
+        Reset tips
+      </button>
       <label>
         Sound
         <input

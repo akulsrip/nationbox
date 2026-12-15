@@ -150,3 +150,13 @@ The land is no longer drawn by Pixi polygons. `web/src/map/landLayer.ts` owns a 
 - **Waves**: faint swell lines in the sea shader, fading out toward the coast.
 - **Rivers** (`map/rivers.ts`): derived in the browser from the elevation grid (every land cell drains to its lowest neighbour, flow is summed, only chains that reach the sea and are long enough are drawn). Purely visual and thin; flat worlds get few.
 - **Legend** (`ui/MapLegend.tsx`): a key for the active layer, bottom left (swatches per nation, biome, resource, culture, ideology; gradients for unrest and intel; war and drag hint). Hidden while a map tool is open. Replaces the old text legends.
+
+## Helper: tips, first steps, alerts, glossary
+
+Web only, no sim or save change; never pauses the game (so it is safe in multiplayer). The texts live in `web/src/help/tips.json`.
+
+- **First-time tips:** the first time a panel opens, a short card at its top says what it does (`PanelTip`); "Got it" or "Don't show tips".
+- **First steps:** seven goals (two map layers, budget, research priorities, cabinet, a construction, the newspaper, start the clock) tick off by themselves; the list can be hidden.
+- **Alerts:** `advisorNotes(snapshot, nationId)` (pure, `help/advisor.ts`) finds problems: treasury near zero, food shortage, stability under 35%, war support under 25% in a war, a coup plot, research under 3% of the budget, unpaid bond interest, rebels at 30%. Checked once a game month; the same alert is not repeated within 6 months. Each alert is a memo from the chief of staff (a name from your culture's sound set) in the **Advisor** tab (badge for new ones, typed before 1985 and computer messages after), with a button that opens the right panel.
+- **Glossary:** a "?" in every panel header explains political capital, stability, war support, mandate, fog, factions, conspiracy and tension.
+- **Settings:** the Helper checkbox and a Reset tips button are in the settings popover. What you have seen and ticked is stored in the browser (`nationbox.help`), per player, not in saves.

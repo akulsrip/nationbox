@@ -7,10 +7,12 @@ export interface Settings {
   /** 0 to 1. */
   volume: number;
   muted: boolean;
+  /** Chief of staff: first-time tips, the first-steps list and problem alerts. */
+  helper: boolean;
 }
 
 const KEY = 'nationbox.settings';
-const DEFAULTS: Settings = { autoPause: 'major', volume: 0.5, muted: false };
+const DEFAULTS: Settings = { autoPause: 'major', volume: 0.5, muted: false, helper: true };
 
 function load(): Settings {
   try {
