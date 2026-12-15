@@ -679,6 +679,69 @@
           "default": true
         }
       ]
+    },
+    {
+      "id": "debt_crisis",
+      "title": "Debt crisis",
+      "text": "Bondholders have gone a year without full interest. Creditors want a plan before the country is declared in default.",
+      "severity": "major",
+      "chancePerYear": 0,
+      "cooldownYears": 3,
+      "when": {},
+      "options": [
+        {
+          "id": "austerity",
+          "label": "Austerity",
+          "text": "Cut spending and raise taxes a little, and promise the creditors a plan.",
+          "cost": 4,
+          "effects": {
+            "debt": "austerity",
+            "stability": -0.04,
+            "approval": {
+              "workers": -0.08,
+              "business": 0.04
+            },
+            "modifier": {
+              "label": "Austerity",
+              "years": 2,
+              "output": -0.02
+            }
+          }
+        },
+        {
+          "id": "bailout",
+          "label": "Ask a friend for a bailout",
+          "text": "A friendly nation takes over part of the debt as a loan.",
+          "cost": 1,
+          "requires": "lender",
+          "effects": {
+            "debt": "bailout",
+            "approval": {
+              "military": -0.03
+            }
+          }
+        },
+        {
+          "id": "repudiate",
+          "label": "Repudiate the debt",
+          "text": "Write off half the debt now and accept years outside the bond market.",
+          "cost": 0,
+          "effects": {
+            "debt": "repudiate"
+          }
+        },
+        {
+          "id": "default",
+          "label": "Do nothing",
+          "text": "Let the creditors declare a default.",
+          "cost": 0,
+          "default": true,
+          "effects": {
+            "debt": "default",
+            "stability": -0.04
+          }
+        }
+      ]
     }
   ]
 }

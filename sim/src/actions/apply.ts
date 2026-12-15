@@ -28,7 +28,7 @@ import {
 } from '../systems/diplomacy';
 import { cannotRun, runOperation, setIntel } from '../systems/intel';
 import { cannotIssue, issueDecree } from '../systems/decrees';
-import { issueBonds, repayBonds } from '../systems/debt';
+import { issueBonds, optionBlocked, repayBonds } from '../systems/debt';
 import { build } from '../systems/construction';
 import { setOwnership } from '../systems/ownership';
 import { answerPactOffer } from '../systems/offers';
@@ -188,6 +188,8 @@ export function applyAction(state: GameState, action: Action, content: Content):
       if (nation.resources.politicalCapital < option.cost) {
         return { ok: false, reason: `needs ${option.cost} political capital` };
       }
+      const blocked = optionBlocked(state, nation, option, content);
+      if (blocked) return { ok: false, reason: blocked };
       applyOption(state, nation, pending, option, content, false);
       return { ok: true };
     }

@@ -48,7 +48,7 @@ export {
 export type { Demand } from './systems/pacts';
 export { airShare, isCoastal, partisanLoad } from './systems/fleets';
 export { fatigueOf, rebelProvinces, rebelShare } from './systems/rebels';
-export { bondRate, borrowRoom, creditRating } from './systems/debt';
+export { bailoutLender, bondRate, borrowRoom, creditRating, optionBlocked } from './systems/debt';
 export type { CreditRating } from './content/types';
 export { creditOf, debtOf, initialMarket, proximity, shippingRate } from './systems/market';
 export { titleFor, stateName, TITLE_ROLES } from './systems/titles';
