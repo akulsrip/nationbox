@@ -24,6 +24,7 @@ pnpm install
 pnpm check        # typecheck + lint + format check + tests
 pnpm sim -- --seed 42 --nations 8 --years 50   # headless AI-only run
 pnpm world -- --seed 42                          # generate a world, write an SVG map to runs/
+pnpm play                                        # launcher: update, then single-player or host multiplayer
 pnpm web                                         # browser front end (map, clock, panels); see docs/web.md
 pnpm host                                        # LAN multiplayer host on port 5174; see docs/multiplayer.md
 ```
