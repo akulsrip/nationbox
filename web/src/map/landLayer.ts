@@ -63,6 +63,7 @@ uniform float uDpr;
 uniform float uFlagMode;
 uniform float uRelief;
 uniform float uHover;
+uniform vec3 uSel;
 uniform sampler2D uText;
 uniform float uTextOn;
 uniform vec4 uTA;
@@ -187,6 +188,26 @@ void main() {
   float dash = occ > 0.5 ? step(0.5, fract((fc.x + fc.y) / 9.0)) : 1.0;
   col = mix(col, vec3(0.24, 0.20, 0.16), hair * 0.55 * dash);
   col = mix(col, INK, heavy);
+  // Your provinces, the hovered province and the selected one: edges found with the very same
+  // jittered id lookups as the hairlines above, so they follow them exactly.
+  if (land) {
+    float yoursEdge = 0.0;
+    float hovEdge = 0.0;
+    float selEdge = 0.0;
+    for (int k = 0; k < 8; k++) {
+      for (int m = 1; m <= 2; m++) {
+        vec3 c = idAt(p + DIRS[k] * (1.3 * float(m) / uView.z));
+        if (c.x != here.x) {
+          if (uSel.z > 0.5 && here.y == uSel.z) yoursEdge = 1.0;
+          if (uSel.y > 0.5 && here.x == uSel.y) hovEdge = 1.0;
+          if (uSel.x > 0.5 && here.x == uSel.x) selEdge = 1.0;
+        }
+      }
+    }
+    col = mix(col, vec3(0.49, 0.77, 1.0), yoursEdge * 0.95);
+    col = mix(col, vec3(1.0), hovEdge * 0.85);
+    col = mix(col, vec3(0.94, 0.72, 0.25), selEdge);
+  }
   outColor = vec4(col, 1.0);
 }
 `;
@@ -333,134 +354,7 @@ function layoutName(
     if (comp.length > best.length) best = comp;
   }
   if (best.length < 4) return null;
-  let mx = 0;
-  let my = 0;
-  for (const c of best) {
-    mx += (c % w) + 0.5;
-    my += Math.floor(c / w) + 0.5;
-  }
-  mx /= best.length;
-  my /= best.length;
-  let sxx = 0;
-  let syy = 0;
-  let sxy = 0;
-  for (const c of best) {
-    const dx = (c % w) + 0.5 - mx;
-    const dy = Math.floor(c / w) + 0.5 - my;
-    sxx += dx * dx;
-    syy += dy * dy;
-    sxy += dx * dy;
-  }
-  // Read along the long axis, kept within a quarter turn of horizontal so the name stays upright.
-  let angle = 0.5 * Math.atan2(2 * sxy, sxx - syy);
-  if (Math.abs(angle) > 0.55) angle = Math.sign(angle) * 0.55;
-  const ax = Math.cos(angle);
-  const ay = Math.sin(angle);
-  let tmin = Infinity;
-  let tmax = -Infinity;
-  const ts: number[] = [];
-  const ss: number[] = [];
-  for (const c of best) {
-    const dx = (c % w) + 0.5 - mx;
-    const dy = Math.floor(c / w) + 0.5 - my;
-    const t = dx * ax + dy * ay;
-    ts.push(t);
-    ss.push(-dx * ay + dy * ax);
-    tmin = Math.min(tmin, t);
-    tmax = Math.max(tmax, t);
-  }
-  const span = tmax - tmin;
-  const lo = new Array<number>(SPINE).fill(Infinity);
-  const hi = new Array<number>(SPINE).fill(-Infinity);
-  for (let k = 0; k < ts.length; k++) {
-    const b = Math.min(SPINE - 1, Math.floor((((ts[k] as number) - tmin) / span) * SPINE));
-    lo[b] = Math.min(lo[b] as number, ss[k] as number);
-    hi[b] = Math.max(hi[b] as number, ss[k] as number);
-  }
-  let centre = lo.map((v, b) => (Number.isFinite(v) ? (v + (hi[b] as number)) / 2 : 0));
-  let half = lo.map((v, b) => (Number.isFinite(v) ? ((hi[b] as number) - v) / 2 : 0));
-  const smooth = (a: number[]): number[] =>
-    a.map((v, i) => ((a[i - 1] ?? v) + 2 * v + (a[i + 1] ?? v)) / 4);
-  centre = smooth(smooth(centre));
-  half = smooth(smooth(half)).map((v) => v * 0.82);
-  // Keep the middle part of the shape that is thick enough for letters.
-  const peak = Math.max(...half);
-  const centreBin = half.indexOf(peak);
-  let a = centreBin;
-  let z = centreBin;
-  while (a > 0 && (half[a - 1] as number) > peak * 0.6) a--;
-  while (z < SPINE - 1 && (half[z + 1] as number) > peak * 0.6) z++;
-  const binW = span / SPINE;
-  const t0 = tmin + a * binW + binW * 0.5;
-  const t1 = tmin + (z + 1) * binW - binW * 0.5;
-  // One simple arc (a parabola) through the centre line, and letters of one even height.
-  const tMid = (t0 + t1) / 2;
-  const tHalf = Math.max(1e-6, (t1 - t0) / 2);
-  let n0 = 0;
-  let n1 = 0;
-  let n2 = 0;
-  let n3 = 0;
-  let n4 = 0;
-  let m0 = 0;
-  let m1 = 0;
-  let m2 = 0;
-  let minHalf = Infinity;
-  for (let b = a; b <= z; b++) {
-    const u = (tmin + (b + 0.5) * binW - tMid) / tHalf;
-    const c = centre[b] as number;
-    n0 += 1;
-    n1 += u;
-    n2 += u * u;
-    n3 += u ** 3;
-    n4 += u ** 4;
-    m0 += c;
-    m1 += c * u;
-    m2 += c * u * u;
-    minHalf = Math.min(minHalf, half[b] as number);
-  }
-  // Solve the 3x3 normal equations for c(u) = k0 + k1 u + k2 u^2 by elimination.
-  const sys = [
-    [n0, n1, n2, m0],
-    [n1, n2, n3, m1],
-    [n2, n3, n4, m2],
-  ];
-  let k0 = m0 / Math.max(1, n0);
-  let k1 = 0;
-  let k2 = 0;
-  let solvable = true;
-  for (let c = 0; c < 3 && solvable; c++) {
-    let piv = c;
-    for (let r = c + 1; r < 3; r++) {
-      if (Math.abs(sys[r]?.[c] ?? 0) > Math.abs(sys[piv]?.[c] ?? 0)) piv = r;
-    }
-    const pr = sys[piv];
-    const cr = sys[c];
-    if (!pr || !cr || Math.abs(pr[c] ?? 0) < 1e-9) {
-      solvable = false;
-      break;
-    }
-    sys[piv] = cr;
-    sys[c] = pr;
-    for (let r = 0; r < 3; r++) {
-      const row = sys[r];
-      if (r === c || !row) continue;
-      const f = (row[c] ?? 0) / (pr[c] ?? 1);
-      for (let q = c; q < 4; q++) row[q] = (row[q] ?? 0) - f * (pr[q] ?? 0);
-    }
-  }
-  if (solvable) {
-    k0 = (sys[0]?.[3] ?? 0) / (sys[0]?.[0] ?? 1);
-    k1 = (sys[1]?.[3] ?? 0) / (sys[1]?.[1] ?? 1);
-    k2 = (sys[2]?.[3] ?? 0) / (sys[2]?.[2] ?? 1);
-  }
-  const cOut = new Float32Array(SPINE);
-  const hOut = new Float32Array(SPINE);
-  for (let k = 0; k < SPINE; k++) {
-    const u = (k / (SPINE - 1)) * 2 - 1;
-    cOut[k] = k0 + k1 * u + k2 * u * u;
-    hOut[k] = Math.max(0.5, minHalf);
-  }
-  // The text bitmap, sized to its own proportions.
+  // The text bitmap first: its proportions decide how big the name can get.
   const c2 = document.createElement('canvas');
   const ctx = c2.getContext('2d') as CanvasRenderingContext2D;
   // Heavy, extended grotesque (Archivo at full width), slanted by hand into an oblique.
@@ -480,8 +374,177 @@ function layoutName(
   ctx.transform(1, 0, -slant, 1, 0, 0);
   ctx.fillText(name, 0, 0);
   const aspect = c2.width / c2.height;
-  const cap = ((t1 - t0) / aspect) * 0.5;
-  return { ox: mx, oy: my, ax, ay, t0, t1, cap, centre: cOut, half: hOut, image: c2 };
+
+  const xs = new Float32Array(best.length);
+  const ys = new Float32Array(best.length);
+  let mx = 0;
+  let my = 0;
+  best.forEach((c, k) => {
+    xs[k] = (c % w) + 0.5;
+    ys[k] = Math.floor(c / w) + 0.5;
+    mx += xs[k] as number;
+    my += ys[k] as number;
+  });
+  mx /= best.length;
+  my /= best.length;
+  let sxx = 0;
+  let syy = 0;
+  let sxy = 0;
+  for (let k = 0; k < best.length; k++) {
+    const dx = (xs[k] as number) - mx;
+    const dy = (ys[k] as number) - my;
+    sxx += dx * dx;
+    syy += dy * dy;
+    sxy += dx * dy;
+  }
+  const base = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+  const NB = 48;
+  /** Least-squares parabola c(u) = k0 + k1 u + k2 u^2 through (u, c) points, by elimination. */
+  const fit = (us: number[], cs: number[]): [number, number, number] => {
+    let n0 = 0,
+      n1 = 0,
+      n2 = 0,
+      n3 = 0,
+      n4 = 0,
+      m0 = 0,
+      m1 = 0,
+      m2 = 0;
+    us.forEach((u, k) => {
+      const c = cs[k] as number;
+      n0 += 1;
+      n1 += u;
+      n2 += u * u;
+      n3 += u ** 3;
+      n4 += u ** 4;
+      m0 += c;
+      m1 += c * u;
+      m2 += c * u * u;
+    });
+    const sys = [
+      [n0, n1, n2, m0],
+      [n1, n2, n3, m1],
+      [n2, n3, n4, m2],
+    ];
+    for (let c = 0; c < 3; c++) {
+      let piv = c;
+      for (let r = c + 1; r < 3; r++) {
+        if (Math.abs(sys[r]?.[c] ?? 0) > Math.abs(sys[piv]?.[c] ?? 0)) piv = r;
+      }
+      const pr = sys[piv];
+      const cr = sys[c];
+      if (!pr || !cr || Math.abs(pr[c] ?? 0) < 1e-9) return [m0 / Math.max(1, n0), 0, 0];
+      sys[piv] = cr;
+      sys[c] = pr;
+      for (let r = 0; r < 3; r++) {
+        const row = sys[r];
+        if (r === c || !row) continue;
+        const f = (row[c] ?? 0) / (pr[c] ?? 1);
+        for (let q = c; q < 4; q++) row[q] = (row[q] ?? 0) - f * (pr[q] ?? 0);
+      }
+    }
+    return [
+      (sys[0]?.[3] ?? 0) / (sys[0]?.[0] ?? 1),
+      (sys[1]?.[3] ?? 0) / (sys[1]?.[1] ?? 1),
+      (sys[2]?.[3] ?? 0) / (sys[2]?.[2] ?? 1),
+    ];
+  };
+  // Try several reading directions and every stretch of the shape; keep the layout that lets the
+  // name be longest (and so tallest) while staying inside along one simple arc.
+  let top: {
+    score: number;
+    ax: number;
+    ay: number;
+    t0: number;
+    t1: number;
+    tMid: number;
+    tHalf: number;
+    k: [number, number, number];
+  } | null = null;
+  for (let step = -6; step <= 6; step++) {
+    const angle = Math.max(-0.6, Math.min(0.6, base + step * 0.1));
+    const ax = Math.cos(angle);
+    const ay = Math.sin(angle);
+    let tmin = Infinity;
+    let tmax = -Infinity;
+    const ts = new Float32Array(best.length);
+    const ss = new Float32Array(best.length);
+    for (let k = 0; k < best.length; k++) {
+      const dx = (xs[k] as number) - mx;
+      const dy = (ys[k] as number) - my;
+      ts[k] = dx * ax + dy * ay;
+      ss[k] = -dx * ay + dy * ax;
+      tmin = Math.min(tmin, ts[k] as number);
+      tmax = Math.max(tmax, ts[k] as number);
+    }
+    const span = tmax - tmin;
+    if (span < 1) continue;
+    const binW = span / NB;
+    const lo = new Array<number>(NB).fill(Infinity);
+    const hi = new Array<number>(NB).fill(-Infinity);
+    const cnt = new Array<number>(NB).fill(0);
+    for (let k = 0; k < best.length; k++) {
+      const b = Math.min(NB - 1, Math.floor((((ts[k] as number) - tmin) / span) * NB));
+      cnt[b] = (cnt[b] as number) + 1;
+      lo[b] = Math.min(lo[b] as number, ss[k] as number);
+      hi[b] = Math.max(hi[b] as number, ss[k] as number);
+    }
+    const centre = lo.map((v, b) => (v + (hi[b] as number)) / 2);
+    // A stretch with holes (another nation's land in the way) has no room for letters.
+    const half = lo.map((v, b) => {
+      const thick = (hi[b] as number) - v + 1;
+      return (cnt[b] as number) < 0.85 * thick * binW ? 0 : (thick - 1) / 2;
+    });
+    for (let a = 0; a < NB - 2; a++) {
+      if (!Number.isFinite(lo[a])) continue;
+      for (let z = a + 2; z < NB; z++) {
+        if (!Number.isFinite(lo[z])) break;
+        const L = (z + 1 - a) * binW;
+        const ta = tmin + a * binW;
+        const tMid = ta + L / 2;
+        const tHalf = L / 2;
+        const us: number[] = [];
+        const cs: number[] = [];
+        for (let b = a; b <= z; b++) {
+          us.push((tmin + (b + 0.5) * binW - tMid) / tHalf);
+          cs.push(centre[b] as number);
+        }
+        const k = fit(us, cs);
+        let eff = Infinity;
+        us.forEach((u, q) => {
+          const arc = k[0] + k[1] * u + k[2] * u * u;
+          const room = (half[a + q] as number) - Math.abs((cs[q] as number) - arc);
+          eff = Math.min(eff, room);
+        });
+        if (eff <= 0) continue;
+        const len = Math.min(L, 2 * eff * aspect * 0.92);
+        if (!top || len > top.score) {
+          top = { score: len, ax, ay, t0: tMid - len / 2, t1: tMid + len / 2, tMid, tHalf, k };
+        }
+      }
+    }
+  }
+  if (!top) return null;
+  const cOut = new Float32Array(SPINE);
+  const hOut = new Float32Array(SPINE);
+  const letterHalf = top.score / aspect / 2;
+  for (let q = 0; q < SPINE; q++) {
+    const t = top.t0 + (q / (SPINE - 1)) * (top.t1 - top.t0);
+    const u = (t - top.tMid) / top.tHalf;
+    cOut[q] = top.k[0] + top.k[1] * u + top.k[2] * u * u;
+    hOut[q] = Math.max(0.5, letterHalf);
+  }
+  return {
+    ox: mx,
+    oy: my,
+    ax: top.ax,
+    ay: top.ay,
+    t0: top.t0,
+    t1: top.t1,
+    cap: letterHalf,
+    centre: cOut,
+    half: hOut,
+    image: c2,
+  };
 }
 
 export class LandLayer {
@@ -496,6 +559,7 @@ export class LandLayer {
   private seaDist: Uint8Array;
   private view: View = { x: 0, y: 0, pxPerCell: 1 };
   private hover = -1;
+  private marks: [number, number, number] = [0, 0, 0];
   private names: string[] = [];
   private nationOf = new Uint8Array(0);
   /** Layout of the hovered nation's name (see layoutName), or null. */
@@ -546,6 +610,7 @@ export class LandLayer {
       'uHover',
       'uBox',
       'uText',
+      'uSel',
       'uTextOn',
       'uTA',
       'uTB',
@@ -719,6 +784,15 @@ export class LandLayer {
     }
   }
 
+  /** Outlines: selected province, hovered province (indices or -1) and your nation index (or -1). */
+  setMarks(selected: number, hovered: number, yours: number): void {
+    const m: [number, number, number] = [selected + 1, hovered + 1, yours + 1];
+    if (m[0] !== this.marks[0] || m[1] !== this.marks[1] || m[2] !== this.marks[2]) {
+      this.marks = m;
+      this.dirty = true;
+    }
+  }
+
   /** Nation names by index, for the hover name. */
   setNames(names: string[]): void {
     this.names = names;
@@ -780,6 +854,7 @@ export class LandLayer {
     bind(4, 'elev', 'uElev');
     bind(5, 'flags', 'uFlags');
     bind(6, 'text', 'uText');
+    gl.uniform3f(this.u.uSel as WebGLUniformLocation, ...this.marks);
     const nl = this.nameLayout;
     gl.uniform1f(this.u.uTextOn as WebGLUniformLocation, nl ? 1 : 0);
     if (nl) {

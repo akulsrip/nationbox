@@ -21,6 +21,8 @@ interface Scene {
   labels: NationLabels;
   /** Nation index per province, for the hover shading. */
   owner: number[];
+  /** Selected province, hovered province and your nation, outlined by the land shader. */
+  marks: { selected: number; hovered: number; yours: number };
   borders: Graphics;
   overlay: Graphics;
   arrows: Graphics;
@@ -191,6 +193,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         land,
         labels,
         owner: [],
+        marks: { selected: -1, hovered: -1, yours: -1 },
         borders,
         overlay,
         arrows,
@@ -265,14 +268,8 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
           );
           land.setHover(who);
           labels.setHover(who);
-          hover.clear();
-          if (at >= 0) {
-            for (const loop of geometryRef.current.provinceLoops[at] ?? []) {
-              hover
-                .poly(flat(loop))
-                .stroke({ width: 2, color: 0xffffff, alpha: 0.85, join: 'round' });
-            }
-          }
+          s.marks.hovered = at;
+          land.setMarks(s.marks.selected, at, s.marks.yours);
           return;
         }
         if (arrow) {
@@ -343,7 +340,8 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         hoverRef.current(null);
         land.setHover(-1);
         labels.setHover(-1);
-        hover.clear();
+        s.marks.hovered = -1;
+        land.setMarks(s.marks.selected, -1, s.marks.yours);
       };
       canvas.addEventListener('pointerup', up);
       canvas.addEventListener('pointerleave', leave);
@@ -432,23 +430,9 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
       if (mode === 'war') draw('front');
     }
 
-    const overlaySig = `${selected}|${yours}|${(snap.nations[yours ?? -1]?.provinces ?? []).join(',')}`;
-    if (overlaySig !== s.drawn.overlay) {
-      s.drawn.overlay = overlaySig;
-      s.overlay.clear();
-      for (const p of snap.nations[yours ?? -1]?.provinces ?? []) {
-        for (const loop of geometry.provinceLoops[p] ?? []) {
-          s.overlay
-            .poly(flat(loop))
-            .stroke({ width: 2.4, color: 0x7cc4ff, alpha: 0.95, join: 'round' });
-        }
-      }
-      if (selected !== null) {
-        for (const loop of geometry.provinceLoops[selected] ?? []) {
-          s.overlay.poly(flat(loop)).stroke({ width: 3.4, color: 0xf0b840, join: 'round' });
-        }
-      }
-    }
+    s.marks.selected = selected ?? -1;
+    s.marks.yours = yours ?? -1;
+    s.land.setMarks(s.marks.selected, s.marks.hovered, s.marks.yours);
     const list = mode === 'war' ? frontArrows(map, snap) : [];
     const arrowSig = list.map((a) => `${a.warId}:${a.nation}:${a.from}>${a.to}`).join('|');
     if (arrowSig !== s.drawn.arrows) {
