@@ -882,9 +882,11 @@ button.danger {
   left: 0;
   top: 0;
   white-space: nowrap;
-  font-family: 'Lora Variable', Georgia, serif;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  font-family: 'Archivo Variable', Arial, sans-serif;
+  font-weight: 500;
+  font-stretch: 125%;
+  font-style: italic;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #f4ecd8;
   text-shadow:
