@@ -4,7 +4,9 @@ import { PERMANENT_ID, indexedDbStorage } from './saves/storage';
 import type { SaveStorage } from './saves/storage';
 import { getSettings } from './settings';
 import { sounds } from './sound';
-import type { FromWorker, InboxItem, MapGeometry, Snapshot, ToWorker } from './protocol';
+import type { FromServer, InboxItem, Lobby, MapGeometry, Snapshot, ToSession } from './protocol';
+import { socketTransport, workerTransport } from './transport';
+import type { JoinInfo, Transport } from './transport';
 
 /** The result of the player's last action, shown in the panel it came from. */
 export interface Feedback {
@@ -19,9 +21,25 @@ export interface SimWorld {
 
 const defaultStorage = indexedDbStorage();
 
-/** Owns the simulation worker and mirrors its latest snapshot into React state. */
-export function useSim(storage: SaveStorage = defaultStorage) {
-  const worker = useRef<Worker | null>(null);
+/** Multiplayer connection state (null in single-player). */
+export interface Multiplayer {
+  room: string;
+  /** Our player id once the host welcomed us. */
+  playerId: string | null;
+  lobby: Lobby | null;
+  /** Set when the connection ended or the host refused us. */
+  lost: string | null;
+}
+
+/**
+ * Owns the game session's transport (a worker in this tab, or a socket to a LAN host when `join` is
+ * given) and mirrors its latest snapshot into React state.
+ */
+export function useSim(join: JoinInfo | null = null, storage: SaveStorage = defaultStorage) {
+  const worker = useRef<Transport | null>(null);
+  const [multi, setMulti] = useState<Multiplayer | null>(
+    join ? { room: join.room.toUpperCase(), playerId: null, lobby: null, lost: null } : null,
+  );
   const [world, setWorld] = useState<SimWorld | null>(null);
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [speed, setSpeedState] = useState(0);
@@ -38,12 +56,14 @@ export function useSim(storage: SaveStorage = defaultStorage) {
   const permanentRef = useRef(false);
 
   useEffect(() => {
-    const w = new Worker(new URL('./worker/simWorker.ts', import.meta.url), { type: 'module' });
-    worker.current = w;
-    w.postMessage({ type: 'settings', autoPause: getSettings().autoPause } satisfies ToWorker);
-    w.onmessage = (e: MessageEvent<FromWorker>) => {
-      const m = e.data;
+    const onMessage = (m: FromServer): void => {
       if (m.type === 'generating') setBusy(true);
+      else if (m.type === 'welcome') setMulti((x) => x && { ...x, playerId: m.playerId });
+      else if (m.type === 'lobby') {
+        setMulti((x) => x && { ...x, lobby: m.lobby });
+        setSpeedState(m.lobby.speed);
+      } else if (m.type === 'rejected') setMulti((x) => x && { ...x, lost: m.reason });
+      else if (m.type === 'saveStatus') setSaveStatus(m.text);
       else if (m.type === 'world') {
         setLoadedPlayer(m.playerId);
         setPermanent(m.permanent);
@@ -96,57 +116,77 @@ export function useSim(storage: SaveStorage = defaultStorage) {
         setBusy(false);
       }
     };
+    const t = join
+      ? socketTransport(join, {
+          message: onMessage,
+          closed: (reason) => setMulti((x) => x && { ...x, lost: x.lost ?? reason }),
+        })
+      : workerTransport({ message: onMessage });
+    worker.current = t;
+    if (!join) t.post({ type: 'settings', autoPause: getSettings().autoPause });
     return () => {
-      w.terminate();
+      t.close();
       worker.current = null;
     };
+    // The transport lives as long as the page (a new room means a new page load).
   }, []);
 
-  const post = (m: ToWorker): void => worker.current?.postMessage(m);
+  const post = useCallback((m: ToSession): void => worker.current?.post(m), []);
   const generate = useCallback((seed: number, nations: number, startYear?: number) => {
     setNotice(null);
     setError(null);
     // Optional `?year=1995` in the page address picks the start year (testing and early start-year setting).
     const urlYear = Number(new URLSearchParams(window.location.search).get('year'));
     const year = startYear ?? urlYear;
-    worker.current?.postMessage({
+    post({
       type: 'generate',
       seed,
       nations,
       ...(Number.isFinite(year) && year >= 1900 ? { startYear: year } : {}),
-    } satisfies ToWorker);
+    });
   }, []);
   const setSpeed = useCallback((speed: number) => {
     setNotice(null);
-    setSpeedState(speed);
-    worker.current?.postMessage({ type: 'speed', speed } satisfies ToWorker);
+    // In multiplayer the host answers with the effective speed (lowest asked for, or paused).
+    if (!join) setSpeedState(speed);
+    post({ type: 'speed', speed });
   }, []);
   const takeOver = useCallback((nationId: string, permanentGame = false) => {
     setPermanent(permanentGame);
     permanentRef.current = permanentGame;
-    worker.current?.postMessage({
+    post({
       type: 'takeOver',
       nationId,
       permanent: permanentGame,
-    } satisfies ToWorker);
+    });
   }, []);
   const save = useCallback((id: string, label: string) => {
     setSaveStatus(null);
-    worker.current?.postMessage({ type: 'save', id, label, kind: 'manual' } satisfies ToWorker);
+    post({ type: 'save', id, label, kind: 'manual' });
   }, []);
   const load = useCallback((text: string) => {
     setSaveStatus(null);
     setNotice(null);
     setBusy(true);
-    worker.current?.postMessage({ type: 'load', text } satisfies ToWorker);
+    post({ type: 'load', text });
   }, []);
   const act = useCallback((...actions: Action[]) => {
     setFeedback(null);
-    worker.current?.postMessage({ type: 'actions', actions } satisfies ToWorker);
+    post({ type: 'actions', actions });
   }, []);
-  void post;
+  const claim = useCallback((nationId: string) => {
+    setError(null);
+    post({ type: 'claim', nationId });
+  }, []);
+  const release = useCallback(() => post({ type: 'release' }), []);
+  const ready = useCallback((on: boolean) => post({ type: 'ready', ready: on }), []);
 
   return {
+    multi,
+    claim,
+    release,
+    ready,
+    dismissError: () => setError(null),
     world,
     snap,
     speed,
@@ -166,8 +206,7 @@ export function useSim(storage: SaveStorage = defaultStorage) {
     savesVersion,
     storage,
     act,
-    setAutoPause: (autoPause: 'major' | 'all' | 'off') =>
-      worker.current?.postMessage({ type: 'settings', autoPause } satisfies ToWorker),
+    setAutoPause: (autoPause: 'major' | 'all' | 'off') => post({ type: 'settings', autoPause }),
     dismissNotice: () => setNotice(null),
   };
 }

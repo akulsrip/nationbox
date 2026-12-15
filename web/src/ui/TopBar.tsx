@@ -13,6 +13,8 @@ interface Props {
   nation: Nation | null;
   speed: number;
   setSpeed: (s: number) => void;
+  /** Multiplayer: the speed you asked for (the game runs at the slowest one asked for). */
+  requested?: number | null;
   mode: MapMode;
   setMode: (m: MapMode) => void;
 }
@@ -25,7 +27,7 @@ const SPEEDS = [
   { s: 4, label: '▶▶▶▶', title: 'Fastest (600 days a second)' },
 ];
 
-export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) {
+export function TopBar({ snap, nation, speed, setSpeed, requested = null, mode, setMode }: Props) {
   const t = nation?.lastTick;
   const opposition = nation ? oppositionOf(snap, nation.id) : null;
   const weightedApproval = nation
@@ -156,8 +158,8 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) 
         {SPEEDS.map((x) => (
           <button
             key={x.s}
-            title={x.title}
-            className={speed === x.s ? 'on' : ''}
+            title={requested === x.s ? `${x.title}: your choice` : x.title}
+            className={`${speed === x.s ? 'on' : ''} ${requested === x.s ? 'mine' : ''}`.trim()}
             onClick={() => setSpeed(x.s)}
             data-testid={`speed-${x.s}`}
           >

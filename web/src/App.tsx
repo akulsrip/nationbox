@@ -31,6 +31,10 @@ import { TitlesPanel } from './ui/panels/TitlesPanel';
 import { SidePanel } from './ui/SidePanel';
 import { TopBar } from './ui/TopBar';
 import { useSim } from './useSim';
+import type { JoinInfo } from './transport';
+import { JoinScreen } from './ui/multiplayer/JoinScreen';
+import { LobbyCard } from './ui/multiplayer/LobbyCard';
+import { MpStrip } from './ui/multiplayer/MpStrip';
 
 const PANEL_TITLES: Record<PanelId, string> = {
   budget: 'Budget and taxes',
@@ -54,8 +58,25 @@ const PANEL_TITLES: Record<PanelId, string> = {
   opposition: 'Opposition',
 };
 
+/** `?join=ROOM` opens the multiplayer join screen; otherwise a single-player game in this tab. */
 export function App() {
-  const sim = useSim();
+  const params = new URLSearchParams(window.location.search);
+  const room = params.get('join');
+  const seat = params.get('seat');
+  const [join, setJoin] = useState<JoinInfo | null>(null);
+  if (room && !join) {
+    return (
+      <JoinScreen
+        room={room}
+        onJoin={(name) => setJoin({ room, name, ...(seat ? { seat } : {}) })}
+      />
+    );
+  }
+  return <Game join={join} />;
+}
+
+function Game({ join }: { join: JoinInfo | null }) {
+  const sim = useSim(join);
   const [mode, setMode] = useState<MapMode>('political');
   const [selected, setSelected] = useState<number | null>(null);
   const [yours, setYours] = useState<number | null>(null);
@@ -64,10 +85,13 @@ export function App() {
   const { world, snap, generate } = sim;
   const snapRef = useRef(snap);
   snapRef.current = snap;
+  const multi = sim.multi;
+  const lobby = multi?.lobby ?? null;
+  const me = lobby?.players.find((p) => p.id === lobby.you) ?? null;
 
-  // A first world to look at right away.
+  // A first world to look at right away (a multiplayer host sends its own).
   useEffect(() => {
-    generate(42, 6);
+    if (!join) generate(42, 6);
   }, [generate]);
 
   // A new world clears the selection and any chosen nation.
@@ -80,6 +104,18 @@ export function App() {
     const index = loaded ? (snapRef.current?.nations.findIndex((n) => n.id === loaded) ?? -1) : -1;
     setYours(index >= 0 ? index : null);
   }, [world]);
+
+  // Multiplayer: your nation is whatever the host says you hold.
+  const myNation = me?.nationId ?? null;
+  useEffect(() => {
+    if (!multi) return;
+    const index = myNation
+      ? (snapRef.current?.nations.findIndex((n) => n.id === myNation) ?? -1)
+      : -1;
+    setYours(index >= 0 ? index : null);
+    if (myNation) setWatching(false);
+    if (!myNation) setPanel(null);
+  }, [myNation, world]);
 
   // A major event pauses the game and opens the Events panel.
   useEffect(() => {
@@ -104,7 +140,8 @@ export function App() {
   const inOpposition = !!snap && !!yourId && oppositionOf(snap, yourId) !== null;
   const wasOpposition = useRef(false);
   useEffect(() => {
-    if (inOpposition && !wasOpposition.current) sim.setSpeed(4);
+    // In multiplayer the clock is shared (the slowest speed asked for), so leave it alone.
+    if (inOpposition && !wasOpposition.current && !multi) sim.setSpeed(4);
     wasOpposition.current = inOpposition;
   }, [inOpposition]);
 
@@ -113,7 +150,13 @@ export function App() {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target;
       if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement) return;
-      if (e.code === 'Space' && yours !== null) {
+      if (e.code !== 'Space') return;
+      if (multi && lobby) {
+        // Multiplayer: Space pauses a running game, and while paused toggles your Ready.
+        e.preventDefault();
+        if (sim.speed > 0) sim.setSpeed(0);
+        else sim.ready(!me?.ready);
+      } else if (yours !== null) {
         e.preventDefault();
         sim.setSpeed(sim.speed === 0 ? 2 : 0);
       }
@@ -128,7 +171,10 @@ export function App() {
       : -1;
   const candidate = snap && owner >= 0 ? (snap.nations[owner] ?? null) : null;
   const nation = snap && yours !== null ? (snap.nations[yours] ?? null) : null;
-  const fall = snap && nation ? gameOverOf(snap, nation.id) : null;
+  // Single-player game over (multiplayer shows it in the lobby card, see below).
+  const fall = snap && nation && !multi ? gameOverOf(snap, nation.id) : null;
+  const showLobby =
+    !!multi && !!lobby && !!snap && !multi.lost && (!lobby.started || (!myNation && !watching));
 
   return (
     <div className="app">
@@ -138,6 +184,7 @@ export function App() {
           nation={nation}
           speed={sim.speed}
           setSpeed={sim.setSpeed}
+          requested={me?.speed ?? null}
           mode={mode}
           setMode={setMode}
         />
@@ -167,7 +214,7 @@ export function App() {
             inbox={sim.inbox}
           />
         )}
-        {yours === null && (
+        {yours === null && !multi && (
           <NewGame
             busy={sim.busy}
             hasWorld={world !== null}
@@ -190,7 +237,50 @@ export function App() {
             <button onClick={sim.dismissNotice}>OK</button>
           </div>
         )}
-        {sim.error && <div className="notice error">{sim.error}</div>}
+        {sim.error && (
+          <div className="notice error">
+            {sim.error}
+            <button onClick={sim.dismissError}>OK</button>
+          </div>
+        )}
+        {showLobby && lobby && snap && (
+          <LobbyCard
+            lobby={lobby}
+            snap={snap}
+            candidate={candidate}
+            onClaim={sim.claim}
+            onRelease={sim.release}
+            onReady={sim.ready}
+            onWatch={() => setWatching(true)}
+          />
+        )}
+        {multi && lobby && snap && !showLobby && !multi.lost && (
+          <MpStrip
+            lobby={lobby}
+            snap={snap}
+            onReady={sim.ready}
+            onPick={myNation ? null : () => setWatching(false)}
+          />
+        )}
+        {multi && !lobby && !multi.lost && <div className="busy">Connecting to the host…</div>}
+        {multi?.lost && (
+          <div className="gameover" data-testid="connection-lost">
+            <div className="card">
+              <h2>Disconnected</h2>
+              <p>{multi.lost}</p>
+              <p className="muted">
+                The host keeps your seat: reconnect within a minute and you keep your nation; after
+                that the AI runs it until you are back.
+              </p>
+              <div className="row">
+                <button className="primary" onClick={() => window.location.reload()}>
+                  Reconnect
+                </button>
+                <a href="/">Play single-player</a>
+              </div>
+            </div>
+          </div>
+        )}
         {fall && nation && !watching && (
           <div className="gameover" data-testid="gameover">
             <div className="card">
@@ -257,6 +347,7 @@ export function App() {
                     nation={nation}
                     date={formatDate(snap.date)}
                     permanent={sim.permanent}
+                    multiplayer={!!multi}
                     storage={sim.storage}
                     savesVersion={sim.savesVersion}
                     saveStatus={sim.saveStatus}
