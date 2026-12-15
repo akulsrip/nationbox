@@ -943,7 +943,10 @@ export interface Balance {
     confidenceCost: number;
     confidenceCooldownYears: number;
     confidenceFailLoss: number;
-    /** Election win chance: 0.5 + winSlope x (support - mandate) + dealBonus per deal. */
+    /** Election win chance: baseChance + winSlope x (support - (1 - mandate)) - incumbentEdge x max(0, mandate - 0.5) + dealBonus per deal. */
+    incumbentEdge: number;
+    /** Win chance of an undisturbed opposition against an average government. */
+    baseChance: number;
     winSlope: number;
     winMin: number;
     winMax: number;

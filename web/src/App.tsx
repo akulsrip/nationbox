@@ -61,6 +61,7 @@ export function App() {
   const [yours, setYours] = useState<number | null>(null);
   const [panel, setPanel] = useState<PanelId | null>(null);
   const [watching, setWatching] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const { world, snap, generate } = sim;
   const snapRef = useRef(snap);
   snapRef.current = snap;
@@ -75,6 +76,7 @@ export function App() {
     setSelected(null);
     setPanel(null);
     setWatching(false);
+    setLeaving(false);
     // A loaded game arrives with its player nation already chosen.
     const loaded = sim.loadedPlayer;
     const index = loaded ? (snapRef.current?.nations.findIndex((n) => n.id === loaded) ?? -1) : -1;
@@ -138,6 +140,7 @@ export function App() {
           setSpeed={sim.setSpeed}
           mode={mode}
           setMode={setMode}
+          onMenu={yours !== null ? () => setLeaving(true) : undefined}
         />
       )}
       <main className="stage">
@@ -210,6 +213,33 @@ export function App() {
                 </button>
                 <button data-testid="gameover-watch" onClick={() => setWatching(true)}>
                   Watch the world go on
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {leaving && (
+          <div className="gameover" data-testid="leave">
+            <div className="card leave">
+              <h2>Leave this game?</h2>
+              <p>
+                {sim.permanent
+                  ? 'This permanent game is saved. Pick Continue on the start screen to come back to it.'
+                  : 'Unsaved progress is lost. The game also autosaves every in-game year and whenever you pause; use the Saves panel to save now.'}
+              </p>
+              <div className="row">
+                <button
+                  data-testid="leave-confirm"
+                  onClick={() => {
+                    sim.setSpeed(0);
+                    setLeaving(false);
+                    generate(Math.floor(Math.random() * 1e6), 6);
+                  }}
+                >
+                  Quit to the menu
+                </button>
+                <button data-testid="leave-cancel" onClick={() => setLeaving(false)}>
+                  Keep playing
                 </button>
               </div>
             </div>

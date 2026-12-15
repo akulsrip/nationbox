@@ -85,9 +85,11 @@ describe('leaders', () => {
     expect(after.gameOver).toMatchObject({ nationId: 'n001', cause: 'coup' });
   });
 
-  it('the player leader does not age out or lose an election', () => {
+  // Elections can vote a player democracy out (see opposition play); this checks death and term limits.
+  it('the player leader does not age out or hit a term limit', () => {
     let s = takeControl(makeWorld(5), 'n001');
     s = { ...s, nations: s.nations.map((n) => ({ ...n })) };
+    get(s, 'n001').government = 'authoritarian';
     const content = withLeaders({
       coupBase: 0,
       assassinBase: 0,
