@@ -906,3 +906,47 @@ button.danger {
   pointer-events: none;
   display: none;
 }
+
+.hover-card {
+  position: absolute;
+  z-index: 5;
+  min-width: 200px;
+  max-width: 300px;
+  padding: 9px 11px;
+  background: rgba(18, 24, 33, 0.94);
+  border: 1px solid var(--line, #33404f);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  pointer-events: none;
+}
+.hover-card .hc-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.hover-card .hc-sub {
+  margin: 2px 0 6px;
+  text-transform: capitalize;
+}
+.hover-card .hc-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 1px 0;
+}
+.hover-card .k {
+  color: var(--muted, #8b97a6);
+}
+.hover-card .v {
+  text-align: right;
+}
+.hover-card .hc-rows {
+  display: block;
+}
+.hover-card .hc-foot {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line, #33404f);
+}

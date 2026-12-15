@@ -73,18 +73,6 @@ export class NationLabels {
       d.style.transform = `translate(-50%, -50%) translate(${px}px, ${py}px)`;
       d.style.fontSize = `${Math.round(11 + Math.min(5, l.size / 4))}px`;
     });
-    const h = this.labels[this.hover];
-    if (!h) {
-      this.big.style.display = 'none';
-      return;
-    }
-    const wPx = h.w * pxPerCell;
-    const hPx = h.h * pxPerCell;
-    const letters = Math.max(3, h.name.length);
-    const size = Math.max(14, Math.min((wPx * 0.9) / (letters * 0.72), hPx * 0.55));
-    this.big.textContent = h.name.toUpperCase();
-    this.big.style.display = 'block';
-    this.big.style.fontSize = `${size}px`;
-    this.big.style.transform = `translate(-50%, -50%) translate(${x + h.cx * pxPerCell}px, ${y + h.cy * pxPerCell}px)`;
+    this.big.style.display = 'none';
   }
 }

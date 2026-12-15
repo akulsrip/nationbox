@@ -4,6 +4,7 @@ import { defaultContent } from '@nationbox/sim';
 import type { Stance, WorldMap } from '@nationbox/sim';
 import type { MapGeometry, Snapshot } from '../protocol';
 import { INK, PARCHMENT, controllersOf, nationColour, ownersOf, provinceFills } from './palette';
+import { HoverCardView } from '../ui/HoverCardView';
 import { LandLayer } from './landLayer';
 import { NationLabels } from './nationLabels';
 import { dragSources, frontArrows } from './arrows';
@@ -84,6 +85,9 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
   onOrderRef.current = onOrder;
   const geometryRef = useRef(geometry);
   geometryRef.current = geometry;
+  const [hoverAt, setHoverAt] = useState<{ province: number; x: number; y: number } | null>(null);
+  const hoverRef = useRef(setHoverAt);
+  hoverRef.current = setHoverAt;
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
@@ -241,6 +245,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
       };
       const down = (e: PointerEvent): void => {
         drag = { x: e.clientX, y: e.clientY, moved: 0 };
+        hoverRef.current(null);
         canvas.setPointerCapture(e.pointerId);
         arrow = null;
         if (modeRef.current === 'war' && onOrderRef.current) {
@@ -253,6 +258,10 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         if (!drag) {
           const at = provinceAt(e);
           const who = at >= 0 ? (s.owner[at] ?? -1) : -1;
+          const box = canvas.getBoundingClientRect();
+          hoverRef.current(
+            at >= 0 ? { province: at, x: e.clientX - box.left, y: e.clientY - box.top } : null,
+          );
           land.setHover(who);
           labels.setHover(who);
           hover.clear();
@@ -330,6 +339,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
       canvas.addEventListener('pointerdown', down);
       canvas.addEventListener('pointermove', move);
       const leave = (): void => {
+        hoverRef.current(null);
         land.setHover(-1);
         labels.setHover(-1);
         hover.clear();
@@ -379,6 +389,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         flags: mode === 'political',
         relief: mode === 'terrain' ? 2 : 1,
       });
+      s.land.setNames(snap.nations.map((n) => n.name));
       s.labels.setNations(
         snap.nations.map((n, i) => {
           const bb = s.land.bounds[i] ?? { cx: 0, cy: 0, w: 0, h: 0 };
@@ -462,6 +473,18 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
     <div className="map-wrap">
       <div ref={host} className="map-host" data-testid="map" />
       <Legend mode={mode} />
+      {hoverAt && (
+        <HoverCardView
+          key={hoverAt.province}
+          snap={snap}
+          map={map}
+          mode={mode}
+          province={hoverAt.province}
+          yours={yours}
+          x={hoverAt.x}
+          y={hoverAt.y}
+        />
+      )}
     </div>
   );
 }

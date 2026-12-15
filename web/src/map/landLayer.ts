@@ -12,6 +12,8 @@ import { flagShapes } from './flag';
 
 /** Nations the shader can draw flags for. */
 export const MAX_NATIONS = 32;
+/** Samples along a nation's spine that bend and size its hover name. */
+const SPINE = 24;
 const FLAG_W = 384;
 const FLAG_H = 256;
 /** Distances are stored in 8 bits: this many cells is full scale. */
@@ -61,6 +63,12 @@ uniform float uDpr;
 uniform float uFlagMode;
 uniform float uRelief;
 uniform float uHover;
+uniform sampler2D uText;
+uniform float uTextOn;
+uniform vec4 uTA;
+uniform vec4 uTB;
+uniform float uTC[${SPINE}];
+uniform float uTH[${SPINE}];
 uniform vec4 uBox[${MAX_NATIONS}];
 out vec4 outColor;
 
@@ -135,6 +143,28 @@ void main() {
     float band = 1.0 - smoothstep(0.0, 5.0, d);
     col = mix(col, INK, stripe * mix(0.5 * band, 0.42, hov));
     col *= 1.0 - hov * 0.5 * (1.0 - smoothstep(0.0, 7.0, d));
+    if (hov > 0.5 && uTextOn > 0.5) {
+      // The nation's name follows the spine of its largest landmass and is cropped by the border.
+      vec2 q = p - uTA.xy;
+      float t = dot(q, uTA.zw);
+      float sPos = dot(q, vec2(-uTA.w, uTA.z));
+      float fb = (t - uTB.x) / (uTB.y - uTB.x);
+      if (fb >= 0.0 && fb <= 1.0) {
+        float fi = fb * float(${SPINE - 1});
+        int i0 = int(floor(fi));
+        int i1 = min(i0 + 1, ${SPINE - 1});
+        float fr = fi - float(i0);
+        float c = mix(uTC[i0], uTC[i1], fr);
+        float hh = max(0.5, min(mix(uTH[i0], uTH[i1], fr), uTB.z));
+        float vv = (sPos - c) / hh;
+        if (abs(vv) <= 1.0) {
+          float a = texture(uText, vec2(fb, 0.5 + 0.5 * vv)).a;
+          float sh = texture(uText, vec2(fb - 0.004, 0.5 + 0.5 * vv - 0.03)).a;
+          col = mix(col, vec3(0.04, 0.03, 0.02), sh * 0.45);
+          col = mix(col, vec3(0.96, 0.93, 0.85), a * 0.7);
+        }
+      }
+    }
   }
   // Outlines by comparing ids around the pixel: coast and nation borders heavy, provinces hairline.
   float rN = 1.15 / uView.z;
@@ -252,11 +282,155 @@ function flagAtlas(ids: readonly string[]): HTMLCanvasElement {
   return c;
 }
 
+interface NameLayout {
+  /** Origin and unit axis of the nation's largest landmass, in cells. */
+  ox: number;
+  oy: number;
+  ax: number;
+  ay: number;
+  /** Extent of the name along the axis, and the tallest the letters may get (half height). */
+  t0: number;
+  t1: number;
+  cap: number;
+  /** Per spine sample: cross-axis centre and half thickness. */
+  centre: Float32Array;
+  half: Float32Array;
+  image: HTMLCanvasElement;
+}
+
+/**
+ * Fit a name to a nation: take its largest connected landmass, find its long axis and, along that
+ * axis, the centre line and thickness of the shape, so the name can bend with it and stay inside.
+ */
+function layoutName(
+  nationOf: Uint8Array,
+  w: number,
+  h: number,
+  id: number,
+  name: string,
+): NameLayout | null {
+  const seen = new Uint8Array(nationOf.length);
+  let best: number[] = [];
+  for (let i = 0; i < nationOf.length; i++) {
+    if (nationOf[i] !== id || seen[i]) continue;
+    const comp: number[] = [i];
+    seen[i] = 1;
+    for (let k = 0; k < comp.length; k++) {
+      const c = comp[k] as number;
+      const x = c % w;
+      const y = (c - x) / w;
+      const nb = [
+        x > 0 ? c - 1 : -1,
+        x < w - 1 ? c + 1 : -1,
+        y > 0 ? c - w : -1,
+        y < h - 1 ? c + w : -1,
+      ];
+      for (const q of nb) {
+        if (q >= 0 && nationOf[q] === id && !seen[q]) {
+          seen[q] = 1;
+          comp.push(q);
+        }
+      }
+    }
+    if (comp.length > best.length) best = comp;
+  }
+  if (best.length < 4) return null;
+  let mx = 0;
+  let my = 0;
+  for (const c of best) {
+    mx += (c % w) + 0.5;
+    my += Math.floor(c / w) + 0.5;
+  }
+  mx /= best.length;
+  my /= best.length;
+  let sxx = 0;
+  let syy = 0;
+  let sxy = 0;
+  for (const c of best) {
+    const dx = (c % w) + 0.5 - mx;
+    const dy = Math.floor(c / w) + 0.5 - my;
+    sxx += dx * dx;
+    syy += dy * dy;
+    sxy += dx * dy;
+  }
+  // Read along the long axis, kept within a quarter turn of horizontal so the name stays upright.
+  let angle = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+  if (Math.abs(angle) > 0.55) angle = Math.sign(angle) * 0.55;
+  const ax = Math.cos(angle);
+  const ay = Math.sin(angle);
+  let tmin = Infinity;
+  let tmax = -Infinity;
+  const ts: number[] = [];
+  const ss: number[] = [];
+  for (const c of best) {
+    const dx = (c % w) + 0.5 - mx;
+    const dy = Math.floor(c / w) + 0.5 - my;
+    const t = dx * ax + dy * ay;
+    ts.push(t);
+    ss.push(-dx * ay + dy * ax);
+    tmin = Math.min(tmin, t);
+    tmax = Math.max(tmax, t);
+  }
+  const span = tmax - tmin;
+  const lo = new Array<number>(SPINE).fill(Infinity);
+  const hi = new Array<number>(SPINE).fill(-Infinity);
+  for (let k = 0; k < ts.length; k++) {
+    const b = Math.min(SPINE - 1, Math.floor((((ts[k] as number) - tmin) / span) * SPINE));
+    lo[b] = Math.min(lo[b] as number, ss[k] as number);
+    hi[b] = Math.max(hi[b] as number, ss[k] as number);
+  }
+  let centre = lo.map((v, b) => (Number.isFinite(v) ? (v + (hi[b] as number)) / 2 : 0));
+  let half = lo.map((v, b) => (Number.isFinite(v) ? ((hi[b] as number) - v) / 2 : 0));
+  const smooth = (a: number[]): number[] =>
+    a.map((v, i) => ((a[i - 1] ?? v) + 2 * v + (a[i + 1] ?? v)) / 4);
+  centre = smooth(smooth(centre));
+  half = smooth(smooth(half)).map((v) => v * 0.82);
+  // Keep the middle part of the shape that is thick enough to hold letters.
+  const peak = Math.max(...half);
+  const centreBin = half.indexOf(peak);
+  let a = centreBin;
+  let z = centreBin;
+  while (a > 0 && (half[a - 1] as number) > peak * 0.6) a--;
+  while (z < SPINE - 1 && (half[z + 1] as number) > peak * 0.6) z++;
+  const binW = span / SPINE;
+  // Spread the spine samples over the chosen stretch.
+  const t0 = tmin + a * binW + binW * 0.5;
+  const t1 = tmin + (z + 1) * binW - binW * 0.5;
+  const pick = (arr: number[], f: number): number => {
+    const fi = a + f * (z - a);
+    const i0 = Math.floor(fi);
+    const i1 = Math.min(z, i0 + 1);
+    return (arr[i0] as number) * (1 - (fi - i0)) + (arr[i1] as number) * (fi - i0);
+  };
+  const cOut = new Float32Array(SPINE);
+  const hOut = new Float32Array(SPINE);
+  for (let k = 0; k < SPINE; k++) {
+    cOut[k] = pick(centre, k / (SPINE - 1));
+    hOut[k] = pick(half, k / (SPINE - 1));
+  }
+  // The text bitmap, sized to its own proportions.
+  const c2 = document.createElement('canvas');
+  const ctx = c2.getContext('2d') as CanvasRenderingContext2D;
+  const font = (px: number): string => `italic 900 ${px}px "Inter Variable", Inter, sans-serif`;
+  ctx.font = font(100);
+  const w100 = Math.max(1, ctx.measureText(name).width);
+  const px = (1000 / w100) * 100;
+  c2.width = 1024;
+  c2.height = Math.ceil(px * 1.2);
+  ctx.font = font(px);
+  ctx.fillStyle = '#fff';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(name, 12, c2.height / 2);
+  const aspect = c2.width / c2.height;
+  const cap = ((t1 - t0) / aspect) * 0.5;
+  return { ox: mx, oy: my, ax, ay, t0, t1, cap, centre: cOut, half: hOut, image: c2 };
+}
+
 export class LandLayer {
   readonly canvas: HTMLCanvasElement;
   private gl: WebGL2RenderingContext;
   private prog: WebGLProgram;
-  private tex: Record<'id' | 'prov' | 'dist' | 'sea' | 'elev' | 'flags', WebGLTexture>;
+  private tex: Record<'id' | 'prov' | 'dist' | 'sea' | 'elev' | 'flags' | 'text', WebGLTexture>;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private w: number;
   private h: number;
@@ -264,6 +438,10 @@ export class LandLayer {
   private seaDist: Uint8Array;
   private view: View = { x: 0, y: 0, pxPerCell: 1 };
   private hover = -1;
+  private names: string[] = [];
+  private nationOf = new Uint8Array(0);
+  /** Layout of the hovered nation's name (see layoutName), or null. */
+  private nameLayout: NameLayout | null = null;
   private flagMode = 0;
   private relief = 1;
   private boxes = new Float32Array(MAX_NATIONS * 4);
@@ -309,6 +487,12 @@ export class LandLayer {
       'uRelief',
       'uHover',
       'uBox',
+      'uText',
+      'uTextOn',
+      'uTA',
+      'uTB',
+      'uTC[0]',
+      'uTH[0]',
     ]) {
       this.u[name] = gl.getUniformLocation(prog, name);
     }
@@ -326,6 +510,7 @@ export class LandLayer {
       sea: make(),
       elev: make(),
       flags: make(),
+      text: make(),
     };
     const n = this.w * this.h;
     this.landCells = new Uint8Array(n);
@@ -366,6 +551,7 @@ export class LandLayer {
     const n = this.w * this.h;
     const ids = new Uint8Array(n * 4);
     const nationOf = new Uint8Array(n);
+    this.nationOf = nationOf;
     for (let i = 0; i < n; i++) {
       const p = map.cellProvince[i] as number;
       if (p < 0) continue;
@@ -469,8 +655,33 @@ export class LandLayer {
   setHover(nation: number): void {
     if (nation !== this.hover) {
       this.hover = nation;
+      this.nameLayout = null;
+      if (nation >= 0 && this.names[nation]) this.uploadName(nation);
       this.dirty = true;
     }
+  }
+
+  /** Nation names by index, for the hover name. */
+  setNames(names: string[]): void {
+    this.names = names;
+    this.nameLayout = null;
+    if (this.hover >= 0 && names[this.hover]) this.uploadName(this.hover);
+    this.dirty = true;
+  }
+
+  private uploadName(nation: number): void {
+    const name = (this.names[nation] ?? '').toUpperCase();
+    const layout = layoutName(this.nationOf, this.w, this.h, nation + 1, name);
+    if (!layout) return;
+    this.nameLayout = layout;
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.tex.text);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, layout.image);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
   /** Where the map sits on screen. */
@@ -510,6 +721,15 @@ export class LandLayer {
     bind(3, 'sea', 'uSea');
     bind(4, 'elev', 'uElev');
     bind(5, 'flags', 'uFlags');
+    bind(6, 'text', 'uText');
+    const nl = this.nameLayout;
+    gl.uniform1f(this.u.uTextOn as WebGLUniformLocation, nl ? 1 : 0);
+    if (nl) {
+      gl.uniform4f(this.u.uTA as WebGLUniformLocation, nl.ox, nl.oy, nl.ax, nl.ay);
+      gl.uniform4f(this.u.uTB as WebGLUniformLocation, nl.t0, nl.t1, nl.cap, 0);
+      gl.uniform1fv(this.u['uTC[0]'] as WebGLUniformLocation, nl.centre);
+      gl.uniform1fv(this.u['uTH[0]'] as WebGLUniformLocation, nl.half);
+    }
     gl.uniform2f(this.u.uMap as WebGLUniformLocation, this.w, this.h);
     gl.uniform2f(this.u.uCanvas as WebGLUniformLocation, this.canvas.width, this.canvas.height);
     gl.uniform3f(

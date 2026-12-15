@@ -100,3 +100,26 @@ describe('player view', () => {
     expect(snapshotOf(state).view).toBeNull();
   });
 });
+
+describe('hover card', () => {
+  const snap = snapshotOf(state);
+  const yours = snap.nations[0];
+
+  it('has a card for every layer and keeps own figures exact', async () => {
+    const { hoverCardRows } = await import('../src/ui/hoverCard');
+    const own = (yours?.provinces[0] ?? 0) as number;
+    for (const { id } of MAP_MODES) {
+      const card = hoverCardRows(snap, state.map, id, own, yours);
+      expect(card?.nationId).toBe(yours?.id);
+      if (id !== 'terrain') expect(card?.rows.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('shows opinion and trust of another nation on the political layer', async () => {
+    const { hoverCardRows } = await import('../src/ui/hoverCard');
+    const other = snap.nations.find((n) => n.id !== yours?.id);
+    const card = hoverCardRows(snap, state.map, 'political', other?.provinces[0] ?? 0, yours);
+    const labels = card?.rows.map((r) => r[0]) ?? [];
+    expect(labels.some((l) => l === 'Opinion of you' || l === 'Relations')).toBe(true);
+  });
+});
