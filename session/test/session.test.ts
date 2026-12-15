@@ -137,7 +137,196 @@ describe('single-player session', () => {
   });
 });
 
+/** Content tweaks for single-player auto-pause tests. */
+function withBalance(change: (c: Content) => void): Content {
+  const c = cloneData(defaultContent);
+  c.balance.leaders.coupBase = 0;
+  c.balance.leaders.assassinBase = 0;
+  change(c);
+  return c;
+}
+
+/** A single-player game on A, which holds an election on the next tick. */
+function electionNext(change?: (s: GameState) => void): string {
+  const s = freshState((s) => {
+    const a = s.nations.find((n) => n.id === A)!;
+    a.aiControlled = false;
+    a.government = 'democracy';
+    a.parliament.nextElection = s.tick;
+    change?.(s);
+  });
+  return packSave(header(A), s);
+}
+
+function single(content: Content, text: string, autoPause: 'major' | 'all' | 'off') {
+  const t = setup('single', { content });
+  t.session.handle(LOCAL_PLAYER, { type: 'load', text });
+  t.session.handle(LOCAL_PLAYER, { type: 'settings', autoPause });
+  t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 1 });
+  t.clock.advance(100);
+  return t;
+}
+
+const texts = (t: ReturnType<typeof setup>) =>
+  t.of(LOCAL_PLAYER, 'inbox').flatMap((m) => m.items.map((i) => i.text));
+
+describe('single-player auto-pause settings', () => {
+  const kept = withBalance((c) => (c.balance.leaders.electionReplaceChance = 0));
+  const lost = withBalance((c) => (c.balance.leaders.electionReplaceChance = 1e6));
+
+  it("'all' also pauses on a minor item; 'major' does not", () => {
+    const all = single(kept, electionNext(), 'all');
+    expect(all.of(LOCAL_PLAYER, 'autoPause')[0]?.reason).toMatch(/election held/);
+    const major = single(kept, electionNext(), 'major');
+    expect(texts(major).some((x) => /election held/.test(x))).toBe(true);
+    expect(major.of(LOCAL_PLAYER, 'autoPause')).toHaveLength(0);
+  });
+
+  it("losing an election pauses, but not with 'off'", () => {
+    const major = single(lost, electionNext(), 'major');
+    expect(major.of(LOCAL_PLAYER, 'autoPause')[0]?.reason).toMatch(/You lost the election/);
+    const off = single(lost, electionNext(), 'off');
+    expect(texts(off).some((x) => /You lost the election/.test(x))).toBe(true);
+    expect(off.of(LOCAL_PLAYER, 'autoPause')).toHaveLength(0);
+    expect(off.session.speed).toBe(1);
+  });
+
+  it('opposition: winning back and losing again are announced and pause', () => {
+    // Lose an election, then hold another in opposition.
+    const first = single(lost, electionNext(), 'major');
+    const inOpp = first.session.current!;
+    expect(inOpp.oppositions.map((o) => o.nationId)).toEqual([A]);
+    const again = (win: boolean) => {
+      const s = cloneData({ ...inOpp, map: undefined as never });
+      const next: GameState = { ...s, map: inOpp.map };
+      next.nations.find((n) => n.id === A)!.parliament.nextElection = next.tick;
+      const c = withBalance((c) => {
+        c.balance.opposition.winMin = win ? 1 : 0;
+        c.balance.opposition.winMax = win ? 1 : 0;
+      });
+      return single(c, packSave(header(A), next), 'major');
+    };
+    expect(again(true).of(LOCAL_PLAYER, 'autoPause')[0]?.reason).toMatch(/back in office/);
+    expect(again(false).of(LOCAL_PLAYER, 'autoPause')[0]?.reason).toMatch(
+      /lost the election again/,
+    );
+  });
+
+  it('a beat stops after its 80 ms budget', () => {
+    const t = setup('single');
+    t.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), freshState()) });
+    t.clock.drift = 30;
+    const start = t.session.current!.tick;
+    t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 4 });
+    t.clock.advance(100);
+    const done = t.session.current!.tick - start;
+    expect(done).toBeGreaterThan(0);
+    expect(done).toBeLessThan(60);
+  });
+
+  it('pausing autosaves at most every 3 s', () => {
+    const t = setup('single');
+    t.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), freshState()) });
+    const pauseAfter = (ms: number) => {
+      t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 1 });
+      t.clock.advance(ms);
+      t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 0 });
+      return t.of(LOCAL_PLAYER, 'saveData').length;
+    };
+    expect(pauseAfter(3100)).toBe(1);
+    expect(pauseAfter(1000)).toBe(1);
+    expect(pauseAfter(2500)).toBe(2);
+  });
+
+  it('a permanent game autosaves to its own slot, and never after the fall', () => {
+    const t = setup('single');
+    t.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), freshState()) });
+    t.session.handle(LOCAL_PLAYER, { type: 'takeOver', nationId: A, permanent: true });
+    t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 1 });
+    t.clock.advance(3100);
+    t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 0 });
+    const save = t.of(LOCAL_PLAYER, 'saveData').at(-1)!;
+    expect(save).toMatchObject({ id: 'permanent', header: { mode: 'permanent' } });
+
+    const content = withBalance((c) => (c.balance.leaders.assassinBase = 1e6));
+    const u = setup('single', { content });
+    u.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), freshState()) });
+    u.session.handle(LOCAL_PLAYER, { type: 'takeOver', nationId: A, permanent: true });
+    u.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 1 });
+    u.clock.advance(100);
+    expect(u.of(LOCAL_PLAYER, 'autoPause')).toHaveLength(1);
+    expect(u.of(LOCAL_PLAYER, 'saveData')).toHaveLength(0);
+  });
+
+  it('after the fall, actions get a refusal and the old nation no longer pauses the game', () => {
+    const content = withBalance((c) => (c.balance.leaders.assassinBase = 1e6));
+    const t = setup('single', { content });
+    t.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), freshState()) });
+    t.session.handle(LOCAL_PLAYER, { type: 'takeOver', nationId: A });
+    t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 1 });
+    t.clock.advance(100);
+    t.session.handle(LOCAL_PLAYER, {
+      type: 'actions',
+      actions: [{ type: 'setTaxRate', nationId: A, taxRate: 0.3 }],
+    });
+    expect(t.of(LOCAL_PLAYER, 'outcomes').at(-1)!.outcomes[0]).toMatchObject({
+      ok: false,
+      reason: 'your rule is over',
+    });
+    // Watching on: the former nation's events no longer reach the inbox.
+    const before = texts(t).length;
+    t.session.handle(LOCAL_PLAYER, { type: 'settings', autoPause: 'off' });
+    t.session.handle(LOCAL_PLAYER, { type: 'speed', speed: 1 });
+    t.clock.advance(500);
+    expect(
+      texts(t)
+        .slice(before)
+        .some((x) => /^Event:|assassinated/.test(x)),
+    ).toBe(false);
+  });
+
+  it('a save made after the fall loads as a fallen game', () => {
+    const fallen = freshState((s) => {
+      s.gameOvers.push({ nationId: A, cause: 'coup', tick: s.tick });
+    });
+    const t = setup('single');
+    t.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), fallen) });
+    t.session.handle(LOCAL_PLAYER, {
+      type: 'actions',
+      actions: [{ type: 'setTaxRate', nationId: A, taxRate: 0.3 }],
+    });
+    expect(t.of(LOCAL_PLAYER, 'outcomes').at(-1)!.outcomes[0]!.ok).toBe(false);
+  });
+});
+
 describe('inbox per player', () => {
+  it('a scandal in the government you oppose is announced and pauses', () => {
+    const s = freshState((s) => {
+      s.oppositions.push({
+        nationId: A,
+        leader: cloneData(s.nations[0]!.leader),
+        sinceTick: 0,
+        support: 0.4,
+        politicalCapital: 20,
+        deals: [],
+        lastExposeTick: -1e9,
+        lastConfidenceTick: -1e9,
+        opposed: {},
+        lost: 0,
+        backlashes: [],
+      });
+    });
+    const template = defaultContent.balance.opposition.scandalTemplates[0]!;
+    const news = inboxFor(
+      s,
+      s,
+      [{ type: 'eventPending', notice: { nationId: A, template, major: true } } as never],
+      A,
+    );
+    expect(news.items.map((i) => i.text).join('\n')).toMatch(/Scandal in the government/);
+    expect(news.pauseReason).not.toBeNull();
+  });
+
   it('a war declared on you pauses with an attack notice; a spectator hears of it too', () => {
     const prev = freshState();
     const next = freshState((s) => {

@@ -203,7 +203,8 @@ export class GameSession {
     if (this.mode === 'single') {
       const me = this.local();
       me.nationId = loaded.header.nationId;
-      me.fallen = null;
+      // A save made while watching after a fall stays a fallen game.
+      me.fallen = gameOverOf(this.state, me.nationId);
       this.permanent = loaded.header.mode === 'permanent';
     } else {
       this.permanent = false;
@@ -371,10 +372,12 @@ export class GameSession {
 
   private applyFor(p: Player, actions: readonly Action[], report: boolean): void {
     if (!this.state || !p.nationId || p.fallen) {
-      if (report && actions.length > 0) {
+      // Always answer, so the page can show why nothing happened.
+      const reason = p.fallen ? 'your rule is over' : 'you hold no nation';
+      if (actions.length > 0) {
         this.opts.send(p.id, {
           type: 'outcomes',
-          outcomes: actions.map((action) => ({ action, ok: false, reason: 'you hold no nation' })),
+          outcomes: actions.map((action) => ({ action, ok: false, reason })),
         });
       }
       return;
@@ -517,7 +520,9 @@ export class GameSession {
       this.state = result.state;
       for (const p of this.players.values()) {
         if (!p.connected && !p.nationId) continue;
-        const news = inboxFor(prev, this.state, result.events, p.nationId, this.content);
+        // After a fall the player only watches: wars, not the events of their former nation.
+        const watched = p.fallen ? null : p.nationId;
+        const news = inboxFor(prev, this.state, result.events, watched, this.content);
         if (news.items.length > 0) {
           const list = inboxes.get(p.id) ?? [];
           list.push(...news.items);

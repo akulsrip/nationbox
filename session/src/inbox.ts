@@ -71,7 +71,7 @@ export function inboxFor(
       const text = `You lost the election. You now lead the opposition in ${place}: build support and win the next one.`;
       items.push({ date, text, major: true });
       pauseReason = text;
-    } else if (oppBefore && !oppNow && !newFall) {
+    } else if (oppBefore && !oppNow && !newFall && mineNow && !mineNow.aiControlled) {
       const text = `You won the election and are back in office in ${place}.`;
       items.push({ date, text, major: true });
       pauseReason = text;

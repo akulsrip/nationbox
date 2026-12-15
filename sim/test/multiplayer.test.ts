@@ -13,7 +13,7 @@ import {
 } from '../src';
 import type { Content, GameState } from '../src';
 import { updateLeaders } from '../src/systems/leaders';
-import { voteOut } from '../src/systems/opposition';
+import { updateOpposition, voteOut, winBack } from '../src/systems/opposition';
 import { makeWorld } from './helpers';
 
 /** Two human players: n001 and n002 (multiplayer). */
@@ -96,6 +96,30 @@ describe('several human players (per-nation game over and opposition)', () => {
     expect(oppositionOf(out.state, 'n001')).toBeNull();
     expect(gameOverOf(out.state, 'n001')).toMatchObject({ cause: 'coup' });
     expect(oppositionOf(out.state, 'n002')).not.toBeNull();
+  });
+
+  it('winning back one nation leaves the other opposition intact', () => {
+    const s = twoHumans();
+    for (const id of ['n001', 'n002']) {
+      get(s, id).government = 'democracy';
+      voteOut(s, get(s, id), Rng.fromSeed('t', 1), defaultContent);
+    }
+    winBack(s, get(s, 'n001'), Rng.fromSeed('w', 1), defaultContent);
+    expect(oppositionOf(s, 'n001')).toBeNull();
+    expect(get(s, 'n001').aiControlled).toBe(false);
+    expect(oppositionOf(s, 'n002')).not.toBeNull();
+    expect(get(s, 'n002').aiControlled).toBe(true);
+  });
+
+  it('an opposition ends when its nation is gone', () => {
+    const s = twoHumans();
+    for (const id of ['n001', 'n002']) {
+      get(s, id).government = 'democracy';
+      voteOut(s, get(s, id), Rng.fromSeed('t', 1), defaultContent);
+    }
+    s.nations = s.nations.filter((n) => n.id !== 'n001');
+    updateOpposition(s, defaultContent);
+    expect(s.oppositions.map((o) => o.nationId)).toEqual(['n002']);
   });
 
   it('rejects saves from before per-nation game over (schema 35)', () => {
