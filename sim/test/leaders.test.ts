@@ -19,7 +19,20 @@ const get = (s: GameState, id: string) => s.nations.find((n) => n.id === id)!;
 function withLeaders(patch: Partial<Content['balance']['leaders']>): Content {
   const c = cloneData(defaultContent);
   Object.assign(c.balance.leaders, patch);
+  // Elections would replace the leader first.
+  c.balance.leaders.electionReplaceChance = 0;
+  c.balance.leaders.termLimitYears = 1e6;
+  // Every attempt succeeds, so the test follows a conspiracy through to the coup.
+  c.balance.coups.survivesFailure = false;
   return c;
+}
+
+/** Tick until `done` holds (a conspiracy takes months to build). */
+function until(s: GameState, content: Content, done: (s: GameState) => boolean): GameState {
+  let state = s;
+  for (let i = 0; i < 1500 && !done(state); i++)
+    state = tick(state, { actions: [] }, content).state;
+  return state;
 }
 
 describe('leaders', () => {
@@ -42,7 +55,7 @@ describe('leaders', () => {
     const changed = s.nations.filter((n, i) => n.leader.name !== start[i]);
     expect(changed.length).toBeGreaterThan(0);
     for (const n of changed) expect(n.leader.traits).toEqual(n.traits);
-  });
+  }, 60000);
 
   it('is deterministic', () => {
     const run = (): string => {
@@ -72,7 +85,7 @@ describe('leaders', () => {
     const democracy = s.nations.find((n) => n.government === 'democracy') ?? s.nations[0]!;
     const content = withLeaders({ coupBase: 1000, assassinBase: 0 });
     const before = democracy.leader.name;
-    const after = tick(s, { actions: [] }, content).state;
+    const after = until(s, content, (x) => get(x, democracy.id).leader.name !== before);
     const n = get(after, democracy.id);
     expect(n.leader.name).not.toBe(before);
     expect(n.leader.cause).toBe('coup');
@@ -83,7 +96,7 @@ describe('leaders', () => {
 
   it('a coup against the player ends the game', () => {
     const s = takeControl(makeWorld(5), 'n001');
-    const after = tick(s, { actions: [] }, withLeaders({ coupBase: 1000 })).state;
+    const after = until(s, withLeaders({ coupBase: 1000 }), (x) => over(x) !== null);
     expect(over(after)).toMatchObject({ nationId: 'n001', cause: 'coup' });
   });
 
@@ -101,7 +114,7 @@ describe('leaders', () => {
     const name = get(s, 'n001').leader.name;
     for (let i = 0; i < 12 * 365; i++) s = tick(s, { actions: [] }, content).state;
     expect(get(s, 'n001').leader.name).toBe(name);
-  });
+  }, 60000);
 });
 
 describe('assassination operation', () => {

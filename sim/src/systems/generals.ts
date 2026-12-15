@@ -68,7 +68,7 @@ export function generalRisk(g: General, commanding: boolean, content: Content): 
   return commanding ? risk * content.balance.generals.commandRiskFactor : risk;
 }
 
-function commanding(state: GameState, nation: Nation, g: General): boolean {
+export function commanding(state: GameState, nation: Nation, g: General): boolean {
   return state.wars.some(
     (w) =>
       (w.attacker === nation.id && w.commanders.attacker === g.id) ||

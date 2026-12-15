@@ -16,6 +16,7 @@ import {
 } from '@nationbox/sim';
 import type { AirMission, OccupationPolicy, RebelPolicy, Stance } from '@nationbox/sim';
 import { num, pct } from '../format';
+import { CoupRisk } from '../CoupRisk';
 import type { PanelProps } from './types';
 
 const STANCES: { id: Stance; label: string }[] = [
@@ -109,6 +110,7 @@ export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
           <option value="concede">Concede (costs more, unrest fades)</option>
         </select>
       </label>
+      <CoupRisk snap={snap} map={map} nation={nation} view={view} act={act} />
       <h3>Generals</h3>
       <p className="muted">
         Skill moves your attack and defence by up to{' '}

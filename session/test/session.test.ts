@@ -364,6 +364,18 @@ describe('inbox per player', () => {
     expect(news.pauseReason).not.toMatch(/attacked/);
   });
 
+  it('coup warnings reach only the threatened ruler', () => {
+    const s = freshState();
+    const events = [
+      { type: 'coupWarning', nationId: A, stage: 2, plotter: 'General X' },
+      { type: 'coupFailed', nationId: A, plotter: null },
+    ] as never[];
+    const mine = inboxFor(s, s, events, A);
+    expect(mine.items.map((i) => i.text).join('\n')).toMatch(/General X[\s\S]*crushed/);
+    expect(mine.pauseReason).toMatch(/coup plot/);
+    expect(inboxFor(s, s, events, B).items).toEqual([]);
+  });
+
   it('a war declared on you pauses with an attack notice; a spectator hears of it too', () => {
     const prev = freshState();
     const next = freshState((s) => {

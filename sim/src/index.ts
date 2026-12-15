@@ -26,7 +26,16 @@ export {
   warheadCount,
 } from './systems/nuclear';
 export { generalAge, generalRisk, generalScore, commanderEffect } from './systems/generals';
-export { ageOf, coupChancePerYear, humanRuled, yearOf } from './systems/leaders';
+export { ageOf, humanRuled, yearOf } from './systems/leaders';
+export {
+  STAGE_LABEL,
+  attemptChance,
+  cannotCounter,
+  counterCost,
+  coupChancePerYear,
+  coupRiskTerms,
+} from './systems/coups';
+export type { CounterMeasure, CoupNotice, RiskTerm } from './systems/coups';
 export * from './actions/types';
 export * from './ai/types';
 export { decide, aiActsThisTick } from './ai/decide';

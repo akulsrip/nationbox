@@ -7,8 +7,9 @@ import { generateName, soundSetById } from '../worldgen';
 import type { WorldMap } from '../worldgen';
 import type { GameOver, GameState, Leader, LeaderCause, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
-import { fatigueOf } from './rebels';
-import { generalCoupChance, takeCoupGeneral } from './generals';
+import { takeCoupGeneral } from './generals';
+import { updateConspiracy } from './coups';
+import type { CoupNotice } from './coups';
 import { resolveElection, voteOut } from './opposition';
 
 /**
@@ -104,23 +105,17 @@ export function replaceLeader(
   nation.traits = { ...nation.leader.traits };
   leaderIdeology(state, nation, rng, content);
   nation.fatigueRelief = 0;
+  if (cause !== 'coup') {
+    // The old leader's enemies no longer have a target.
+    const c = nation.conspiracy;
+    c.stage = 0;
+    c.plotter = null;
+    c.revealed = false;
+    c.weakened = false;
+  }
 }
 
-/** The chance per year of a coup against this nation's leader. */
-export function coupChancePerYear(state: GameState, nation: Nation, content: Content): number {
-  const b = content.balance.leaders;
-  const military = nation.factions.find((f) => f.id === 'military');
-  const interior = nation.cabinet.find((m) => m.ministry === 'interior');
-  const years = Math.max(0, yearOf(state) - nation.leader.sinceYear);
-  const raw =
-    b.coupBase +
-    b.coupPerLowStability * Math.max(0, 0.5 - nation.resources.stability) +
-    b.coupPerMilitary * (military ? military.power * (1 - military.approval) : 0) +
-    b.coupPerTenureYear * years +
-    content.balance.rebels.coupPerFatigue * fatigueOf(state, nation, content) +
-    generalCoupChance(state, nation, content);
-  return raw * (1 + b.coupInteriorSwing * (0.5 - (interior?.skill ?? 0.5)));
-}
+export { coupChancePerYear } from './coups';
 
 /** Strip the leader from power by violence (an assassination operation or a lone attacker). */
 export function assassinate(state: GameState, nation: Nation, rng: Rng, content: Content): void {
@@ -131,15 +126,15 @@ export function assassinate(state: GameState, nation: Nation, rng: Rng, content:
   if (humanRuled(nation)) endRule(state, nation, 'assassination');
 }
 
-/**
- * A human ruler's game is over (coup or assassination): record it, end their opposition if they led
- * one, and hand the nation to the AI. Only this nation is affected; other human players go on.
- */
 /** A human leads this nation: playing it, or absent with the AI standing in (multiplayer). */
 export function humanRuled(nation: Nation): boolean {
   return !nation.aiControlled || nation.aiCover;
 }
 
+/**
+ * A human ruler's game is over (coup or assassination): record it, end their opposition if they led
+ * one, and hand the nation to the AI. Only this nation is affected; other human players go on.
+ */
 function endRule(state: GameState, nation: Nation, cause: GameOver['cause']): void {
   state.gameOvers.push({ nationId: nation.id, cause, tick: state.tick });
   state.oppositions = state.oppositions.filter((o) => o.nationId !== nation.id);
@@ -147,7 +142,8 @@ function endRule(state: GameState, nation: Nation, cause: GameOver['cause']): vo
   nation.aiCover = false;
 }
 
-function coup(state: GameState, nation: Nation, rng: Rng, content: Content): void {
+/** A coup succeeds: the new regime takes over (the player's loss is game over). */
+export function carryOutCoup(state: GameState, nation: Nation, rng: Rng, content: Content): void {
   const b = content.balance.leaders;
   const general = takeCoupGeneral(state, nation, content);
   replaceLeader(state, nation, 'coup', rng, content);
@@ -180,21 +176,25 @@ export function updateLeaders(
   nation: Nation,
   elected: boolean,
   content: Content,
-): void {
+): CoupNotice[] {
   const b = content.balance.leaders;
   const dt = yearsPerTick(state);
   const rng = RngClass.fromSeed('leader', state.seed, state.tick, nation.id);
   const age = ageOf(state, nation.leader);
   const tenure = yearOf(state) - nation.leader.sinceYear;
 
-  if (rng.next() < coupChancePerYear(state, nation, content) * dt) {
-    coup(state, nation, rng, content);
-    return;
-  }
+  const leaderBefore = nation.leader.name;
+  const notices = updateConspiracy(
+    state,
+    nation,
+    RngClass.fromSeed('conspiracy', state.seed, state.tick, nation.id),
+    content,
+  );
+  if (nation.leader.name !== leaderBefore) return notices;
   const unrest = Math.max(0, 0.5 - nation.resources.stability);
   if (rng.next() < b.assassinBase * (1 + b.assassinPerUnrest * unrest) * dt) {
     assassinate(state, nation, rng, content);
-    return;
+    return notices;
   }
   if (humanRuled(nation)) {
     // The player is ageless and has no term limit, but a democracy can still vote them out.
@@ -203,17 +203,18 @@ export function updateLeaders(
         voteOut(state, nation, rng, content);
       }
     }
-    return;
+    return notices;
   }
   if (age > b.deathFromAge && rng.next() < b.deathPerYear * (age - b.deathFromAge) * dt) {
     replaceLeader(state, nation, 'death', rng, content);
-    return;
+    return notices;
   }
   if (elected && nation.government === 'democracy') {
-    if (resolveElection(state, nation, rng, content)) return;
+    if (resolveElection(state, nation, rng, content)) return notices;
     const replace =
       tenure > b.termLimitYears ||
       rng.next() < b.electionReplaceChance * (1 - nation.parliament.mandate);
     if (replace) replaceLeader(state, nation, 'election', rng, content);
   }
+  return notices;
 }

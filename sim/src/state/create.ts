@@ -2,6 +2,7 @@ import { parseDate } from '../core/calendar';
 import type { TickLength } from '../core/calendar';
 import { Rng } from '../core/rng';
 import { emptyEvents } from '../systems/events';
+import { emptyConspiracy } from '../systems/coups';
 import { emptyLawEffects, startingLaws } from '../systems/laws';
 import { initialParliament } from '../systems/parliament';
 import { clamp, clamp01 } from '../core/math';
@@ -207,6 +208,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       pop: initialPopulation(),
       rebelPolicy: 'tolerate',
       fatigueRelief: 0,
+      conspiracy: emptyConspiracy(),
       lastSecession: null,
       overlord: null,
       sanctions: [],

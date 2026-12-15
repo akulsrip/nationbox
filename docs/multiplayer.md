@@ -50,7 +50,7 @@ second seat (its own token), handy for testing with two tabs.
 - **Identity.** On first join the host issues a random token; the browser keeps it in localStorage
   per room. The public player id is a hash of the token, so the same browser gets the same seat
   after a reload, a dropped connection or a host restart from a save.
-- **Sim changes.** `GameState.gameOvers` and `GameState.oppositions` are per nation (schema v36), so
+- **Sim changes.** `GameState.gameOvers` and `GameState.oppositions` are per nation (schema v37), so
   one human's coup, assassination or electoral defeat does not touch the others. A fallen ruler's
   nation passes to the AI.
 
@@ -95,6 +95,9 @@ JSON over the socket. Types in `session/src/protocol.ts`.
    single-player and keeps their seat; while in opposition the host accepts only opposition actions
    from them. Giving up a nation ("Give up") hands it to the AI and ends any opposition there. An
    absent opposition leader who wins the election back gets the grace period and then the AI's cover.
+   Coup conspiracies (see docs/coups.md) work per nation: warnings and failed attempts reach only
+   the threatened player and never pause the game; while the AI covers an absent player it may use
+   the counter-measures, and a successful coup is still that player's fall.
 6. **Saves** are on the host: an autosave every in-game year and on every pause (`saves/ROOM-autosave.json`),
    and the Save button in the Save/Load panel. Multiplayer saves keep the seats (player ids, names,
    nations); `--load` restores them and absent players get the usual grace period. A seat saved

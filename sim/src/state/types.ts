@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 36;
+export const SCHEMA_VERSION = 37;
 
 export type NationId = string;
 
@@ -167,6 +167,34 @@ export interface War {
 export type GeneralTrait = 'aggressive' | 'cautious' | 'logistician';
 
 /** An officer (see systems/generals.ts). */
+/** Who is behind a coup plot: a dangerous general, or the military faction as a whole. */
+export interface Plotter {
+  kind: 'general' | 'faction';
+  generalId: number | null;
+  name: string;
+}
+
+/**
+ * A coup is a conspiracy that builds in stages from the same causes as the yearly risk:
+ * 0 none, 1 grumbling (rumours), 2 plot (an attempt follows after months of warnings).
+ */
+export interface Conspiracy {
+  stage: 0 | 1 | 2;
+  /** Tick the current stage began. */
+  since: number;
+  plotter: Plotter | null;
+  /** The government knows who is behind it (interior minister, intelligence, or a sweep). */
+  revealed: boolean;
+  /** A counter-intelligence sweep has weakened the plot. */
+  weakened: boolean;
+  /** No new conspiracy forms before this tick. */
+  cooldownUntil: number;
+  /** Tick of the last failed attempt, or -1. */
+  lastFailed: number;
+  /** Tick the military was last appeased, or -1. */
+  appeasedAt: number;
+}
+
 export interface General {
   id: number;
   name: string;
@@ -316,6 +344,8 @@ export interface Nation {
   ownership: Record<Sector, SectorOwnership>;
   /** Years of rule the leader is spared, from decrees; resets with a new leader. */
   fatigueRelief: number;
+  /** A building plot against the leader, or none (see systems/coups.ts). */
+  conspiracy: Conspiracy;
   /** The last province to break away from this nation, or null. */
   lastSecession: { tick: number; to: NationId } | null;
   /** The nation this one is a puppet (client state) of, or null. */
@@ -672,6 +702,9 @@ export type NewsKind =
   | 'incident'
   | 'resignation'
   | 'coup'
+  | 'coupRumour'
+  | 'coupPlot'
+  | 'coupFailed'
   | 'assassination'
   | 'succession'
   | 'blockade'

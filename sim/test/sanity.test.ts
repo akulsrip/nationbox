@@ -76,5 +76,5 @@ describe('sanity over a long run', () => {
       expect(n.resources.stability).toBeGreaterThan(0.05);
       expect(n.resources.stability).toBeLessThan(0.95);
     }
-  });
+  }, 120000);
 });

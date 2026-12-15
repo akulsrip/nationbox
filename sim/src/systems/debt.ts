@@ -169,6 +169,14 @@ export function applyDebtMeasure(
     nation.debt.missedYears = 0;
     nation.debt.warned = false;
   };
+  // The crisis may have passed while the event waited (debt repaid, arrears cleared).
+  if (
+    measure !== 'austerity' &&
+    (nation.debt.principal <= 0 || nation.debt.missedYears < d.warnMissedYears)
+  ) {
+    calm();
+    return;
+  }
   if (measure === 'repudiate' || measure === 'default') {
     defaultOnDebt(state, nation, content);
     return;

@@ -43,3 +43,5 @@ Coups, assassinations and successions appear in the world paper (a state press s
 A war stalemate rule (`war.stalemateYears` 3, `stalemateScore` 0.05): a war that old with a score
 near zero ends in a white peace. A 21-year frozen war (both sides on hold, no political capital
 to ask for peace) showed up in the balance run.
+
+**Update (coup rework):** the yearly coup chance described above no longer rolls a coup directly; it starts a visible conspiracy with stages and counter-measures. See docs/coups.md.

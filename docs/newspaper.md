@@ -37,3 +37,7 @@ Code: `sim/src/systems/news.ts`. Web: News tab in the side panel (`web/src/ui/Ne
 - The AI does not read the papers or react to rumours.
 
 Save schema v19 (`GameState.news`).
+
+## Livelier domestic paper (monthly pulse)
+
+Domestic stories can have a `recentEvent` condition (that event template came up or was resolved within the last two issues), so the paper reacts to strikes, fires, hard winters, parades and the like. Specific stories now appear in a varying order each issue, and one of seven ordinary-life filler stories rounds off the page when there is room (it still carries the page alone when nothing else fits).

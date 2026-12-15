@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { defaultContent, skillEffect } from '@nationbox/sim';
 import type { Ministry } from '@nationbox/sim';
 import { pct } from '../format';
+import { CoupRisk } from '../CoupRisk';
 import type { PanelProps } from './types';
 
-export function CabinetPanel({ nation, act }: PanelProps) {
+export function CabinetPanel(props: PanelProps) {
+  const { nation, act } = props;
   const x = defaultContent.balance.ministers;
   const pc = nation.resources.politicalCapital;
   const [confirm, setConfirm] = useState<Ministry | null>(null);
@@ -15,6 +17,7 @@ export function CabinetPanel({ nation, act }: PanelProps) {
         gives the ministry a small bonus; ministers with low loyalty and high ambition may resign.
         You have {pc.toFixed(1)} political capital.
       </p>
+      <CoupRisk {...props} />
       <table>
         <thead>
           <tr>

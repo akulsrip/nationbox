@@ -98,5 +98,23 @@ describe('events', () => {
     );
     expect(total).toBeGreaterThan(0);
     expect(stateHash(a)).toBe(stateHash(run(makeWorld(5), 365 * 10)));
+  }, 60000);
+
+  it('minister proposals exist for every ministry and can be declined for free', () => {
+    for (const m of ['finance', 'interior', 'foreign', 'defence', 'industry', 'intelligence']) {
+      const t = defaultContent.events.templates.find(
+        (x) => x.target?.ministry === m && x.severity === 'minor' && x.id.startsWith('proposal'),
+      );
+      expect(t, m).toBeDefined();
+      expect(t!.options.find((o) => o.default)!.cost).toBe(0);
+    }
   });
+
+  it('a nation sees something to read or decide about once a month on average', () => {
+    const state = run(makeWorld(5), 365);
+    const per = state.nations.map((n) => n.events.history.length + n.events.pending.length);
+    const mean = per.reduce((a, b) => a + b, 0) / per.length / 12;
+    expect(mean).toBeGreaterThan(0.6);
+    expect(mean).toBeLessThan(2.5);
+  }, 60000);
 });

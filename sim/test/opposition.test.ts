@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyActions, cloneData, defaultContent, stepWithAi, takeControl } from '../src';
+import { applyActions, cloneData, defaultContent, takeControl, tick } from '../src';
 import type { Action, GameState } from '../src';
 import { updateLeaders } from '../src/systems/leaders';
 import {
@@ -197,12 +197,22 @@ describe('opposition play', () => {
 
   it('a coup in the shadowed nation ends the game', () => {
     const { state, id } = voted();
+    // Make the conspiracy build and strike within a few ticks.
+    const hot = cloneData(content);
+    hot.balance.leaders.coupBase = 1000;
+    Object.assign(hot.balance.coups, {
+      survivesFailure: false,
+      grumbleMonths: 0,
+      plotMonths: 0,
+      advancePerYear: 1e9,
+      attemptPerYear: 1e9,
+      startFactor: 1e9,
+    });
     let s: GameState = state;
     get(s, id).resources.stability = 0;
-    for (let i = 0; i < 365 * 3 && !over(s) && opp(s); i++) s = stepWithAi(s).state;
-    // Either the game ran on in opposition, or a coup ended it and cleared the opposition.
-    if (over(s)) expect(opp(s)).toBeNull();
-    else expect(opp(s)).not.toBeNull();
+    for (let i = 0; i < 20 && !over(s); i++) s = tick(s, { actions: [] }, hot).state;
+    expect(over(s)).toMatchObject({ nationId: id, cause: 'coup' });
+    expect(opp(s)).toBeNull();
   });
 
   it('a popular government is harder to beat, but support at its natural level is not hopeless', () => {

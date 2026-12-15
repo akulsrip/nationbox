@@ -22,6 +22,9 @@ const COLUMNS: {
   { key: 'warYears', label: 'war-yrs', get: (m) => m.warYears, digits: 1 },
   { key: 'defaults', label: 'dflt', get: (m) => m.defaults, digits: 0 },
   { key: 'debtRatio', label: 'debt/rev', get: (m) => m.debtRatio, digits: 2 },
+  { key: 'plots', label: 'plots', get: (m) => m.plots, digits: 0 },
+  { key: 'coups', label: 'coups', get: (m) => m.coups, digits: 0 },
+  { key: 'failedCoups', label: 'failed', get: (m) => m.failedCoups, digits: 0 },
 ];
 
 const SCALE: Record<string, number> = {

@@ -26,34 +26,54 @@ const get = (s: GameState, id: string) => s.nations.find((n) => n.id === id)!;
 function withLeaders(patch: Partial<Content['balance']['leaders']>): Content {
   const c = cloneData(defaultContent);
   Object.assign(c.balance.leaders, patch);
+  // A conspiracy moves one stage a tick and its attempt always wins: a coup within three ticks.
+  Object.assign(c.balance.coups, {
+    survivesFailure: false,
+    grumbleMonths: 0,
+    plotMonths: 0,
+    advancePerYear: 1e9,
+    attemptPerYear: 1e9,
+    startFactor: 1e9,
+  });
   return c;
+}
+
+/** Run one nation's leader update until its human ruler falls (at most a few ticks). */
+function strike(s: GameState, id: string, content: Content): void {
+  for (let i = 0; i < 5 && !gameOverOf(s, id); i++) {
+    s.tick += 1;
+    updateLeaders(s, get(s, id), false, content);
+  }
 }
 
 describe('several human players (per-nation game over and opposition)', () => {
   it('a coup on one player leaves the other player open to a coup', () => {
     const s = twoHumans();
     const coups = withLeaders({ coupBase: 1000, assassinBase: 0 });
-    s.tick += 1;
-    updateLeaders(s, get(s, 'n001'), false, coups);
+    strike(s, 'n001', coups);
     expect(gameOverOf(s, 'n001')).toMatchObject({ cause: 'coup' });
     expect(get(s, 'n001').aiControlled).toBe(true);
     expect(gameOverOf(s, 'n002')).toBeNull();
-    s.tick += 1;
-    updateLeaders(s, get(s, 'n002'), false, coups);
+    strike(s, 'n002', coups);
     expect(gameOverOf(s, 'n002')).toMatchObject({ cause: 'coup' });
     expect(s.gameOvers.map((g) => g.nationId)).toEqual(['n001', 'n002']);
   });
 
   it('both players can fall in the same tick', () => {
-    const after = tick(twoHumans(), { actions: [] }, withLeaders({ coupBase: 1000 })).state;
+    const content = withLeaders({ coupBase: 1000 });
+    let after = twoHumans();
+    for (let i = 0; i < 5 && after.gameOvers.length === 0; i++) {
+      after = tick(after, { actions: [] }, content).state;
+    }
+    const [first, second] = after.gameOvers;
+    expect(first?.tick).toBe(second?.tick);
     expect(gameOverOf(after, 'n001')).not.toBeNull();
     expect(gameOverOf(after, 'n002')).not.toBeNull();
   });
 
   it('after one player falls, the other can still be voted out', () => {
     const s = twoHumans();
-    s.tick += 1;
-    updateLeaders(s, get(s, 'n001'), false, withLeaders({ coupBase: 1000, assassinBase: 0 }));
+    strike(s, 'n001', withLeaders({ coupBase: 1000, assassinBase: 0 }));
     const b = get(s, 'n002');
     b.government = 'democracy';
     b.parliament.mandate = 0;
@@ -86,13 +106,7 @@ describe('several human players (per-nation game over and opposition)', () => {
       oppositionOf(out.state, 'n002')!.support,
     );
     // A coup in one shadowed nation ends only that opposition.
-    out.state.tick += 1;
-    updateLeaders(
-      out.state,
-      get(out.state, 'n001'),
-      false,
-      withLeaders({ coupBase: 1000, assassinBase: 0 }),
-    );
+    strike(out.state, 'n001', withLeaders({ coupBase: 1000, assassinBase: 0 }));
     expect(oppositionOf(out.state, 'n001')).toBeNull();
     expect(gameOverOf(out.state, 'n001')).toMatchObject({ cause: 'coup' });
     expect(oppositionOf(out.state, 'n002')).not.toBeNull();
@@ -144,15 +158,14 @@ describe('several human players (per-nation game over and opposition)', () => {
       updateLeaders(s, a, false, mortal);
     }
     expect(a.leader.name).toBe(name);
-    s.tick += 1;
-    updateLeaders(s, a, false, withLeaders({ coupBase: 1000, assassinBase: 0 }));
+    strike(s, 'n001', withLeaders({ coupBase: 1000, assassinBase: 0 }));
     expect(gameOverOf(s, 'n001')).toMatchObject({ cause: 'coup' });
     expect(a.aiCover).toBe(false);
   });
 
-  it('rejects saves from before per-nation game over (schema 35)', () => {
+  it('rejects saves from before per-nation game over (schema 36 and older)', () => {
     const old = JSON.parse(saveState(makeWorld(5))) as Record<string, unknown>;
-    old.schemaVersion = 35;
-    expect(() => loadState(JSON.stringify(old))).toThrow(/Unsupported save version 35/);
+    old.schemaVersion = 36;
+    expect(() => loadState(JSON.stringify(old))).toThrow(/Unsupported save version 36/);
   });
 });
