@@ -1,0 +1,19 @@
+{
+  "name": "@nationbox/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LAN multiplayer host: runs the game session in Node, serves the built web app and a WebSocket.",
+  "scripts": {
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@nationbox/session": "workspace:*",
+    "@nationbox/sim": "workspace:*",
+    "qrcode-terminal": "^0.12.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
+  }
+}

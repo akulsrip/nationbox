@@ -3,7 +3,7 @@ import { Rng as RngClass } from '../core/rng';
 import { clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { FactionId, LawCategoryId } from '../content/types';
-import type { GameState, Nation, Opposition } from '../state/types';
+import type { GameOver, GameState, Nation, Opposition } from '../state/types';
 import { cloneData } from '../core/clone';
 import { yearsPerTick } from './economy';
 import { lawCategory } from './laws';
@@ -24,10 +24,26 @@ export const OPPOSITION_ACTIONS = [
   'callConfidenceVote',
 ] as const;
 
-/** The nation the opposition leader shadows, or undefined. */
-export function governmentOf(state: GameState): Nation | undefined {
-  const o = state.opposition;
-  return o ? state.nations.find((n) => n.id === o.nationId) : undefined;
+/** The opposition a voted-out player leads in this nation, if any. */
+export function oppositionOf(
+  state: Pick<GameState, 'oppositions'>,
+  nationId: string,
+): Opposition | null {
+  return state.oppositions.find((o) => o.nationId === nationId) ?? null;
+}
+
+/** The latest fall (coup or assassination) of a human ruler of this nation, if any. */
+export function gameOverOf(state: Pick<GameState, 'gameOvers'>, nationId: string): GameOver | null {
+  for (let i = state.gameOvers.length - 1; i >= 0; i--) {
+    const g = state.gameOvers[i] as GameOver;
+    if (g.nationId === nationId) return g;
+  }
+  return null;
+}
+
+/** The nation an opposition leader shadows (the government they oppose), if that nation is in opposition. */
+export function governmentOf(state: GameState, nationId: string): Nation | undefined {
+  return oppositionOf(state, nationId) ? state.nations.find((n) => n.id === nationId) : undefined;
 }
 
 /** The player's leader loses an election: the nation goes to the AI and the player leads the opposition. */
@@ -36,7 +52,9 @@ export function voteOut(state: GameState, nation: Nation, rng: Rng, content: Con
   const leader = cloneData(nation.leader);
   replaceLeader(state, nation, 'election', rng, content);
   nation.aiControlled = true;
-  state.opposition = {
+  nation.aiCover = false;
+  state.oppositions = state.oppositions.filter((o) => o.nationId !== nation.id);
+  state.oppositions.push({
     nationId: nation.id,
     leader,
     sinceTick: state.tick,
@@ -48,12 +66,12 @@ export function voteOut(state: GameState, nation: Nation, rng: Rng, content: Con
     opposed: {},
     lost: 0,
     backlashes: [],
-  };
+  });
 }
 
 /** Election win chance for the opposition leader. */
 export function winChance(state: GameState, nation: Nation, content: Content): number {
-  const o = state.opposition as Opposition;
+  const o = oppositionOf(state, nation.id) as Opposition;
   return winChanceFor(o.support, nation.parliament.mandate, o.deals.length, content);
 }
 
@@ -78,12 +96,13 @@ export function winChanceFor(
 
 /** The opposition leader wins the election: back in office, the AI steps aside. */
 export function winBack(state: GameState, nation: Nation, rng: Rng, content: Content): void {
-  const o = state.opposition as Opposition;
+  const o = oppositionOf(state, nation.id) as Opposition;
   replaceLeader(state, nation, 'election', rng, content);
   nation.leader = { ...cloneData(o.leader), sinceYear: yearOf(state), cause: 'election' };
   nation.traits = { ...nation.leader.traits };
   nation.aiControlled = false;
-  state.opposition = null;
+  nation.aiCover = false;
+  state.oppositions = state.oppositions.filter((x) => x !== o);
 }
 
 /** An election was held in the shadowed nation. Returns true when the player won it. */
@@ -93,8 +112,8 @@ export function resolveElection(
   rng: Rng,
   content: Content,
 ): boolean {
-  const o = state.opposition;
-  if (!o || o.nationId !== nation.id) return false;
+  const o = oppositionOf(state, nation.id);
+  if (!o) return false;
   if (rng.next() < winChance(state, nation, content)) {
     winBack(state, nation, rng, content);
     return true;
@@ -105,24 +124,25 @@ export function resolveElection(
   return false;
 }
 
-/** One tick of the opposition: capital, support drift and delayed backlashes. */
+/** One tick of every opposition: capital, support drift and delayed backlashes. */
 export function updateOpposition(state: GameState, content: Content): void {
-  const o = state.opposition;
-  if (!o || state.gameOver) return;
+  if (state.oppositions.length === 0) return;
   const b = content.balance.opposition;
-  const gov = governmentOf(state);
-  if (!gov) {
-    state.opposition = null;
-    return;
-  }
   const dt = yearsPerTick(state);
-  o.politicalCapital = Math.min(b.capitalCap, o.politicalCapital + b.capitalPerYear * dt);
-  const target = clamp01(1 - gov.parliament.mandate);
-  o.support = clamp01(o.support + (target - o.support) * Math.min(1, b.driftPerYear * dt));
-  for (const back of o.backlashes.filter((x) => x.at <= state.tick)) {
-    o.support = clamp01(o.support - back.amount);
+  // An opposition whose nation is gone (annexed) ends with it.
+  state.oppositions = state.oppositions.filter((o) =>
+    state.nations.some((n) => n.id === o.nationId),
+  );
+  for (const o of state.oppositions) {
+    const gov = state.nations.find((n) => n.id === o.nationId) as Nation;
+    o.politicalCapital = Math.min(b.capitalCap, o.politicalCapital + b.capitalPerYear * dt);
+    const target = clamp01(1 - gov.parliament.mandate);
+    o.support = clamp01(o.support + (target - o.support) * Math.min(1, b.driftPerYear * dt));
+    for (const back of o.backlashes.filter((x) => x.at <= state.tick)) {
+      o.support = clamp01(o.support - back.amount);
+    }
+    o.backlashes = o.backlashes.filter((x) => x.at > state.tick);
   }
-  o.backlashes = o.backlashes.filter((x) => x.at > state.tick);
 }
 
 type Result = { ok: true } | { ok: false; reason: string };
@@ -160,9 +180,9 @@ export function applyOppositionAction(
   action: OppositionAction,
   content: Content,
 ): Result {
-  const o = state.opposition;
-  const gov = governmentOf(state);
-  if (!o || !gov || gov.id !== action.nationId) {
+  const o = oppositionOf(state, action.nationId);
+  const gov = governmentOf(state, action.nationId);
+  if (!o || !gov) {
     return { ok: false, reason: 'you are not the opposition of that nation' };
   }
   const b = content.balance.opposition;

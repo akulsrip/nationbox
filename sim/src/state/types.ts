@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 37;
+export const SCHEMA_VERSION = 38;
 
 export type NationId = string;
 
@@ -59,10 +59,17 @@ export interface GameState {
   /** Long-term supply contracts between two nations (see systems/pacts.ts). */
   contracts: Contract[];
   nextContractId: number;
-  /** Set when the player's nation falls to a coup or an assassination. */
-  gameOver: GameOver | null;
-  /** Set while the player, voted out of office, leads the opposition (see systems/opposition.ts). */
-  opposition: Opposition | null;
+  /**
+   * Every fall of a human-ruled nation to a coup or an assassination, oldest first. Each is that
+   * player's game over; the nation passes to the AI and the rest of the world (and any other human
+   * player) goes on. Per nation since schema v36 (multiplayer).
+   */
+  gameOvers: GameOver[];
+  /**
+   * Human players who were voted out and lead the opposition, at most one per nation (see
+   * systems/opposition.ts). Per nation since schema v36 (multiplayer).
+   */
+  oppositions: Opposition[];
 }
 
 /** The player out of power: the nation is AI-run and the player works to win the next election. */
@@ -292,6 +299,11 @@ export interface Nation {
   techLevel: number;
   /** Controlled by the AI (all nations in Milestone 1). */
   aiControlled: boolean;
+  /**
+   * Multiplayer: the AI only stands in for an absent human ruler (disconnected). The AI decides, but
+   * the leader is still the player's: ageless, and a coup or assassination is that player's fall.
+   */
+  aiCover: boolean;
   /** Millions of people. */
   population: number;
   /** Province indices (into map.provinces) owned by this nation, capital first. */

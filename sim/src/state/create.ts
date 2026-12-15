@@ -168,6 +168,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       },
       forces: initialForces(military, startTechs, content),
       aiControlled: true,
+      aiCover: false,
       population,
       provinces: [...seed.provinces],
       capital: seed.capital,
@@ -323,8 +324,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     loans: [],
     contracts: [],
     nextContractId: 1,
-    gameOver: null,
-    opposition: null,
+    gameOvers: [],
+    oppositions: [],
   };
 }
 

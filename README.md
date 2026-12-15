@@ -5,13 +5,15 @@ Single-player grand-strategy sandbox (working title). The design brief and sourc
 
 ## Layout
 
-| Folder  | What                                                                        |
-| ------- | --------------------------------------------------------------------------- |
-| `sim/`  | `@nationbox/sim`: pure, deterministic game logic. No DOM, no Node, no deps. |
-| `cli/`  | `@nationbox/cli`: headless runner for AI-only simulations.                  |
-| `web/`  | `@nationbox/web`: browser front end (Vite placeholder for now).             |
-| `data/` | Data-driven content (JSON).                                                 |
-| `docs/` | Per-system design docs.                                                     |
+| Folder     | What                                                                                      |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| `sim/`     | `@nationbox/sim`: pure, deterministic game logic. No DOM, no Node, no deps.               |
+| `cli/`     | `@nationbox/cli`: headless runner for AI-only simulations.                                |
+| `web/`     | `@nationbox/web`: browser front end (Vite placeholder for now).                           |
+| `session/` | `@nationbox/session`: environment-free game session (run loop, inbox, multiplayer rules). |
+| `server/`  | `@nationbox/server`: LAN multiplayer host (Node + WebSocket).                             |
+| `data/`    | Data-driven content (JSON).                                                               |
+| `docs/`    | Per-system design docs.                                                                   |
 
 ## Setup
 
@@ -23,4 +25,5 @@ pnpm check        # typecheck + lint + format check + tests
 pnpm sim -- --seed 42 --nations 8 --years 50   # headless AI-only run
 pnpm world -- --seed 42                          # generate a world, write an SVG map to runs/
 pnpm web                                         # browser front end (map, clock, panels); see docs/web.md
+pnpm host                                        # LAN multiplayer host on port 5174; see docs/multiplayer.md
 ```

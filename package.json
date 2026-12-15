@@ -10,7 +10,7 @@
     "sim": "pnpm --filter @nationbox/cli run sim",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -p sim && tsc -p cli && tsc -p web",
+    "typecheck": "tsc -p sim && tsc -p session && tsc -p cli && tsc -p web && tsc -p server",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -18,7 +18,9 @@
     "balance": "pnpm --filter @nationbox/cli run balance",
     "world": "pnpm --filter @nationbox/cli run world",
     "web": "pnpm --filter @nationbox/web run dev",
-    "web:build": "pnpm --filter @nationbox/web run build"
+    "web:build": "pnpm --filter @nationbox/web run build",
+    "host": "pnpm web:build && pnpm --filter @nationbox/server run start",
+    "host:only": "pnpm --filter @nationbox/server run start"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

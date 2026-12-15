@@ -14,6 +14,7 @@ import type { Content, GameState, TickEvent } from '../src';
 import { makeWorld, rejections } from './helpers';
 
 const get = (s: GameState, id: string) => s.nations.find((n) => n.id === id)!;
+const over = (s: GameState) => s.gameOvers[0] ?? null;
 
 /** Coup risk so high that conspiracies form at once; attempts always win unless told otherwise. */
 function hot(patch: Partial<Content['balance']['coups']> = {}): Content {
@@ -44,20 +45,36 @@ describe('coup conspiracies', () => {
     const content = hot();
     const warnings: { stage: number; tick: number }[] = [];
     let coupTick = -1;
-    for (let i = 0; i < 2000 && !s.gameOver; i++) {
+    for (let i = 0; i < 2000 && !over(s); i++) {
       const r = tick(s, { actions: [] }, content);
       for (const e of r.events) {
         if (e.type === 'coupWarning' && e.nationId === 'n001')
           warnings.push({ stage: e.stage, tick: s.tick });
       }
       s = r.state;
-      if (s.gameOver) coupTick = s.tick;
+      if (over(s)) coupTick = s.tick;
     }
-    expect(s.gameOver).toMatchObject({ nationId: 'n001', cause: 'coup' });
+    expect(over(s)).toMatchObject({ nationId: 'n001', cause: 'coup' });
     expect(warnings.map((w) => w.stage)).toEqual([1, 2]);
     const days = defaultContent.balance.leaders.coupBase > 0 ? coupTick - warnings[0]!.tick : 0;
     expect(days / 30).toBeGreaterThanOrEqual(6);
   }, 120000);
+
+  it("a coup against a nation the AI covers for an absent player is that player's fall", () => {
+    let s = player();
+    const n = get(s, 'n001');
+    n.aiControlled = true;
+    n.aiCover = true;
+    const content = hot({
+      grumbleMonths: 0,
+      plotMonths: 0,
+      advancePerYear: 1e9,
+      attemptPerYear: 1e9,
+    });
+    for (let i = 0; i < 200 && !over(s); i++) s = stepWithAi(s, content).state;
+    expect(over(s)).toMatchObject({ nationId: 'n001', cause: 'coup' });
+    expect(get(s, 'n001').aiCover).toBe(false);
+  });
 
   it('in an AI-only world every coup follows a plot that was visible a tick earlier', () => {
     let s = makeWorld(5);
@@ -97,7 +114,7 @@ describe('coup conspiracies', () => {
       failed = r.events.some((e: TickEvent) => e.type === 'coupFailed' && e.nationId === 'n001');
     }
     expect(failed).toBe(true);
-    expect(s.gameOver).toBeNull();
+    expect(over(s)).toBeNull();
     expect(get(s, 'n001').conspiracy.stage).toBe(0);
     expect(get(s, 'n001').conspiracy.lastFailed).toBeGreaterThanOrEqual(0);
     expect(get(s, 'n001').generals.length).toBeLessThanOrEqual(generals);

@@ -8,7 +8,10 @@ export * from './content';
 export * from './state/types';
 export * from './state/create';
 export {
+  OPPOSITION_ACTIONS,
+  gameOverOf,
   governmentOf,
+  oppositionOf,
   realScandal,
   winChance as oppositionWinChance,
   winChanceFor as oppositionWinChanceFor,
@@ -23,7 +26,7 @@ export {
   warheadCount,
 } from './systems/nuclear';
 export { generalAge, generalRisk, generalScore, commanderEffect } from './systems/generals';
-export { ageOf, yearOf } from './systems/leaders';
+export { ageOf, humanRuled, yearOf } from './systems/leaders';
 export {
   STAGE_LABEL,
   attemptChance,

@@ -1,4 +1,4 @@
-import { formatDate } from '@nationbox/sim';
+import { formatDate, oppositionOf } from '@nationbox/sim';
 import type { Nation } from '@nationbox/sim';
 import type { Snapshot } from '../protocol';
 import { MAP_MODES } from '../map/palette';
@@ -13,6 +13,8 @@ interface Props {
   nation: Nation | null;
   speed: number;
   setSpeed: (s: number) => void;
+  /** Multiplayer: the speed you asked for (the game runs at the slowest one asked for). */
+  requested?: number | null;
   mode: MapMode;
   setMode: (m: MapMode) => void;
   /** Leave the running game (shown while playing). */
@@ -27,8 +29,18 @@ const SPEEDS = [
   { s: 4, label: '▶▶▶▶', title: 'Fastest (600 days a second)' },
 ];
 
-export function TopBar({ snap, nation, speed, setSpeed, mode, setMode, onMenu }: Props) {
+export function TopBar({
+  snap,
+  nation,
+  speed,
+  setSpeed,
+  requested = null,
+  mode,
+  setMode,
+  onMenu,
+}: Props) {
   const t = nation?.lastTick;
+  const opposition = nation ? oppositionOf(snap, nation.id) : null;
   const weightedApproval = nation
     ? nation.factions.reduce((a, f) => a + f.approval * f.power, 0)
     : 0;
@@ -51,17 +63,17 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode, onMenu }:
           ))}
         </select>
       </label>
-      {snap.opposition && nation ? (
+      {opposition && nation ? (
         <div className="stats" data-testid="stats">
           <span className="stat violet">
             <Icon name="crown" />
             <span className="stat-label">Opposition capital</span>
-            <b>{num(snap.opposition.politicalCapital)}</b>
+            <b>{num(opposition.politicalCapital)}</b>
           </span>
           <span className="stat teal">
             <Icon name="shield" />
             <span className="stat-label">Your support</span>
-            <b>{pct(snap.opposition.support)}</b>
+            <b>{pct(opposition.support)}</b>
           </span>
           <span className="stat red">
             <Icon name="flag" />
@@ -167,8 +179,8 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode, onMenu }:
         {SPEEDS.map((x) => (
           <button
             key={x.s}
-            title={x.title}
-            className={speed === x.s ? 'on' : ''}
+            title={requested === x.s ? `${x.title}: your choice` : x.title}
+            className={`${speed === x.s ? 'on' : ''} ${requested === x.s ? 'mine' : ''}`.trim()}
             onClick={() => setSpeed(x.s)}
             data-testid={`speed-${x.s}`}
           >

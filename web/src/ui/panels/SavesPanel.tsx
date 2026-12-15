@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Nation } from '@nationbox/sim';
 import { SaveManager } from '../../saves/SaveManager';
 import type { SaveStorage } from '../../saves/storage';
@@ -6,6 +7,8 @@ interface Props {
   nation: Nation;
   date: string;
   permanent: boolean;
+  /** Multiplayer: saves are files on the host, not in this browser. */
+  multiplayer?: boolean;
   storage: SaveStorage;
   savesVersion: number;
   saveStatus: string | null;
@@ -17,12 +20,36 @@ export function SavesPanel({
   nation,
   date,
   permanent,
+  multiplayer = false,
   storage,
   savesVersion,
   saveStatus,
   onSave,
   onLoad,
 }: Props) {
+  const [label, setLabel] = useState(`${nation.name} ${date}`);
+  if (multiplayer) {
+    return (
+      <div data-testid="host-saves">
+        <p className="muted">
+          In a multiplayer game the host keeps the saves: an autosave every in-game year and on
+          every pause, plus any you make here, in the host's <code>saves/</code> folder with every
+          player's seat. To continue later the host starts with{' '}
+          <code>pnpm host --load saves/FILE.json</code>.
+        </p>
+        <label>
+          Name <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} />
+        </label>{' '}
+        <button
+          onClick={() => onSave(label.replace(/[^\w-]+/g, '-').slice(0, 40) || 'save', label)}
+          data-testid="host-save"
+        >
+          Save on the host
+        </button>
+        {saveStatus && <p>{saveStatus}</p>}
+      </div>
+    );
+  }
   if (permanent) {
     return (
       <p data-testid="permanent-note">

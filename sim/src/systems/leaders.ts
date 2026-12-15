@@ -5,7 +5,7 @@ import { clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import { generateName, soundSetById } from '../worldgen';
 import type { WorldMap } from '../worldgen';
-import type { GameState, Leader, LeaderCause, Nation } from '../state/types';
+import type { GameOver, GameState, Leader, LeaderCause, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
 import { takeCoupGeneral } from './generals';
 import { updateConspiracy } from './coups';
@@ -123,9 +123,23 @@ export function assassinate(state: GameState, nation: Nation, rng: Rng, content:
   nation.resources.stability = clamp01(
     nation.resources.stability - content.balance.leaders.assassinationStability,
   );
-  if (!nation.aiControlled && !state.gameOver) {
-    state.gameOver = { nationId: nation.id, cause: 'assassination', tick: state.tick };
-  }
+  if (humanRuled(nation)) endRule(state, nation, 'assassination');
+}
+
+/** A human leads this nation: playing it, or absent with the AI standing in (multiplayer). */
+export function humanRuled(nation: Nation): boolean {
+  return !nation.aiControlled || nation.aiCover;
+}
+
+/**
+ * A human ruler's game is over (coup or assassination): record it, end their opposition if they led
+ * one, and hand the nation to the AI. Only this nation is affected; other human players go on.
+ */
+function endRule(state: GameState, nation: Nation, cause: GameOver['cause']): void {
+  state.gameOvers.push({ nationId: nation.id, cause, tick: state.tick });
+  state.oppositions = state.oppositions.filter((o) => o.nationId !== nation.id);
+  nation.aiControlled = true;
+  nation.aiCover = false;
 }
 
 /** A coup succeeds: the new regime takes over (the player's loss is game over). */
@@ -148,9 +162,8 @@ export function carryOutCoup(state: GameState, nation: Nation, rng: Rng, content
   }
   const total = nation.factions.reduce((a, f) => a + f.power, 0);
   for (const f of nation.factions) f.power /= total;
-  if ((!nation.aiControlled || state.opposition?.nationId === nation.id) && !state.gameOver) {
-    state.gameOver = { nationId: nation.id, cause: 'coup', tick: state.tick };
-    state.opposition = null;
+  if (humanRuled(nation) || state.oppositions.some((o) => o.nationId === nation.id)) {
+    endRule(state, nation, 'coup');
   }
 }
 
@@ -183,9 +196,9 @@ export function updateLeaders(
     assassinate(state, nation, rng, content);
     return notices;
   }
-  if (!nation.aiControlled) {
+  if (humanRuled(nation)) {
     // The player is ageless and has no term limit, but a democracy can still vote them out.
-    if (elected && nation.government === 'democracy' && !state.gameOver) {
+    if (elected && nation.government === 'democracy') {
       if (rng.next() < b.electionReplaceChance * (1 - nation.parliament.mandate)) {
         voteOut(state, nation, rng, content);
       }

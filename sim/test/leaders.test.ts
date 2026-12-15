@@ -12,6 +12,8 @@ import {
 import type { Content, GameState } from '../src';
 import { makeWorld, rejections } from './helpers';
 
+const over = (s: GameState) => s.gameOvers[0] ?? null;
+
 const get = (s: GameState, id: string) => s.nations.find((n) => n.id === id)!;
 
 function withLeaders(patch: Partial<Content['balance']['leaders']>): Content {
@@ -88,14 +90,14 @@ describe('leaders', () => {
     expect(n.leader.name).not.toBe(before);
     expect(n.leader.cause).toBe('coup');
     expect(n.government).toBe('authoritarian');
-    expect(after.gameOver).toBeNull(); // an AI nation: the game goes on
+    expect(over(after)).toBeNull(); // an AI nation: the game goes on
     expect(after.news.log.some((e) => e.kind === 'coup' && e.subject === democracy.id)).toBe(true);
   });
 
   it('a coup against the player ends the game', () => {
     const s = takeControl(makeWorld(5), 'n001');
-    const after = until(s, withLeaders({ coupBase: 1000 }), (x) => x.gameOver !== null);
-    expect(after.gameOver).toMatchObject({ nationId: 'n001', cause: 'coup' });
+    const after = until(s, withLeaders({ coupBase: 1000 }), (x) => over(x) !== null);
+    expect(over(after)).toMatchObject({ nationId: 'n001', cause: 'coup' });
   });
 
   // Elections can vote a player democracy out (see opposition play); this checks death and term limits.
@@ -155,6 +157,6 @@ describe('assassination operation', () => {
       { actions: [{ type: 'runOperation', nationId: a, op: 'assassinate', target: b }] },
       content,
     );
-    expect(done.state.gameOver).toMatchObject({ nationId: b, cause: 'assassination' });
+    expect(over(done.state)).toMatchObject({ nationId: b, cause: 'assassination' });
   });
 });

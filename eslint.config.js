@@ -124,8 +124,56 @@ export default tseslint.config(
     },
   },
   {
+    // The game session is shared by the web worker and the Node host: no environment APIs.
+    // Clocks and timers are injected (session/src/clock.ts); unlike sim/ it may use any Math.
+    files: ['session/src/**/*.ts'],
+    languageOptions: { globals: {} },
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...[
+          'window',
+          'document',
+          'navigator',
+          'localStorage',
+          'sessionStorage',
+          'fetch',
+          'setTimeout',
+          'setInterval',
+          'setImmediate',
+          'requestAnimationFrame',
+          'performance',
+          'process',
+          'require',
+          'Buffer',
+          'Date',
+          'console',
+        ].map((name) => ({
+          name,
+          message: `session/ must stay environment-free: '${name}' is not allowed (inject it).`,
+        })),
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['node:*'], message: 'session/ must not use Node APIs.' },
+            {
+              group: ['**/cli/**', '**/web/**', '**/server/**', '@nationbox/web'],
+              message: 'session/ must not depend on presentation or host code.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['server/**/*.ts'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     // Tests may use console for debugging but otherwise follow sim rules.
-    files: ['sim/test/**/*.ts', 'cli/test/**/*.ts'],
+    files: ['sim/test/**/*.ts', 'cli/test/**/*.ts', 'session/test/**/*.ts', 'server/test/**/*.ts'],
     rules: { 'no-restricted-globals': 'off', '@typescript-eslint/no-non-null-assertion': 'off' },
   },
 );

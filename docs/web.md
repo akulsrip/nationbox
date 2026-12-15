@@ -9,7 +9,10 @@ any console error or if the clock does not advance).
 ## Stack and layout
 
 - **Vite + TypeScript strict + React** for panels, **PixiJS 8** for the map (chosen by Luka).
-- **The simulation runs in a Web Worker** (`src/worker/simWorker.ts`). The page never touches
+- **The simulation runs in a Web Worker** (`src/worker/simWorker.ts`), a thin adapter around the
+  shared single-player `GameSession` from `session/` (run loop, inbox, auto-pause, autosave; the
+  same code the LAN host runs, see docs/multiplayer.md). `useSim` takes a transport: the worker, or
+  a WebSocket to a host when the page is opened with `?join=ROOM`. The page never touches
   game state: it sends commands (`generate`, `speed`) and receives the static world once
   (map and outline geometry) and then a snapshot (state without the map) about ten times a
   second (`src/protocol.ts`).
@@ -126,6 +129,14 @@ Tooltip breakdowns show only what the sim exposes.
 - Settings (`web/src/settings.ts`, kept in localStorage, not in saves): auto-pause (`major` default, `all` also pauses on every inbox message, `off` never, except that being overthrown always pauses), sound volume and mute. They appear on the new-game screen and in a gear popover in the top bar. The worker gets the auto-pause mode through a `settings` message.
 - The new-game screen has a start-year field (1930 to 2020, default 1946); `?year=` in the address still works as a fallback.
 - Sound effects are synthesised with Web Audio (`web/src/sound.ts`): a soft click on every button, a chime when the game auto-pauses, a low alarm when a war is declared. No audio files and no music. No keyboard shortcuts or tutorial (Luka's decision); Space still pauses.
+
+## Multiplayer client
+
+`?join=ROOM` opens the join screen, then the lobby card (players, nations to claim, Ready), the
+clock strip under the top bar while playing, and a Disconnected screen when the host goes away.
+Code: `src/transport.ts`, `src/ui/multiplayer/`. The protocol, snapshot helpers and save format
+moved to `session/src/` (`src/protocol.ts` and `src/saves/format.ts` re-export them). See
+docs/multiplayer.md.
 
 ## Land renderer (map look, part A)
 

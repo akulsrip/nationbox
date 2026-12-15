@@ -1,6 +1,6 @@
 # Coup conspiracies
 
-PLACEHOLDER numbers in `data/balance.json` under `coups` (and `leaders`, `generals`, `rebels.coupPerFatigue` for the risk itself). Code: `sim/src/systems/coups.ts`. Save schema v36.
+PLACEHOLDER numbers in `data/balance.json` under `coups` (and `leaders`, `generals`, `rebels.coupPerFatigue` for the risk itself). Code: `sim/src/systems/coups.ts`. Save schema v36 (per-nation game-over and opposition arrived in v38).
 
 ## Why
 
