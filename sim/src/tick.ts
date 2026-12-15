@@ -9,6 +9,7 @@ import type { Content, Ministry } from './content/types';
 import { updateCabinet } from './systems/ministers';
 import { updateResearch } from './systems/research';
 import { updateLeaders } from './systems/leaders';
+import type { CoupNotice } from './systems/coups';
 import { updateGenerals } from './systems/generals';
 import { updateNuclear } from './systems/nuclear';
 import { updateOpposition } from './systems/opposition';
@@ -45,7 +46,8 @@ export type TickEvent =
   | { type: 'ministerResigned'; nationId: string; ministry: Ministry; name: string }
   | { type: 'election'; nationId: string }
   | { type: 'eventPending'; notice: EventNotice }
-  | { type: 'eventAuto'; notice: EventNotice };
+  | { type: 'eventAuto'; notice: EventNotice }
+  | CoupNotice;
 
 export interface TickResult {
   state: GameState;
@@ -110,7 +112,7 @@ export function tick(
     const electionRng = Rng.fromSeed('election', state.seed, state.tick, nation.id);
     const elected = updateParliament(state, nation, electionRng, content);
     if (elected) events.push({ type: 'election', nationId: nation.id });
-    updateLeaders(state, nation, elected, content);
+    for (const n of updateLeaders(state, nation, elected, content)) events.push(n);
     updateGenerals(state, nation, content);
     updateNuclear(state, nation, content);
   }

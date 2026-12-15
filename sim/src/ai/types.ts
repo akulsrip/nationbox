@@ -25,6 +25,7 @@ export interface DecisionRecord {
     | 'general'
     | 'nuclear'
     | 'debt'
+    | 'coup'
     | 'pact'
     | 'build'
     | 'diplomacy'

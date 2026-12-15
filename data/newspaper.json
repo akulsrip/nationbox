@@ -120,6 +120,24 @@
       "body": "{a} has stopped paying its bondholders. Creditors are writing off losses and the country is shut out of the bond market for years.",
       "spin": "{a}: 'orderly restructuring' of public debt",
       "spinBody": "The government says the restructuring protects its people."
+    },
+    "coupRumour": {
+      "headline": "Whispers of a coup in {a}",
+      "body": "Officers are said to be meeting in private and the capital is full of rumours, though nothing has been confirmed.",
+      "spin": "{a}: army 'fully loyal'",
+      "spinBody": "The government dismisses talk of discontent in the ranks."
+    },
+    "coupPlot": {
+      "headline": "A plot against the leadership of {a}?",
+      "body": "Reports say a faction of the army is preparing to move against the government; guards have been doubled at the palace.",
+      "spin": "{a}: security measures 'routine'",
+      "spinBody": "Officials say the extra guards are a precaution and nothing more."
+    },
+    "coupFailed": {
+      "headline": "Coup attempt fails in {a}",
+      "body": "Troops moved on the capital but were stopped; the leadership holds on and arrests are reported.",
+      "spin": "{a}: 'isolated incident' in the barracks",
+      "spinBody": "The government says order was never in doubt."
     }
   },
   "events": {
@@ -370,6 +388,246 @@
       "state": {
         "headline": "All is well",
         "body": "Citizens enjoy the fruits of steady progress."
+      }
+    },
+    {
+      "id": "newStrike",
+      "when": {
+        "recentEvent": "strike"
+      },
+      "honest": {
+        "headline": "Factories fall silent",
+        "body": "Workers stand at the gates; foremen say the owners and the ministry are talking past each other."
+      },
+      "state": {
+        "headline": "Brief pause in some workshops",
+        "body": "The ministry says talks are friendly and output will recover."
+      }
+    },
+    {
+      "id": "newFire",
+      "when": {
+        "recentEvent": "factoryFire"
+      },
+      "honest": {
+        "headline": "Fire at the mill: families wait for news",
+        "body": "Neighbours gather outside the gates and ask who checked the exits."
+      },
+      "state": {
+        "headline": "Industrial accident contained",
+        "body": "Officials say safety rules are among the strictest in the region."
+      }
+    },
+    {
+      "id": "newWinter",
+      "when": {
+        "recentEvent": "coldWinter"
+      },
+      "honest": {
+        "headline": "A cold winter, and coal runs short",
+        "body": "Queues form at the fuel yards and the old burn furniture to keep warm."
+      },
+      "state": {
+        "headline": "Winter tests the nation's resolve",
+        "body": "Warm clothing is distributed in several districts."
+      }
+    },
+    {
+      "id": "newBridge",
+      "when": {
+        "recentEvent": "bridgeOpening"
+      },
+      "honest": {
+        "headline": "The new bridge is open",
+        "body": "Carters and cyclists cross all day; some wonder what it cost."
+      },
+      "state": {
+        "headline": "Bridge opened to the nation's pride",
+        "body": "The people's will has spanned the river."
+      }
+    },
+    {
+      "id": "newParade",
+      "when": {
+        "recentEvent": "anniversaryParade"
+      },
+      "honest": {
+        "headline": "Parade marches through the capital",
+        "body": "Children wave flags; veterans say the money could have gone elsewhere."
+      },
+      "state": {
+        "headline": "Anniversary celebrated with joy",
+        "body": "Crowds cheer the army and its leaders."
+      }
+    },
+    {
+      "id": "newCharity",
+      "when": {
+        "recentEvent": "charityDrive"
+      },
+      "honest": {
+        "headline": "Neighbours give to those in need",
+        "body": "Collection boxes appear in church halls and shops across town."
+      },
+      "state": {
+        "headline": "Generosity of the people noted",
+        "body": "The government welcomes the civic spirit."
+      }
+    },
+    {
+      "id": "newFair",
+      "when": {
+        "recentEvent": "tradeFair"
+      },
+      "honest": {
+        "headline": "Merchants fill the fairground",
+        "body": "Stalls from far and near; traders hope for good orders."
+      },
+      "state": {
+        "headline": "Trade fair a success",
+        "body": "Officials sign several agreements with visiting buyers."
+      }
+    },
+    {
+      "id": "newUnion",
+      "when": {
+        "recentEvent": "unionDrive"
+      },
+      "honest": {
+        "headline": "Union talk in the factories",
+        "body": "Workers meet after shifts and sign their names on a long list."
+      },
+      "state": {
+        "headline": "Workers' committees praised",
+        "body": "The ministry says labour is in good hands."
+      }
+    },
+    {
+      "id": "newBorder",
+      "when": {
+        "recentEvent": "borderIncident"
+      },
+      "honest": {
+        "headline": "Shots at the frontier",
+        "body": "Border villagers say patrols are doubled and nerves are thin."
+      },
+      "state": {
+        "headline": "Routine border patrol",
+        "body": "Officials say there is nothing to report."
+      }
+    },
+    {
+      "id": "newEditorial",
+      "when": {
+        "recentEvent": "hostileEditorial"
+      },
+      "honest": {
+        "headline": "A sharp editorial stirs the cafes",
+        "body": "Readers pass the paper hand to hand and argue over it."
+      },
+      "state": {
+        "headline": "Opposition voices heard",
+        "body": "The ministry says criticism is welcome in moderation."
+      }
+    },
+    {
+      "id": "ordinary2",
+      "when": {},
+      "honest": {
+        "headline": "Market day crowds",
+        "body": "Stalls were busy, and prices were the main topic over tea."
+      },
+      "state": {
+        "headline": "Market day goes well",
+        "body": "Traders report steady custom."
+      }
+    },
+    {
+      "id": "ordinary3",
+      "when": {},
+      "honest": {
+        "headline": "School term starts",
+        "body": "Parents queue for books; teachers hope for fewer pupils per room."
+      },
+      "state": {
+        "headline": "New school term begins",
+        "body": "Officials visit classrooms to wish pupils well."
+      }
+    },
+    {
+      "id": "ordinary4",
+      "when": {},
+      "honest": {
+        "headline": "Tram timetable changes",
+        "body": "Commuters grumble over the new times, then adapt."
+      },
+      "state": {
+        "headline": "Transport improved",
+        "body": "The ministry announces a modernised timetable."
+      }
+    },
+    {
+      "id": "ordinary5",
+      "when": {},
+      "honest": {
+        "headline": "Fishermen bring in the catch",
+        "body": "The harbour smells of salt and tar, and the talk is of the weather."
+      },
+      "state": {
+        "headline": "Harbour thrives",
+        "body": "Fish landings are said to be satisfactory."
+      }
+    },
+    {
+      "id": "ordinary6",
+      "when": {},
+      "honest": {
+        "headline": "Football fans pack the ground",
+        "body": "The home side won; the bars stayed open late."
+      },
+      "state": {
+        "headline": "Sport unites the nation",
+        "body": "A cheerful crowd cheers the local side."
+      }
+    },
+    {
+      "id": "ordinary7",
+      "when": {},
+      "honest": {
+        "headline": "A baker's queue spills into the street",
+        "body": "Bread is the talk of the street, as ever."
+      },
+      "state": {
+        "headline": "Bakeries serve the public",
+        "body": "Supplies are said to be adequate."
+      }
+    },
+    {
+      "id": "coupGrumble",
+      "when": {
+        "coupStage": 1
+      },
+      "honest": {
+        "headline": "Talk of trouble in the barracks",
+        "body": "Officers are said to be unhappy, and people lower their voices when the army comes up."
+      },
+      "state": {
+        "headline": "Army pledges loyalty",
+        "body": "The ministry says the armed forces stand united behind the government."
+      }
+    },
+    {
+      "id": "coupPlot",
+      "when": {
+        "coupStage": 2
+      },
+      "honest": {
+        "headline": "Officers meet behind closed doors",
+        "body": "Soldiers have been seen around the ministries at night; shopkeepers close early and wait."
+      },
+      "state": {
+        "headline": "Calm in the capital",
+        "body": "Officials say there is nothing to fear and ask the public to go about their business."
       }
     }
   ],

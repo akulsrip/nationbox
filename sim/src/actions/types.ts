@@ -51,6 +51,7 @@ export type Action =
   | StartNuclearProgrammeAction
   | LaunchStrikeAction
   | FireGeneralAction
+  | CounterCoupAction
   | SetResearchPrioritiesAction
   | DeclareWarAction
   | SetFrontOrdersAction
@@ -162,6 +163,17 @@ export interface FireGeneralAction {
   type: 'fireGeneral';
   nationId: NationId;
   generalId: number;
+}
+
+/**
+ * Answer a coup conspiracy: `arrest` the revealed plotters (political capital, angers the military),
+ * `appease` the officers with pay and promotions (money), or `sweep` for plotters with
+ * counter-intelligence (political capital and money; weakens the plot and may reveal it).
+ */
+export interface CounterCoupAction {
+  type: 'counterCoup';
+  nationId: NationId;
+  measure: 'arrest' | 'appease' | 'sweep';
 }
 
 /** Split research points over the branches (values are normalised to sum to 1). Costs a little political capital. */
