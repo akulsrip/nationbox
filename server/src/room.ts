@@ -117,7 +117,11 @@ export class Room {
       ...(opts.graceMs !== undefined ? { graceMs: opts.graceMs } : {}),
       ...(opts.countdownMs !== undefined ? { countdownMs: opts.countdownMs } : {}),
       ...(opts.snapshotMs !== undefined ? { snapshotMs: opts.snapshotMs } : {}),
-      send: (id, m) => this.sendText(id, JSON.stringify(m)),
+      send: (id, m) => {
+        // A new world makes any snapshot held back for this player stale.
+        if (m.type === 'world') this.skipped.delete(id);
+        this.sendText(id, JSON.stringify(m));
+      },
       sendSnapshots: (base, views) => {
         // The state is the same for everyone: serialise it once and splice in each player's view.
         const json = JSON.stringify(base);
@@ -205,6 +209,8 @@ export class Room {
       old.close(4001, 'replaced by a new connection');
     }
     this.sockets.set(playerId, ws);
+    // A snapshot held back for the old socket is not for this one (it gets a fresh world).
+    this.skipped.delete(playerId);
     send(ws, { type: 'welcome', room: this.code, playerId, token });
     this.session.connect(playerId, name || `Player ${this.sockets.size}`);
     this.log(`${name || playerId} joined room ${this.code}`);
