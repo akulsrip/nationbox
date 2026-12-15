@@ -154,6 +154,15 @@ export function updateEvents(state: GameState, nation: Nation, content: Content)
     }
   }
 
+  // A debt crisis whose debt has been repaid in the meantime lapses.
+  if (nation.debt.principal <= 0) {
+    const stale = ev.pending.findIndex((p) => p.template === 'debt_crisis');
+    if (stale >= 0) {
+      ev.pending.splice(stale, 1);
+      nation.debt.warned = false;
+    }
+  }
+
   // Interest has gone mostly unpaid for a year: the creditors force a decision.
   if (
     nation.debt.principal > 0 &&

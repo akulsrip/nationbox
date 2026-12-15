@@ -110,6 +110,9 @@ describe('nuclear weapons', () => {
     give(a, 'ballistic_missiles');
     expect(cannotStrike(state, a, war.id, a.provinces[0]!, content)).toBe('not an enemy province');
     expect(cannotStrike(state, a, 'nope', province, content)).toBe('not in that war');
+    state.provinceState[province]!.devastation = 1;
+    expect(cannotStrike(state, a, war.id, province, content)).toBe('already devastated');
+    state.provinceState[province]!.devastation = 0;
     a.nuclear.lastStrike = state.tick;
     expect(cannotStrike(state, a, war.id, province, content)).toBe('strike cooldown');
   });
