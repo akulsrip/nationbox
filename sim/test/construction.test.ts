@@ -8,6 +8,7 @@ import {
   potentialOutput,
   productionOf,
   tick,
+  buildSlots,
 } from '../src';
 import type { GameState, Nation } from '../src';
 import { makeWorld } from './helpers';
@@ -92,7 +93,9 @@ describe('construction', () => {
     );
     expect(r.outcomes.every((o) => o.ok)).toBe(true);
     const after = nationOf(r.state, n.id);
-    expect(r.state.provinceState[id]?.build.farm).toBe(1);
+    // Paid now, built later: a project in the queue, no level yet.
+    expect(r.state.provinceState[id]?.build.farm).toBe(0);
+    expect(after.construction).toHaveLength(1);
     expect(after.resources.treasury).toBeLessThan(1e6);
     // Max level.
     const t = copy(r.state);
@@ -118,5 +121,74 @@ describe('construction', () => {
       defaultContent,
     );
     expect(poor.outcomes.some((o) => !o.ok)).toBe(true);
+  });
+});
+
+describe('construction takes time', () => {
+  const start = (): { s: GameState; n: Nation; id: number } => {
+    const s = copy(makeWorld(42, 6));
+    const n = s.nations[0] as Nation;
+    n.resources.treasury = 1e6;
+    return { s, n, id: n.provinces[0] as number };
+  };
+  const send = (s: GameState, n: Nation, id: number, kind: 'farm' | 'mine' | 'factory') =>
+    applyActions(s, [{ type: 'build', nationId: n.id, province: id, kind }], defaultContent);
+
+  it('finishes after its build time and starts upkeep only then', () => {
+    const { s, n, id } = start();
+    let state = send(s, n, id, 'farm').state;
+    expect(nationOf(state, n.id).construction[0]?.total).toBe(c.buildDays.first);
+    for (let i = 0; i < 10; i++) state = tick(state).state;
+    expect(state.provinceState[id]?.build.farm).toBe(0);
+    for (let i = 0; i < c.buildDays.first; i++) state = tick(state).state;
+    expect(state.provinceState[id]?.build.farm).toBe(1);
+    expect(nationOf(state, n.id).construction).toHaveLength(0);
+  });
+
+  it('allows one project per province and a limited number at once', () => {
+    const { s, n, id } = start();
+    const first = send(s, n, id, 'farm');
+    const dup = send(first.state, n, id, 'mine');
+    expect(dup.outcomes.some((o) => !o.ok)).toBe(true);
+    let state = first.state;
+    const slots = buildSlots(nationOf(state, n.id), defaultContent);
+    let started = 1;
+    for (const p of n.provinces.slice(1)) {
+      const r = send(state, n, p, 'farm');
+      if (r.outcomes.every((o) => o.ok)) started += 1;
+      state = r.state;
+    }
+    expect(started).toBe(Math.min(slots, n.provinces.length));
+  });
+
+  it('cancelling returns half the price; losing the province drops the project', () => {
+    const { s, n, id } = start();
+    const first = send(s, n, id, 'factory');
+    const paid = nationOf(first.state, n.id).construction[0]?.paid ?? 0;
+    const before = nationOf(first.state, n.id).resources.treasury;
+    const gone = applyActions(
+      first.state,
+      [{ type: 'cancelBuild', nationId: n.id, province: id }],
+      defaultContent,
+    );
+    const after = nationOf(gone.state, n.id);
+    expect(after.construction).toHaveLength(0);
+    expect(after.resources.treasury).toBeCloseTo(before + paid * c.cancelRefund, 6);
+    // Lost province.
+    const lost = copy(first.state);
+    const nat = nationOf(lost, n.id);
+    nat.provinces = nat.provinces.filter((p) => p !== id);
+    const next = tick(lost).state;
+    expect(nationOf(next, n.id).construction).toHaveLength(0);
+  });
+
+  it('pauses while the province is occupied', () => {
+    const { s, n, id } = start();
+    const state = copy(send(s, n, id, 'farm').state);
+    (state.provinceState[id] as GameState['provinceState'][number]).occupier = (
+      state.nations[1] as Nation
+    ).id;
+    const next = tick(state).state;
+    expect(nationOf(next, n.id).construction[0]?.progress).toBe(0);
   });
 });

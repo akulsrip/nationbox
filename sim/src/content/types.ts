@@ -637,6 +637,15 @@ export interface Balance {
       /** The AI spends at most this share of its treasury on one build, and only above this many years of revenue in reserve. */
       aiSpendShare: number;
       aiReserveYears: number;
+      /** Days of work for the lowest, middle and top level (other levels interpolate); same for every kind. */
+      buildDays: { first: number; middle: number; last: number };
+      /** Concurrent projects = 1 + floor(civilian industry / this). */
+      slotPerIndustry: number;
+      /** Infrastructure budget share that gives the full speed-up, and that speed-up (0.25 = +25%). */
+      infraSpeedFull: number;
+      infraSpeedMax: number;
+      /** Share of the up-front price returned when a project is cancelled. */
+      cancelRefund: number;
     };
     stockDecayPerYear: Record<ResourceId | 'goods', number>;
     startingStockYears: number;

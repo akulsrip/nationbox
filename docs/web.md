@@ -137,3 +137,16 @@ clock strip under the top bar while playing, and a Disconnected screen when the 
 Code: `src/transport.ts`, `src/ui/multiplayer/`. The protocol, snapshot helpers and save format
 moved to `session/src/` (`src/protocol.ts` and `src/saves/format.ts` re-export them). See
 docs/multiplayer.md.
+
+## Land renderer (map look, part A)
+
+The land is no longer drawn by Pixi polygons. `web/src/map/landLayer.ts` owns a second WebGL2 canvas under the Pixi one and draws all land in one fragment shader from a province-id texture: jittered sampling gives crisp rugged outlines, coast and nation borders are thicker than hairline province borders (dashed where the controller is not the owner), the Political layer fills each nation with its flag (centred, unscaled in proportion, just covering the nation's bounding box and cropped by its border), a diagonal hatch band runs inside every nation border, relief shading and grain sit on top, and the hovered nation gets full hatching, a darker inner band and a large italic name (`nationLabels.ts`, a DOM overlay so it stays sharp). Other layers keep their data colours with the same hatch and outline. Pixi still draws front lines, your outline, selection, city dots, arrows and province names. No sim or save change.
+
+## Markers, seas and legends (map look, part B)
+
+- **City dots** come in three sizes by population (terciles of the world's provinces). Each nation's capital gets a star. Dots and stars are separate small Pixi objects whose scale grows only as `zoom^-0.25` of the map scale, so they stay small markers when zoomed in.
+- **Province names** are gone from the map; they show only in the hover card.
+- **Sea names** (`map/seaNames.ts`): the largest bodies of water (up to five) get generated names (`Jodbul Ocean`, `Sea of X`) from the world seed and a sound set, placed where water is furthest from any coast (the map edge counts as coast). Drawn as faint italic serif letters by `NationLabels`, hidden when zoomed in far.
+- **Waves**: faint swell lines in the sea shader, fading out toward the coast.
+- **Rivers** (`map/rivers.ts`): derived in the browser from the elevation grid (every land cell drains to its lowest neighbour, flow is summed, only chains that reach the sea and are long enough are drawn). Purely visual and thin; flat worlds get few.
+- **Legend** (`ui/MapLegend.tsx`): a key for the active layer, bottom left (swatches per nation, biome, resource, culture, ideology; gradients for unrest and intel; war and drag hint). Hidden while a map tool is open. Replaces the old text legends.

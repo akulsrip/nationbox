@@ -163,9 +163,9 @@ describe('several human players (per-nation game over and opposition)', () => {
     expect(a.aiCover).toBe(false);
   });
 
-  it('rejects saves from before per-nation game over (schema 36 and older)', () => {
+  it('rejects saves from before per-nation game over (schema 37 and older)', () => {
     const old = JSON.parse(saveState(makeWorld(5))) as Record<string, unknown>;
-    old.schemaVersion = 36;
-    expect(() => loadState(JSON.stringify(old))).toThrow(/Unsupported save version 36/);
+    old.schemaVersion = 37;
+    expect(() => loadState(JSON.stringify(old))).toThrow(/Unsupported save version 37/);
   });
 });

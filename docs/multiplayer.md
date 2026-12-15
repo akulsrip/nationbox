@@ -50,7 +50,7 @@ second seat (its own token), handy for testing with two tabs.
 - **Identity.** On first join the host issues a random token; the browser keeps it in localStorage
   per room. The public player id is a hash of the token, so the same browser gets the same seat
   after a reload, a dropped connection or a host restart from a save.
-- **Sim changes.** `GameState.gameOvers` and `GameState.oppositions` are per nation (schema v37), so
+- **Sim changes.** `GameState.gameOvers` and `GameState.oppositions` are per nation (schema v38), so
   one human's coup, assassination or electoral defeat does not touch the others. A fallen ruler's
   nation passes to the AI.
 

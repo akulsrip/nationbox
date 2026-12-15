@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatDate, gameOverOf, oppositionOf } from '@nationbox/sim';
+import type { BuildingKind } from '@nationbox/sim';
 import { MapView } from './map/MapView';
 import { ownersOf } from './map/palette';
 import type { MapMode } from './map/palette';
+import { MapLegend } from './ui/MapLegend';
 import { useSettings } from './settings';
 import { sounds } from './sound';
 import { NewGame } from './ui/NewGame';
 import { BottomBar } from './ui/BottomBar';
+import { ConstructionToolBar } from './ui/tools/ConstructionToolBar';
+import { constructionTool } from './ui/tools/construction';
 import type { PanelId } from './ui/BottomBar';
 import { PanelShell } from './ui/PanelShell';
 import { OppositionPanel } from './ui/panels/OppositionPanel';
@@ -79,6 +83,8 @@ function Game({ join }: { join: JoinInfo | null }) {
   const sim = useSim(join);
   const [mode, setMode] = useState<MapMode>('political');
   const [selected, setSelected] = useState<number | null>(null);
+  const [toolOn, setToolOn] = useState(false);
+  const [toolKind, setToolKind] = useState<BuildingKind>('farm');
   const [yours, setYours] = useState<number | null>(null);
   const [panel, setPanel] = useState<PanelId | null>(null);
   const [watching, setWatching] = useState(false);
@@ -152,6 +158,7 @@ function Game({ join }: { join: JoinInfo | null }) {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target;
       if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement) return;
+      if (e.code === 'Escape') setToolOn(false);
       if (e.code !== 'Space') return;
       if (multi && lobby) {
         // Multiplayer: Space pauses a running game, and while paused toggles your Ready.
@@ -177,6 +184,10 @@ function Game({ join }: { join: JoinInfo | null }) {
   const fall = snap && nation && !multi ? gameOverOf(snap, nation.id) : null;
   const showLobby =
     !!multi && !!lobby && !!snap && !multi.lost && (!lobby.started || (!myNation && !watching));
+  const tool =
+    toolOn && world && snap && nation && !inOpposition
+      ? constructionTool(snap, world.map, nation, toolKind, sim.act)
+      : null;
 
   return (
     <div className="app">
@@ -201,6 +212,7 @@ function Game({ join }: { join: JoinInfo | null }) {
             mode={mode}
             selected={selected}
             yours={yours}
+            tool={tool}
             onSelect={setSelected}
             onOrder={(warId, objective, stance) =>
               nation &&
@@ -208,6 +220,7 @@ function Game({ join }: { join: JoinInfo | null }) {
             }
           />
         )}
+        {world && snap && !tool && <MapLegend mode={mode} map={world.map} snap={snap} />}
         {world && snap && yours !== null && (
           <SidePanel
             map={world.map}
@@ -350,11 +363,25 @@ function Game({ join }: { join: JoinInfo | null }) {
         )}
         {sim.busy && world && <div className="busy">Generating…</div>}
       </main>
-      {nation && (
+      {nation && tool && world && (
+        <ConstructionToolBar
+          map={world.map}
+          nation={nation}
+          kind={toolKind}
+          setKind={setToolKind}
+          onClose={() => setToolOn(false)}
+          onTable={() => setPanel('construction')}
+          act={sim.act}
+        />
+      )}
+      {nation && !tool && (
         <BottomBar
           opposition={inOpposition}
-          open={panel}
-          setOpen={setPanel}
+          open={toolOn ? 'construction' : panel}
+          setOpen={(p) => {
+            if (p === 'construction' || (p === null && toolOn)) setToolOn(p === 'construction');
+            else setPanel(p);
+          }}
           pendingEvents={nation.events.pending.length}
           pendingOffers={nation.diplomacy.offers.length}
           pendingPacts={nation.diplomacy.pactOffers.length}

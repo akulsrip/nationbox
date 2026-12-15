@@ -48,3 +48,16 @@ Population groups, per-province construction of rail or power, construction time
 **AI offers to the player.** When an AI nation proposes a pact, supply contract or ultimatum to a player-controlled nation, it pays the political capital and the offer waits in `diplomacy.pactOffers` (expires after the usual offer time). The player answers with `answerOffer` in the Agreements panel (button badge shows the count). Accepting a pact or contract enacts it if still valid; accepting an ultimatum carries out the demand. Declining an ultimatum raises tension and costs opinion, and an aggressive proposer that out-guns the target declares war. Sanctions are still not offered to the player.
 
 Balance: 8 seeds, 50 years, 0 rejected actions, same misses as before (zero-treasury, some price caps, reserves/techs/trade in one seed).
+
+## Construction takes time (map tool)
+
+`build` no longer adds the level at once. The price is paid up front and a project joins `nation.construction` (`province`, `kind`, `progress`, `total` in days, `paid`). Rules (`systems/construction.ts`, numbers in `balance.resources.construction`, all PLACEHOLDERS):
+
+- Build time depends on the level being built, not the kind: about a month for level 1, half a year for level 2, a year for level 3 (`buildDays` first/middle/last; other `maxLevel` values interpolate).
+- One project per province; at most `1 + floor(civilian industry / slotPerIndustry)` at once (`buildSlots`).
+- The infrastructure budget share speeds work up to +25% (`buildSpeed`).
+- Projects pause while the province is occupied or held by rebels, vanish if it is lost, and add the level (and its upkeep) when done.
+- `cancelBuild` ends a project and returns `cancelRefund` (half) of the price.
+- `buildReturn` is the expected yearly gain per cost and shortage eased; the AI and the map tint share it. The AI uses the same queue.
+
+Web: the bottom bar's Construction button opens a map tool instead of the table. Provinces are shaded by expected return (grey where building is impossible, blue where a project runs), a ring at the city shows progress, the hover card gets cost, build time, upkeep and effect, a click queues a build, and the tool bar holds the building picker, slots, treasury and the queue with cancel. Esc or Close ends it; Table opens the old full-screen panel. `web/src/map/tools.ts` is the small `MapTool` interface later tools can reuse. Save schema v37.

@@ -923,3 +923,184 @@ button.danger {
 .gameover .card.leave {
   border-color: var(--line, #3a4452);
 }
+
+/* Nation names over the map (HTML, so they stay sharp at any zoom). */
+.nation-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.nation-name-small {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-family: 'Archivo Variable', Arial, sans-serif;
+  font-weight: 500;
+  font-stretch: 125%;
+  font-style: italic;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f4ecd8;
+  text-shadow:
+    0 0 3px #1a1510,
+    0 0 6px #1a1510,
+    0 1px 1px #1a1510;
+}
+.nation-name-big {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-family: 'Inter Variable', Inter, sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  color: rgba(246, 238, 218, 0.62);
+  text-shadow: 0 2px 6px rgba(10, 8, 6, 0.55);
+  pointer-events: none;
+  display: none;
+}
+
+.hover-card {
+  position: absolute;
+  z-index: 5;
+  min-width: 200px;
+  max-width: 300px;
+  padding: 9px 11px;
+  background: rgba(18, 24, 33, 0.94);
+  border: 1px solid var(--line, #33404f);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  pointer-events: none;
+}
+.hover-card .hc-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.hover-card .hc-sub {
+  margin: 2px 0 6px;
+  text-transform: capitalize;
+}
+.hover-card .hc-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 1px 0;
+}
+.hover-card .k {
+  color: var(--muted, #8b97a6);
+}
+.hover-card .v {
+  text-align: right;
+}
+.hover-card .hc-rows {
+  display: block;
+}
+.hover-card .hc-foot {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line, #33404f);
+}
+
+.toolbar {
+  align-items: center;
+  gap: 16px;
+}
+.toolbar .toolstats {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+}
+.toolbar .toolqueue {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+.toolbar .queueitem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--line, #33404f);
+  border-radius: 4px;
+}
+.toolbar .queueitem button {
+  padding: 0 5px;
+  line-height: 1.2;
+}
+
+.sea-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: 'Lora Variable', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.35em;
+  color: rgba(190, 215, 230, 0.4);
+}
+
+.map-legend {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 5;
+  min-width: 130px;
+  max-width: 240px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: rgba(24, 30, 39, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  color: #d9d4c4;
+  pointer-events: none;
+}
+.map-legend h4 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.map-legend ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.5;
+}
+.map-legend li i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.legend-gradient {
+  display: grid;
+  grid-template-columns: auto 90px auto;
+  gap: 6px;
+  align-items: center;
+}
+.legend-gradient i {
+  height: 8px;
+  border-radius: 2px;
+}
+.legend-note {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-bottom: 4px;
+}
