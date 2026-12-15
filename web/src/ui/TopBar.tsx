@@ -17,6 +17,8 @@ interface Props {
   requested?: number | null;
   mode: MapMode;
   setMode: (m: MapMode) => void;
+  /** Leave the running game (shown while playing). */
+  onMenu?: (() => void) | undefined;
 }
 
 const SPEEDS = [
@@ -27,7 +29,16 @@ const SPEEDS = [
   { s: 4, label: '▶▶▶▶', title: 'Fastest (600 days a second)' },
 ];
 
-export function TopBar({ snap, nation, speed, setSpeed, requested = null, mode, setMode }: Props) {
+export function TopBar({
+  snap,
+  nation,
+  speed,
+  setSpeed,
+  requested = null,
+  mode,
+  setMode,
+  onMenu,
+}: Props) {
   const t = nation?.lastTick;
   const opposition = nation ? oppositionOf(snap, nation.id) : null;
   const weightedApproval = nation
@@ -145,6 +156,16 @@ export function TopBar({ snap, nation, speed, setSpeed, requested = null, mode, 
         </div>
       ) : (
         <div className="stats muted">Pick a nation to take over</div>
+      )}
+      {onMenu && (
+        <button
+          className="menu-btn"
+          title="Quit to the menu or start a new game"
+          onClick={onMenu}
+          data-testid="menu"
+        >
+          Menu
+        </button>
       )}
       <details className="settings-pop" data-testid="settings">
         <summary title="Settings">

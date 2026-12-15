@@ -82,6 +82,7 @@ function Game({ join }: { join: JoinInfo | null }) {
   const [yours, setYours] = useState<number | null>(null);
   const [panel, setPanel] = useState<PanelId | null>(null);
   const [watching, setWatching] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const { world, snap, generate } = sim;
   const snapRef = useRef(snap);
   snapRef.current = snap;
@@ -99,6 +100,7 @@ function Game({ join }: { join: JoinInfo | null }) {
     setSelected(null);
     setPanel(null);
     setWatching(false);
+    setLeaving(false);
     // A loaded game arrives with its player nation already chosen.
     const loaded = sim.loadedPlayer;
     const index = loaded ? (snapRef.current?.nations.findIndex((n) => n.id === loaded) ?? -1) : -1;
@@ -187,6 +189,7 @@ function Game({ join }: { join: JoinInfo | null }) {
           requested={me?.speed ?? null}
           mode={mode}
           setMode={setMode}
+          onMenu={yours !== null || multi ? () => setLeaving(true) : undefined}
         />
       )}
       <main className="stage">
@@ -306,6 +309,40 @@ function Game({ join }: { join: JoinInfo | null }) {
                 </button>
                 <button data-testid="gameover-watch" onClick={() => setWatching(true)}>
                   Watch the world go on
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {leaving && (
+          <div className="gameover" data-testid="leave">
+            <div className="card leave">
+              <h2>{multi ? 'Leave this room?' : 'Leave this game?'}</h2>
+              <p>
+                {multi
+                  ? 'The game goes on without you. The host keeps your seat: open the join link again within a minute to keep your nation; after that the AI runs it until you are back.'
+                  : sim.permanent
+                    ? 'This permanent game is saved. Pick Continue on the start screen to come back to it.'
+                    : 'Unsaved progress is lost. The game also autosaves every in-game year and whenever you pause; use the Saves panel to save now.'}
+              </p>
+              <div className="row">
+                <button
+                  data-testid="leave-confirm"
+                  onClick={() => {
+                    // Leaving a room closes the connection; the others play on.
+                    if (multi) {
+                      window.location.href = '/';
+                      return;
+                    }
+                    sim.setSpeed(0);
+                    setLeaving(false);
+                    generate(Math.floor(Math.random() * 1e6), 6);
+                  }}
+                >
+                  {multi ? 'Leave the room' : 'Quit to the menu'}
+                </button>
+                <button data-testid="leave-cancel" onClick={() => setLeaving(false)}>
+                  Keep playing
                 </button>
               </div>
             </div>

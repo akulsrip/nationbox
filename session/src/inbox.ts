@@ -11,6 +11,14 @@ export interface TickNews {
   fell: boolean;
 }
 
+/** Is the player running `nationId` (not shadowing it as the opposition leader)? */
+export function playerRules(
+  state: Pick<GameState, 'oppositions'> | null,
+  nationId: string | null,
+): boolean {
+  return !!nationId && !(state && oppositionOf(state, nationId));
+}
+
 /**
  * The inbox of the player who rules (or shadows, in opposition) `nationId` for one tick from `prev`
  * to `next`. A spectator (`nationId` null) still hears about wars starting and ending.
@@ -28,9 +36,11 @@ export function inboxFor(
   const date = formatDate(next.date);
   const mineNow = nationId ? next.nations.find((n) => n.id === nationId) : undefined;
   const mineBefore = nationId ? prev.nations.find((n) => n.id === nationId) : undefined;
+  // In opposition the AI runs the old nation: no "you decide" notices for it.
+  const ruling = playerRules(next, nationId);
 
   for (const e of events) {
-    if (!nationId) break;
+    if (!ruling) break;
     if (e.type === 'eventPending' && e.notice.nationId === nationId) {
       const tpl = eventTemplate(content, e.notice.template);
       items.push({ date, text: `Event: ${tpl.title}. ${tpl.text}`, major: e.notice.major });
@@ -106,7 +116,7 @@ export function inboxFor(
     pauseReason = text;
   }
 
-  if (mineNow) {
+  if (mineNow && ruling) {
     const key = (list: typeof mineNow.intel.incidents | undefined): string => {
       const last = list?.[list.length - 1];
       return last ? `${last.tick}-${last.op}-${last.other}` : '';
@@ -137,7 +147,7 @@ export function inboxFor(
     if (before.has(war.id)) continue;
     const text = `${nameOf(war.attacker)} declared war on ${nameOf(war.defender)}.`;
     items.push({ date, text, major: true });
-    pauseReason = nationId && war.defender === nationId ? `${text} You are being attacked.` : text;
+    pauseReason = ruling && war.defender === nationId ? `${text} You are being attacked.` : text;
   }
   for (const id of before) {
     if (next.wars.some((w) => w.id === id)) continue;

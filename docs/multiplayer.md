@@ -103,6 +103,8 @@ JSON over the socket. Types in `session/src/protocol.ts`.
    at most 20 save files per room on the host (files already in the saves folder count). A host save loaded in the browser gives the other seats'
    nations to the AI.
 7. **Ironman (permanent mode) is off** in multiplayer.
+8. **Menu → Leave the room** closes the connection and goes to the single-player start screen. The
+   game does not pause for the others; the seat is kept as for any disconnect.
 
 ## Known limitations
 

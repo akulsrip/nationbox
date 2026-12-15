@@ -72,9 +72,25 @@ export function voteOut(state: GameState, nation: Nation, rng: Rng, content: Con
 /** Election win chance for the opposition leader. */
 export function winChance(state: GameState, nation: Nation, content: Content): number {
   const o = oppositionOf(state, nation.id) as Opposition;
+  return winChanceFor(o.support, nation.parliament.mandate, o.deals.length, content);
+}
+
+/**
+ * Support settles at 1 - mandate, so that is the fair baseline (a coin flip); a popular
+ * government (mandate above 0.5) also keeps an incumbency edge, and deals add a bonus.
+ */
+export function winChanceFor(
+  support: number,
+  mandate: number,
+  deals: number,
+  content: Content,
+): number {
   const b = content.balance.opposition;
   const raw =
-    0.5 + b.winSlope * (o.support - nation.parliament.mandate) + b.dealBonus * o.deals.length;
+    b.baseChance +
+    b.winSlope * (support - (1 - mandate)) -
+    b.incumbentEdge * Math.max(0, mandate - 0.5) +
+    b.dealBonus * deals;
   return Math.min(b.winMax, Math.max(b.winMin, raw));
 }
 
@@ -240,7 +256,10 @@ export function applyOppositionAction(
       const paid = spend(o, b.confidenceCost);
       if (!paid.ok) return paid;
       o.lastConfidenceTick = state.tick;
-      const chance = Math.min(0.9, Math.max(0.05, 0.5 + 2 * (o.support - gov.parliament.mandate)));
+      const chance = Math.min(
+        0.9,
+        Math.max(0.05, winChanceFor(o.support, gov.parliament.mandate, o.deals.length, content)),
+      );
       if (rng.next() < chance) {
         gov.parliament.nextElection = state.tick;
       } else {

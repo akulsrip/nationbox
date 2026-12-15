@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cloneData, createWorld, defaultContent } from '@nationbox/sim';
 import type { Content, GameState } from '@nationbox/sim';
-import { GameSession, LOCAL_PLAYER, ManualClock, inboxFor, packSave } from '../src';
+import { GameSession, LOCAL_PLAYER, ManualClock, inboxFor, packSave, playerRules } from '../src';
 import type { FromSession, Lobby, SaveHeader, SessionOptions } from '../src';
 
 const world = createWorld({ seed: 42, nations: 4 }, defaultContent);
@@ -325,6 +325,43 @@ describe('inbox per player', () => {
     );
     expect(news.items.map((i) => i.text).join('\n')).toMatch(/Scandal in the government/);
     expect(news.pauseReason).not.toBeNull();
+  });
+
+  it('in opposition the old nation sends no decision notices, offers or attack alerts', () => {
+    const shadow = (s: GameState): void => {
+      s.oppositions.push({
+        nationId: B,
+        leader: cloneData(s.nations[1]!.leader),
+        sinceTick: 0,
+        support: 0.4,
+        politicalCapital: 20,
+        deals: [],
+        lastExposeTick: -1e9,
+        lastConfidenceTick: -1e9,
+        opposed: {},
+        lost: 0,
+        backlashes: [],
+      });
+    };
+    const prev = freshState(shadow);
+    const next = freshState((s) => {
+      shadow(s);
+      s.wars.push({ id: 'w-test', attacker: A, defender: B } as GameState['wars'][number]);
+      s.nations.find((n) => n.id === B)!.diplomacy.offers.push({ uid: 'o1', from: A } as never);
+    });
+    expect(playerRules(next, B)).toBe(false);
+    expect(playerRules(next, A)).toBe(true);
+    expect(playerRules(next, null)).toBe(false);
+    const news = inboxFor(
+      prev,
+      next,
+      [{ type: 'eventPending', notice: { nationId: B, template: 'x', major: true } } as never],
+      B,
+    );
+    const text = news.items.map((i) => i.text).join('\n');
+    expect(text).not.toMatch(/Event:|offers a treaty/);
+    expect(text).toMatch(/declared war/);
+    expect(news.pauseReason).not.toMatch(/attacked/);
   });
 
   it('a war declared on you pauses with an attack notice; a spectator hears of it too', () => {

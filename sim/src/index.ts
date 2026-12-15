@@ -14,6 +14,7 @@ export {
   oppositionOf,
   realScandal,
   winChance as oppositionWinChance,
+  winChanceFor as oppositionWinChanceFor,
 } from './systems/opposition';
 export {
   bestDelivery,

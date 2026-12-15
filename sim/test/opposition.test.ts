@@ -8,6 +8,7 @@ import {
   updateOpposition,
   voteOut,
   winChance,
+  winChanceFor,
 } from '../src/systems/opposition';
 import { Rng } from '../src';
 import { makeWorld } from './helpers';
@@ -61,7 +62,7 @@ describe('opposition play', () => {
     const nation = get(state, id);
     const name = opp(state)!.leader.name;
     opp(state)!.support = 1;
-    nation.parliament.mandate = 0;
+    nation.parliament.mandate = 1;
     expect(winChance(state, nation, content)).toBeCloseTo(content.balance.opposition.winMax);
     for (let i = 0; i < 60 && opp(state); i++) {
       state.tick += 1;
@@ -169,7 +170,7 @@ describe('opposition play', () => {
     ).toBe(false);
     const gov = get(state, id);
     gov.government = 'democracy';
-    gov.parliament.mandate = 0;
+    gov.parliament.mandate = 1;
     o.support = 1;
     state.tick = 5000;
     gov.parliament.nextElection = 99999;
@@ -202,5 +203,16 @@ describe('opposition play', () => {
     // Either the game ran on in opposition, or a coup ended it and cleared the opposition.
     if (over(s)) expect(opp(s)).toBeNull();
     else expect(opp(s)).not.toBeNull();
+  });
+
+  it('a popular government is harder to beat, but support at its natural level is not hopeless', () => {
+    const b = content.balance.opposition;
+    // Support has settled at 1 - mandate: the chance is the base chance minus the incumbency edge.
+    expect(winChanceFor(0.5, 0.5, 0, content)).toBeCloseTo(b.baseChance);
+    const popular = winChanceFor(0.3, 0.7, 0, content);
+    expect(popular).toBeCloseTo(b.baseChance - b.incumbentEdge * 0.2);
+    expect(popular).toBeGreaterThan(b.winMin);
+    // A good campaign (+0.1 support) buys it back.
+    expect(winChanceFor(0.4, 0.7, 0, content)).toBeGreaterThan(popular + 0.15);
   });
 });
