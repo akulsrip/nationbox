@@ -1104,3 +1104,96 @@ button.danger {
   opacity: 0.7;
   margin-bottom: 4px;
 }
+
+/* Helper: first-time tips, glossary, advisor tab. */
+.panel-tip {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 3px;
+}
+.panel-tip h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.panel-tip p {
+  margin: 4px 0;
+}
+.panel-tip-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.glossary {
+  position: relative;
+  margin-left: auto;
+  margin-right: 8px;
+}
+.glossary-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  padding: 0;
+}
+.glossary-box {
+  position: absolute;
+  right: 0;
+  top: 32px;
+  z-index: 20;
+  width: 340px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 10px 14px;
+  background: rgba(24, 30, 39, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+}
+.glossary-box dt {
+  font-weight: 600;
+}
+.glossary-box dd {
+  margin: 0 0 8px;
+  opacity: 0.85;
+}
+.checklist {
+  margin: 8px 0 14px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+}
+.checklist h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.checklist ul {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.checklist li {
+  line-height: 1.7;
+}
+.checklist li.done {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+.checklist .box {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  text-align: center;
+  line-height: 13px;
+  font-size: 11px;
+}
+.linklike {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+}

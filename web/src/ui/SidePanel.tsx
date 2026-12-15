@@ -4,6 +4,9 @@ import type { LeaderCause, WorldMap } from '@nationbox/sim';
 import type { InboxItem, Snapshot } from '../protocol';
 import { FINITE_LABELS, ownersOf } from '../map/palette';
 import { NewsTab } from './NewsTab';
+import { AdvisorTab } from './AdvisorTab';
+import { markHelp, markNotesRead, useHelp } from '../help/store';
+import { useSettings } from '../settings';
 import { Flag } from './Flag';
 import { Tip } from './Tip';
 import { memoKind, money, num, pct } from './format';
@@ -16,6 +19,9 @@ interface Props {
   /** Index of the player's nation, or null before the game starts. */
   yours: number | null;
   inbox: InboxItem[];
+  /** The chief of staff's name and the way to open a panel from a memo (single-player and multiplayer both). */
+  chief?: string;
+  onOpenPanel?: (panel: string) => void;
 }
 
 const LEADER_CAUSE: Record<LeaderCause, string> = {
@@ -26,10 +32,19 @@ const LEADER_CAUSE: Record<LeaderCause, string> = {
   assassination: 'came to power after an assassination',
 };
 
-type Tab = 'province' | 'nation' | 'decisions' | 'news' | 'inbox';
+type Tab = 'province' | 'nation' | 'decisions' | 'news' | 'inbox' | 'advisor';
 
-export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
-  const [tab, setTab] = useState<Tab>('province');
+export function SidePanel({ map, snap, selected, yours, inbox, chief, onOpenPanel }: Props) {
+  const [tab, setTabState] = useState<Tab>('province');
+  const settings = useSettings();
+  const help = useHelp();
+  const unread = help.log.filter((n) => !n.read).length;
+  const advisor = settings.helper && !!chief && yours !== null;
+  const setTab = (t: Tab): void => {
+    setTabState(t);
+    if (t === 'news') markHelp('news');
+    if (t === 'advisor') markNotesRead();
+  };
   const owners = ownersOf(snap, map.provinces.length);
   const province = selected !== null ? map.provinces[selected] : undefined;
   const ownerIndex = selected !== null ? (owners[selected] as number) : -1;
@@ -54,16 +69,30 @@ export function SidePanel({ map, snap, selected, yours, inbox }: Props) {
         </div>
       )}
       <div className="tabs">
-        {(['province', 'nation', 'decisions', 'news', 'inbox'] as Tab[]).map((t) => (
+        {(
+          [
+            'province',
+            'nation',
+            'decisions',
+            'news',
+            'inbox',
+            ...(advisor ? ['advisor'] : []),
+          ] as Tab[]
+        ).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
             {t === 'decisions'
               ? 'AI'
               : t === 'inbox'
                 ? `Inbox${inbox.length > 0 ? ` (${inbox.length})` : ''}`
-                : t[0]?.toUpperCase() + t.slice(1)}
+                : t === 'advisor'
+                  ? `Advisor${unread > 0 ? ` (${unread})` : ''}`
+                  : t[0]?.toUpperCase() + t.slice(1)}
           </button>
         ))}
       </div>
+      {tab === 'advisor' && advisor && chief && (
+        <AdvisorTab chief={chief} onOpen={(p) => onOpenPanel?.(p)} />
+      )}
       {tab === 'news' && <NewsTab state={{ ...snap, map }} mine={mine} />}
       {tab === 'inbox' && (
         <div className="card" data-testid="inbox">

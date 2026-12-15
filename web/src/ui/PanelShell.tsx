@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { Feedback } from '../useSim';
+import { Glossary } from './PanelHelp';
 
 /** A full-screen panel over the blurred map (Esc or the close button returns to the map). */
 export function PanelShell({
@@ -26,6 +27,7 @@ export function PanelShell({
       <section className="panel" onClick={(e) => e.stopPropagation()}>
         <header>
           <h2>{title}</h2>
+          <Glossary />
           <button onClick={onClose} data-testid="panel-close">
             Close
           </button>

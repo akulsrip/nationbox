@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatDate, gameOverOf, oppositionOf } from '@nationbox/sim';
-import type { BuildingKind } from '@nationbox/sim';
+import type { Action, BuildingKind } from '@nationbox/sim';
 import { MapView } from './map/MapView';
 import { ownersOf } from './map/palette';
 import type { MapMode } from './map/palette';
 import { MapLegend } from './ui/MapLegend';
+import { PanelTip } from './ui/PanelHelp';
+import { advisorNotes, dueNotes, monthIndex } from './help/advisor';
+import { chiefName } from './help/chief';
+import { helpState, markHelp, recordAlerts } from './help/store';
+import { getSettings } from './settings';
 import { useSettings } from './settings';
 import { sounds } from './sound';
 import { NewGame } from './ui/NewGame';
@@ -147,10 +152,30 @@ function Game({ join }: { join: JoinInfo | null }) {
   const yourId = snap && yours !== null ? (snap.nations[yours]?.id ?? null) : null;
   const inOpposition = !!snap && !!yourId && oppositionOf(snap, yourId) !== null;
   const wasOpposition = useRef(false);
+  // First-steps checklist: tick items off as the player does them.
+  const act = useCallback(
+    (...actions: Action[]) => {
+      for (const a of actions) {
+        if (a.type === 'setBudget' || a.type === 'setTaxRate') markHelp('budget');
+        if (a.type === 'setResearchPriorities') markHelp('research');
+        if (a.type === 'build') markHelp('build');
+      }
+      sim.act(...actions);
+    },
+    [sim.act],
+  );
+  const modesSeen = useRef(new Set<string>());
+  useEffect(() => {
+    modesSeen.current.add(mode);
+    if (modesSeen.current.size >= 2) markHelp('layers');
+  }, [mode]);
   // Resuming after a pause (Space) goes back to the speed you last ran at.
   const lastSpeed = useRef(2);
   useEffect(() => {
-    if (sim.speed > 0) lastSpeed.current = sim.speed;
+    if (sim.speed > 0) {
+      lastSpeed.current = sim.speed;
+      markHelp('unpause');
+    }
   }, [sim.speed]);
   useEffect(() => {
     // In multiplayer the clock is shared (the slowest speed asked for), so leave it alone.
@@ -189,9 +214,20 @@ function Game({ join }: { join: JoinInfo | null }) {
   const fall = snap && nation && !multi ? gameOverOf(snap, nation.id) : null;
   const showLobby =
     !!multi && !!lobby && !!snap && !multi.lost && (!lobby.started || (!myNation && !watching));
+  // Chief of staff: monthly problem alerts, and a tick for opening the cabinet.
+  const chief = world && nation ? chiefName(world.map, nation) : undefined;
+  const month = snap ? monthIndex(snap.date) : 0;
+  useEffect(() => {
+    if (panel === 'cabinet') markHelp('cabinet');
+  }, [panel]);
+  useEffect(() => {
+    if (!snap || !nation || inOpposition || !getSettings().helper) return;
+    const due = dueNotes(advisorNotes(snap, nation.id), helpState().lastAlert, month);
+    recordAlerts(due, formatDate(snap.date), month);
+  }, [month, nation?.id]);
   const tool =
     toolOn && world && snap && nation && !inOpposition
-      ? constructionTool(snap, world.map, nation, toolKind, sim.act)
+      ? constructionTool(snap, world.map, nation, toolKind, act)
       : null;
 
   return (
@@ -221,7 +257,7 @@ function Game({ join }: { join: JoinInfo | null }) {
             onSelect={setSelected}
             onOrder={(warId, objective, stance) =>
               nation &&
-              sim.act({ type: 'setFrontOrders', nationId: nation.id, warId, stance, objective })
+              act({ type: 'setFrontOrders', nationId: nation.id, warId, stance, objective })
             }
           />
         )}
@@ -233,6 +269,8 @@ function Game({ join }: { join: JoinInfo | null }) {
             selected={selected}
             yours={yours}
             inbox={sim.inbox}
+            {...(chief ? { chief } : {})}
+            onOpenPanel={(p) => setPanel(p as PanelId)}
           />
         )}
         {yours === null && !multi && (
@@ -376,7 +414,7 @@ function Game({ join }: { join: JoinInfo | null }) {
           setKind={setToolKind}
           onClose={() => setToolOn(false)}
           onTable={() => setPanel('construction')}
-          act={sim.act}
+          act={act}
         />
       )}
       {nation && !tool && (
@@ -403,8 +441,9 @@ function Game({ join }: { join: JoinInfo | null }) {
           onClose={() => setPanel(null)}
           feedback={sim.feedback}
         >
+          <PanelTip panel={panel} />
           {(() => {
-            const props = { snap, map: world.map, nation, view: snap.view, act: sim.act };
+            const props = { snap, map: world.map, nation, view: snap.view, act };
             switch (panel) {
               case 'opposition':
                 return <OppositionPanel {...props} />;
