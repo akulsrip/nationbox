@@ -1,3 +1,11 @@
+import { regimeForIdeology } from '../systems/regime';
+import {
+  cannotDeclareEmergency,
+  cannotSelfCoup,
+  emergencyCost,
+  selfCoupChance,
+} from '../systems/powers';
+import { cannotCounterRevolution, revolutionCost } from '../systems/revolution';
 import { clamp } from '../core/math';
 import { Rng } from '../core/rng';
 import type {
@@ -147,12 +155,18 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
         : warPick.action?.type === 'setOccupationPolicy'
           ? content.balance.war.occupation.policyChangeCost
           : 0;
-  const pcStart = warPick.saving ? 0 : nation.resources.politicalCapital - warCost;
+  // A hard-line leader in a crisis saves up for emergency powers instead of spending on routine things.
+  const crisisSaving = savingForEmergency(state, nation, content);
+  const pcStart = warPick.saving || crisisSaving ? 0 : nation.resources.politicalCapital - warCost;
+  // The budget is only reconsidered every third month (staggered by nation).
+  const monthsPerTurn = Math.max(1, Math.round(30 / (state.config.tickLength === 'week' ? 7 : 1)));
+  const nationIndex = state.nations.findIndex((n) => n.id === nation.id);
+  const budgetTurn = Math.floor((state.tick + nationIndex) / monthsPerTurn) % 3 === 0;
   const budgetPick = pick(
     state,
     nation,
     'budget',
-    budgetOptions(state, nation, content, rng, pcStart),
+    budgetOptions(state, nation, content, rng, budgetTurn ? pcStart : 0),
     content,
   );
   // Political capital left for the tax decision after any budget change this turn.
@@ -202,6 +216,7 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
       rng,
       // A minister change this turn shifts faction approval first, so the projected vote would be stale.
       cabinetPick.action ? 0 : pcAfterCabinet - researchCost,
+      crisisSaving ? nation.resources.politicalCapital - warCost : undefined,
     ),
     content,
   );
@@ -220,7 +235,13 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
   const lawCost =
     lawPick.action && lawPick.action.type === 'proposeLaw'
       ? (lawCategory(content, lawPick.action.category).levels[lawPick.action.level]?.cost ?? 0)
-      : 0;
+      : lawPick.action?.type === 'declareEmergency'
+        ? emergencyCost(nation, content)
+        : lawPick.action?.type === 'selfCoup'
+          ? content.balance.powers.selfCoupCost
+          : lawPick.action?.type === 'counterRevolution'
+            ? revolutionCost(lawPick.action.measure, content)
+            : 0;
   const diplomacyPick = pick(
     state,
     nation,
@@ -423,7 +444,7 @@ function pick(
 }
 
 function round(n: number): number {
-  return Math.round(n * 1000) / 1000;
+  return Math.round(n * 1000) / 1000 + 0; // + 0 turns -0 into 0 so saves round-trip
 }
 
 function power(nation: Nation, id: string): number {
@@ -575,6 +596,32 @@ function budgetOptions(
   return options;
 }
 
+/** PLACEHOLDER: why a ruler would tighten (towardControl) or loosen the constitution. */
+function constitutionReasons(state: GameState, nation: Nation, towardControl: boolean): Reason[] {
+  const military = nation.factions.find((f) => f.id === 'military')?.power ?? 0;
+  const bloc = nation.factions.find((f) => f.id === 'ideological')?.power ?? 0;
+  const hardline = ['nationalist', 'communist', 'fascist'].includes(nation.ideology);
+  const atWar = warsOf(state, nation.id).length > 0;
+  const unrest = Math.max(0, 0.5 - nation.resources.stability);
+  if (towardControl) {
+    return [
+      { factor: 'respect for the constitution', contribution: -0.6 },
+      { factor: 'aggressive leader', contribution: 0.5 * nation.traits.aggressive },
+      { factor: 'low caution', contribution: 0.3 * (1 - nation.traits.cautious) },
+      { factor: 'hardline ideology', contribution: hardline ? 0.4 : 0 },
+      { factor: 'unrest to contain', contribution: 2 * unrest },
+      { factor: 'war emergency', contribution: atWar ? 0.3 : 0 },
+      { factor: 'powerful military', contribution: military },
+    ];
+  }
+  return [
+    { factor: 'liberal ideology', contribution: nation.ideology === 'liberal' ? 0.4 : 0 },
+    { factor: 'strong ideological bloc', contribution: bloc },
+    { factor: 'stable enough to open up', contribution: nation.resources.stability - 0.5 },
+    { factor: 'inertia of the regime', contribution: -0.2 },
+  ];
+}
+
 /** PLACEHOLDER law decision: only reforms parliament would pass; faction power-weighted support drives it. */
 function lawOptions(
   state: GameState,
@@ -582,6 +629,8 @@ function lawOptions(
   content: Content,
   rng: Rng,
   pc: number,
+  /** What the powers may spend: the savings a crisis nation kept back from routine spending. */
+  pcPower?: number,
 ): Option[] {
   const options: Option[] = [
     { choice: 'hold the laws', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
@@ -594,6 +643,8 @@ function lawOptions(
     if (!cur || yearsSinceLawChange(state, nation, id) < b.minYearsBetweenChanges) continue;
     def.levels.forEach((next, level) => {
       if (level === nation.laws[id].level || pc < next.cost) return;
+      // The constitution moves one step at a time.
+      if (def.group === 'constitution' && Math.abs(level - nation.laws[id].level) !== 1) return;
       const vote = evaluateLaw(nation, id, level, null, content);
       if (!vote.passes) return;
       let support = 0;
@@ -611,6 +662,9 @@ function lawOptions(
         { factor: 'political cost', contribution: -0.03 * next.cost },
         { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
       ];
+      if (def.group === 'constitution') {
+        reasons.push(...constitutionReasons(state, nation, level < nation.laws[id].level));
+      }
       options.push({
         choice: `${def.label}: ${next.label}`,
         reasons,
@@ -618,7 +672,110 @@ function lawOptions(
       });
     });
   }
+  options.push(...powerOptions(state, nation, content, rng, pcPower ?? pc));
   return options;
+}
+
+/**
+ * A democracy or monarchy led by an aggressive hand in a crisis keeps its political capital for
+ * emergency powers (until it can afford them) instead of spending it on routine adjustments.
+ */
+function savingForEmergency(state: GameState, nation: Nation, content: Content): boolean {
+  if (nation.government === 'authoritarian') return false;
+  if (nation.traits.aggressive < 0.5) return false;
+  if (cannotDeclareEmergency(state, nation, content)) return false;
+  return nation.resources.politicalCapital < emergencyCost(nation, content) + 2;
+}
+
+/** PLACEHOLDER: emergency powers, a self-coup and answers to a revolutionary movement. */
+function powerOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
+  const out: Option[] = [];
+  const noise = (rng.next() - 0.5) * 2 * content.balance.ai.noise;
+  const aggressive = nation.traits.aggressive;
+  const incautious = 1 - nation.traits.cautious;
+  const hardline = ['nationalist', 'communist', 'fascist'].includes(nation.ideology);
+  if (nation.government !== 'authoritarian') {
+    const why = cannotDeclareEmergency(state, nation, content);
+    const cost = emergencyCost(nation, content);
+    if (!why && pc >= cost) {
+      out.push({
+        choice: nation.emergency ? 'extend emergency powers' : 'declare emergency powers',
+        reasons: [
+          { factor: 'crisis', contribution: 0.3 },
+          { factor: 'aggressive leader', contribution: 0.4 * aggressive },
+          { factor: 'low caution', contribution: 0.2 * incautious },
+          { factor: 'respect for the constitution', contribution: -0.45 },
+          { factor: 'political cost', contribution: -0.02 * cost },
+          { factor: 'noise', contribution: noise },
+        ],
+        action: { type: 'declareEmergency', nationId: nation.id },
+      });
+    }
+    const cant = cannotSelfCoup(nation, content);
+    const sc = content.balance.powers.selfCoupCost;
+    if (!cant && pc >= sc) {
+      const chance = selfCoupChance(nation, content);
+      out.push({
+        choice: 'seize absolute power',
+        reasons: [
+          { factor: 'chance of success', contribution: 2 * (chance - 0.5) },
+          { factor: 'aggressive leader', contribution: 0.5 * aggressive },
+          { factor: 'hardline ideology', contribution: hardline ? 0.3 : 0 },
+          { factor: 'fear of failing', contribution: -0.6 },
+          { factor: 'political cost', contribution: -0.02 * sc },
+          { factor: 'noise', contribution: noise },
+        ],
+        action: {
+          type: 'selfCoup',
+          nationId: nation.id,
+          regime: regimeForIdeology(nation.ideology) === 'oneParty' ? 'oneParty' : 'personal',
+        },
+      });
+    }
+  } else if (nation.revolution.stage > 0) {
+    const stage = nation.revolution.stage;
+    for (const measure of ['crackdown', 'reform', 'concede'] as const) {
+      const why = cannotCounterRevolution(nation, measure, content);
+      const cost = revolutionCost(measure, content);
+      if (why || pc < cost) continue;
+      const reasons: Reason[] =
+        measure === 'crackdown'
+          ? [
+              { factor: 'movement growing', contribution: 0.3 * stage },
+              { factor: 'low caution', contribution: 0.2 * incautious },
+              { factor: 'risk of backfiring', contribution: -0.2 },
+            ]
+          : measure === 'reform'
+            ? [
+                { factor: 'movement growing', contribution: 0.25 * stage },
+                { factor: 'cautious leader', contribution: 0.2 * nation.traits.cautious },
+              ]
+            : [
+                { factor: 'movement growing', contribution: 0.1 * stage },
+                {
+                  factor: 'liberal ideology',
+                  contribution: nation.ideology === 'liberal' ? 0.3 : 0,
+                },
+                { factor: 'giving up power', contribution: -0.5 },
+              ];
+      out.push({
+        choice: `${measure} against the movement`,
+        reasons: [
+          ...reasons,
+          { factor: 'political cost', contribution: -0.02 * cost },
+          { factor: 'noise', contribution: noise },
+        ],
+        action: { type: 'counterRevolution', nationId: nation.id, measure },
+      });
+    }
+  }
+  return out;
 }
 
 /** PLACEHOLDER diplomacy decision: sign treaties, honour calls to arms, or break with a nation. */

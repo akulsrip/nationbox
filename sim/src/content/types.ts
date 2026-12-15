@@ -293,6 +293,10 @@ export interface DomesticWhen {
   workersBelow?: number;
   /** A coup conspiracy has reached at least this stage (1 grumbling, 2 plot). */
   coupStage?: number;
+  /** The authoritarianism meter is at least this (0..100). */
+  meterAbove?: number;
+  /** A revolution movement has reached at least this stage (1 protests, 2 mass movement). */
+  revolutionStage?: number;
   /** This event template came up (or was resolved) within the last two issues. */
   recentEvent?: string;
 }
@@ -305,6 +309,12 @@ export interface NewspaperContent {
     | 'treatySigned'
     | 'treatyBroken'
     | 'election'
+    | 'electionsSuspended'
+    | 'emergency'
+    | 'selfCoup'
+    | 'protests'
+    | 'revolution'
+    | 'electionsRestored'
     | 'tech'
     | 'incident'
     | 'resignation'
@@ -521,6 +531,99 @@ export interface Balance {
     minYearsBetweenChanges: number;
     approvalPerStance: number;
     transitionStability: number;
+    /** Share of the votes cast a democracy needs to change a constitution law. */
+    constitutionMajority: number;
+  };
+  authoritarianism: {
+    /** Weight of each law in the 0..100 meter (sums to 1). */
+    weights: Record<
+      'elections' | 'executive' | 'courts' | 'security' | 'civilRights' | 'pressFreedom',
+      number
+    >;
+    /** Opinion lost per 100 points of meter difference between two nations. */
+    opinionPerGap: number;
+    /** Extra hidden unrest at meter 100 (scaled from 0 at meter 50). */
+    unrestPerMeter: number;
+    /** Mandate bonus a democracy with managed elections enjoys. */
+    managedMandateBonus: number;
+    /** Stability shock when an authoritarian state turns democratic. */
+    democratisationShock: number;
+    /** Years until the first free election after democratisation. */
+    firstElectionYears: number;
+    /** Yearly share of support an opposition leader loses once their nation is no longer a democracy. */
+    undergroundDecayPerYear: number;
+    /** What each authoritarian sub-type adds. */
+    regimes: Record<
+      'oneParty' | 'junta' | 'personal',
+      { politicalCapital: number; coupRisk: number; stance: Partial<Record<FactionId, number>> }
+    >;
+    /** Years before an AI junta hands over to a civilian-looking regime. */
+    juntaYears: number;
+    /** Political capital to change the regime after the free first year. */
+    setRegimeCost: number;
+    /** Chance a personal ruler's death throws the AI nation into a succession crisis. */
+    personalSuccessionCrisis: number;
+    personalSuccessionStability: number;
+    /** Opinion and trust lost with democracies when a state turns authoritarian, gained when it opens. */
+    flipOpinion: number;
+    flipTrust: number;
+  };
+  powers: {
+    emergencyStability: number;
+    emergencyCost: number;
+    extensionCostFactor: number;
+    emergencyYears: number;
+    emergencyIdeologicalHit: number;
+    /** Chance (times 1 - military approval) that declaring emergency powers gets the player impeached. */
+    emergencyImpeachChance: number;
+    selfCoupMinMilitary: number;
+    selfCoupCost: number;
+    selfCoupBase: number;
+    selfCoupPerMilitary: number;
+    selfCoupPerInterior: number;
+    selfCoupPerIntel: number;
+    selfCoupPerLoyalty: number;
+    selfCoupMin: number;
+    selfCoupMax: number;
+    selfCoupStability: number;
+    selfCoupIdeologicalApproval: number;
+    selfCoupOpinion: number;
+    selfCoupTrust: number;
+  };
+  revolution: {
+    base: number;
+    perUnrest: number;
+    perLowStability: number;
+    perAngryWorkers: number;
+    perAngryBloc: number;
+    perFatigue: number;
+    startFactor: number;
+    protestMonths: number;
+    movementMonths: number;
+    advancePerYear: number;
+    attemptPerYear: number;
+    fizzlePerYear: number;
+    riskRef: number;
+    cooldownYears: number;
+    attemptBase: number;
+    attemptPerUnrest: number;
+    attemptPerLowStability: number;
+    attemptMin: number;
+    attemptMax: number;
+    /** Chance the movement is crushed outright when the attempt fails (otherwise it just ends). */
+    failStability: number;
+    concedeCost: number;
+    crackdownCost: number;
+    crackdownBackfire: number;
+    crackdownStability: number;
+    crackdownWorkersApproval: number;
+    reformCost: number;
+    reformMoney: number;
+    reformYears: number;
+    reformFactor: number;
+    /** Share of successful revolutions that end in a one-party state rather than a democracy. */
+    oneParty: number;
+    stabilityAfter: number;
   };
   economy: {
     outputPerCivilianIndustry: number;
@@ -1109,7 +1212,20 @@ export interface Balance {
 }
 
 export type LawCategoryId =
-  'economy' | 'labour' | 'civilRights' | 'pressFreedom' | 'conscription' | 'welfare' | 'education';
+  | 'economy'
+  | 'labour'
+  | 'civilRights'
+  | 'pressFreedom'
+  | 'conscription'
+  | 'welfare'
+  | 'education'
+  | 'elections'
+  | 'executive'
+  | 'courts'
+  | 'security';
+
+/** The constitution laws: who may change the rules, and how the state treats its opponents. */
+export type ConstitutionLawId = 'elections' | 'executive' | 'courts' | 'security';
 
 /** What a law level does once fully phased in (fractions added to 1, or added directly). */
 export interface LawEffectsDef {
@@ -1120,6 +1236,10 @@ export interface LawEffectsDef {
   research?: number;
   stability?: number;
   unrestSuppression?: number;
+  /** Political capital per year (repression and rule by decree are cheap ways to govern). */
+  politicalCapital?: number;
+  /** Fraction added to the yearly coup risk (negative: harder to unseat the ruler). */
+  coupRisk?: number;
 }
 
 export interface LawLevelDef {
@@ -1135,6 +1255,8 @@ export interface LawLevelDef {
 export interface LawCategoryDef {
   id: LawCategoryId;
   label: string;
+  /** 'constitution' laws need a supermajority in a democracy and feed the authoritarianism meter. */
+  group?: 'constitution';
   /** Three levels, 0 to 2. */
   levels: readonly LawLevelDef[];
 }

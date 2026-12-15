@@ -138,6 +138,40 @@
       "body": "Troops moved on the capital but were stopped; the leadership holds on and arrests are reported.",
       "spin": "{a}: 'isolated incident' in the barracks",
       "spinBody": "The government says order was never in doubt."
+    },
+    "electionsSuspended": {
+      "headline": "{a} suspends elections",
+      "body": "The government says the vote must wait for calmer times. No new date has been named.",
+      "spin": "{a} puts stability before the ballot",
+      "spinBody": "Officials describe the pause as a temporary measure to protect the nation."
+    },
+    "electionsRestored": {
+      "headline": "{a} opens its elections",
+      "body": "Candidates from outside the old order may stand, and the count will be watched by independent observers."
+    },
+    "emergency": {
+      "headline": "{a} declares a state of emergency",
+      "body": "The government says it needs extraordinary powers to deal with the crisis. Critics fear the powers will not be given back.",
+      "spin": "{a} acts decisively in the national interest",
+      "spinBody": "Officials say the measure is temporary and necessary."
+    },
+    "selfCoup": {
+      "headline": "{a}: leader dissolves the old order",
+      "body": "Parliament was shut and the constitution set aside. Soldiers guard the government buildings and foreign governments are protesting.",
+      "spin": "{a} restores national unity",
+      "spinBody": "The leadership says the people asked for firm rule and the nation will be better for it."
+    },
+    "protests": {
+      "headline": "Protests spread in {a}",
+      "body": "Crowds have filled the squares of several cities. The authorities have not said how they will answer.",
+      "spin": "{a}: isolated gatherings dispersed",
+      "spinBody": "Officials describe the incidents as the work of troublemakers."
+    },
+    "revolution": {
+      "headline": "Revolution in {a}",
+      "body": "The old government has fallen. The new leaders promise a new constitution.",
+      "spin": "{a}: change of leadership",
+      "spinBody": "State media report a transfer of authority."
     }
   },
   "events": {
@@ -628,6 +662,48 @@
       "state": {
         "headline": "Calm in the capital",
         "body": "Officials say there is nothing to fear and ask the public to go about their business."
+      }
+    },
+    {
+      "id": "heavyHand",
+      "when": {
+        "meterAbove": 70
+      },
+      "honest": {
+        "headline": "People lower their voices",
+        "body": "Neighbours say it is wiser not to talk politics in the street, and the names of those who were taken away are not spoken."
+      },
+      "state": {
+        "headline": "Order and calm prevail",
+        "body": "The ministry reports that the streets are quiet and the people united behind their leadership."
+      }
+    },
+    {
+      "id": "streetsFill",
+      "when": {
+        "revolutionStage": 1
+      },
+      "honest": {
+        "headline": "Crowds in the squares",
+        "body": "People who never spoke up are standing together. The soldiers watch, and no one knows what happens next."
+      },
+      "state": {
+        "headline": "Normal life continues",
+        "body": "The ministry says there is nothing unusual to report in the capital."
+      }
+    },
+    {
+      "id": "movementRises",
+      "when": {
+        "revolutionStage": 2
+      },
+      "honest": {
+        "headline": "Strikes and barricades",
+        "body": "Factories are shut and the neighbourhoods are organising themselves. Rumour says the army is divided."
+      },
+      "state": {
+        "headline": "Calm restored after minor disturbances",
+        "body": "Officials thank citizens for their patience."
       }
     }
   ],

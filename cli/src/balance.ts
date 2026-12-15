@@ -25,6 +25,11 @@ const COLUMNS: {
   { key: 'plots', label: 'plots', get: (m) => m.plots, digits: 0 },
   { key: 'coups', label: 'coups', get: (m) => m.coups, digits: 0 },
   { key: 'failedCoups', label: 'failed', get: (m) => m.failedCoups, digits: 0 },
+  { key: 'backslides', label: 'slide', get: (m) => m.backslides, digits: 0 },
+  { key: 'democratisations', label: 'demo', get: (m) => m.democratisations, digits: 0 },
+  { key: 'emergencies', label: 'emerg', get: (m) => m.emergencies, digits: 0 },
+  { key: 'selfCoups', label: 'scoup', get: (m) => m.selfCoups, digits: 0 },
+  { key: 'revolutions', label: 'revol', get: (m) => m.revolutions, digits: 0 },
 ];
 
 const SCALE: Record<string, number> = {

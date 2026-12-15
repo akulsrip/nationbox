@@ -29,6 +29,19 @@ import {
 import { cannotRun, runOperation, setIntel } from '../systems/intel';
 import { cannotIssue, issueDecree } from '../systems/decrees';
 import { issueBonds, optionBlocked, repayBonds } from '../systems/debt';
+import {
+  cannotDeclareEmergency,
+  cannotSelfCoup,
+  declareEmergency,
+  emergencyCost,
+  endEmergency,
+  selfCoup,
+} from '../systems/powers';
+import {
+  applyRevolutionCounter,
+  cannotCounterRevolution,
+  revolutionCost,
+} from '../systems/revolution';
 import { build, cancelBuild } from '../systems/construction';
 import { setOwnership } from '../systems/ownership';
 import { answerPactOffer } from '../systems/offers';
@@ -310,6 +323,54 @@ export function applyAction(state: GameState, action: Action, content: Content):
       const paid = spendPoliticalCapital(nation, counterCost(action.measure, content));
       if (!paid.ok) return paid;
       applyCounter(state, nation, action.measure, content);
+      return { ok: true };
+    }
+    case 'declareEmergency': {
+      const why = cannotDeclareEmergency(state, nation, content);
+      if (why) return { ok: false, reason: why };
+      const paid = spendPoliticalCapital(nation, emergencyCost(nation, content));
+      if (!paid.ok) return paid;
+      return declareEmergency(state, nation, content);
+    }
+    case 'endEmergency': {
+      if (!nation.emergency) return { ok: false, reason: 'no emergency powers in force' };
+      endEmergency(state, nation);
+      return { ok: true };
+    }
+    case 'selfCoup': {
+      const why = cannotSelfCoup(nation, content);
+      if (why) return { ok: false, reason: why };
+      const paid = spendPoliticalCapital(nation, content.balance.powers.selfCoupCost);
+      if (!paid.ok) return paid;
+      return selfCoup(state, nation, action.regime ?? 'personal', content);
+    }
+    case 'setRegime': {
+      if (nation.government !== 'authoritarian') {
+        return { ok: false, reason: 'only an authoritarian state has a regime' };
+      }
+      if (!['personal', 'oneParty'].includes(action.regime)) {
+        return { ok: false, reason: `unknown regime ${String(action.regime)}` };
+      }
+      if (nation.regime === action.regime) return { ok: false, reason: 'already in force' };
+      const b = content.balance.authoritarianism;
+      const free = (state.tick - nation.regimeSince) * yearsPerTick(state) <= 1;
+      if (!free) {
+        const paid = spendPoliticalCapital(nation, b.setRegimeCost);
+        if (!paid.ok) return paid;
+        nation.regimeSince = state.tick;
+      }
+      nation.regime = action.regime;
+      return { ok: true };
+    }
+    case 'counterRevolution': {
+      if (!['concede', 'crackdown', 'reform'].includes(action.measure)) {
+        return { ok: false, reason: `unknown measure ${String(action.measure)}` };
+      }
+      const why = cannotCounterRevolution(nation, action.measure, content);
+      if (why) return { ok: false, reason: why };
+      const paid = spendPoliticalCapital(nation, revolutionCost(action.measure, content));
+      if (!paid.ok) return paid;
+      applyRevolutionCounter(state, nation, action.measure, content);
       return { ok: true };
     }
     case 'setRebelPolicy': {

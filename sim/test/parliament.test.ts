@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { defaultContent, evaluateLaw, lawPhase, stateHash, tick } from '../src';
+import { defaultContent, evaluateLaw, lawPhase, startingLaws, stateHash, tick } from '../src';
 import type { GameState, Nation } from '../src';
 import { makeWorld, rejections, run } from './helpers';
 
 function withGovernment(state: GameState, government: Nation['government']): Nation {
   const nation = state.nations[0]!;
   nation.government = government;
+  nation.laws = startingLaws(government, defaultContent);
   return nation;
 }
 
@@ -107,6 +108,7 @@ describe('laws', () => {
   it('an elite faction can veto in an authoritarian state', () => {
     const state = makeWorld(11);
     const nation = withGovernment(state, 'authoritarian');
+    nation.laws.economy = { level: 1, from: 1, since: -1_000_000 };
     nation.factions.find((f) => f.id === 'business')!.approval = 0.1;
     nation.factions.find((f) => f.id === 'business')!.power = 0.4;
     const vote = evaluateLaw(nation, 'economy', 0, null, defaultContent);

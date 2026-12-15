@@ -41,7 +41,9 @@ export function LobbyCard({ lobby, snap, candidate, onClaim, onRelease, onReady,
         <p className="neg" data-testid="fallen">
           {me.fallen.cause === 'coup'
             ? `You were overthrown in a coup in ${nameOf(me.fallen.nationId)}.`
-            : `You were assassinated in ${nameOf(me.fallen.nationId)}.`}{' '}
+            : me.fallen.cause === 'revolution'
+              ? `A revolution toppled you in ${nameOf(me.fallen.nationId)}.`
+              : `You were assassinated in ${nameOf(me.fallen.nationId)}.`}{' '}
           Take over a nation run by the AI, or watch.
         </p>
       )}

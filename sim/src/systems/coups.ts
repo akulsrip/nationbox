@@ -74,10 +74,20 @@ export function coupRiskTerms(state: GameState, nation: Nation, content: Content
     },
   ];
   const raw = terms.reduce((a, t) => a + t.value, 0);
+  if (nation.lawEffects.coupRisk !== 0) {
+    terms.push({
+      id: 'security',
+      label: 'Security services',
+      value: raw * nation.lawEffects.coupRisk,
+    });
+  }
   terms.push({
     id: 'interior',
     label: 'Interior minister',
-    value: raw * b.coupInteriorSwing * (0.5 - (interior?.skill ?? 0.5)),
+    value:
+      terms.reduce((a, t) => a + t.value, 0) *
+      b.coupInteriorSwing *
+      (0.5 - (interior?.skill ?? 0.5)),
   });
   return terms;
 }

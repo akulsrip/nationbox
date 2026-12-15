@@ -53,6 +53,11 @@ export type Action =
   | LaunchStrikeAction
   | FireGeneralAction
   | CounterCoupAction
+  | DeclareEmergencyAction
+  | EndEmergencyAction
+  | SelfCoupAction
+  | SetRegimeAction
+  | CounterRevolutionAction
   | SetResearchPrioritiesAction
   | DeclareWarAction
   | SetFrontOrdersAction
@@ -175,6 +180,39 @@ export interface CounterCoupAction {
   type: 'counterCoup';
   nationId: NationId;
   measure: 'arrest' | 'appease' | 'sweep';
+}
+
+/** Declare emergency powers in a crisis, or extend them another year (rising cost). */
+export interface DeclareEmergencyAction {
+  type: 'declareEmergency';
+  nationId: NationId;
+}
+
+/** Give emergency powers up early. */
+export interface EndEmergencyAction {
+  type: 'endEmergency';
+  nationId: NationId;
+}
+
+/** Seize absolute power (democracy or monarchy). `regime` picks personal rule or a one-party state. */
+export interface SelfCoupAction {
+  type: 'selfCoup';
+  nationId: NationId;
+  regime?: 'personal' | 'oneParty';
+}
+
+/** Change the shape of an authoritarian regime: free within a year of it starting, then costs capital. */
+export interface SetRegimeAction {
+  type: 'setRegime';
+  nationId: NationId;
+  regime: 'personal' | 'oneParty';
+}
+
+/** Answer a revolutionary movement: `concede` (free elections), `crackdown` or `reform`. */
+export interface CounterRevolutionAction {
+  type: 'counterRevolution';
+  nationId: NationId;
+  measure: 'concede' | 'crackdown' | 'reform';
 }
 
 /** Split research points over the branches (values are normalised to sum to 1). Costs a little political capital. */

@@ -95,6 +95,10 @@ export function updateParliament(
   }
   for (const f of nation.factions) p.seats[f.id] = (raw[f.id] ?? 0) / total;
   p.mandate = nation.factions.reduce((a, f) => a + (p.seats[f.id] ?? 0) * f.approval, 0);
+  // Managed elections: the count is steered, so the government does better than the voters meant.
+  if (nation.laws.elections.level === 1) {
+    p.mandate = Math.min(1, p.mandate + content.balance.authoritarianism.managedMandateBonus);
+  }
   p.lastElection = state.tick;
   p.nextElection = state.tick + b.electionYears * ticksPerYear(state);
   return true;
@@ -136,7 +140,17 @@ export function evaluateLaw(
   const blockedBy: FactionId[] = [];
   let passes: boolean;
   let reason: string;
-  if (rule === 'vote') {
+  if (rule === 'vote' && def.group === 'constitution' && nation.emergency) {
+    passes = true;
+    reason = 'Emergency powers: the constitution can be changed by decree, no vote needed.';
+  } else if (rule === 'vote' && def.group === 'constitution') {
+    const cast = yes + no;
+    const share = cast > 0 ? yes / cast : 0;
+    passes = share >= b.constitutionMajority && yes >= b.minYesShare;
+    reason = passes
+      ? `A constitutional majority is in favour (${pct(share)} of the votes cast).`
+      : `A constitution change needs ${pct(b.constitutionMajority)} of the votes cast (${pct(yes)} of seats for, ${pct(no)} against).`;
+  } else if (rule === 'vote') {
     passes = yes > no && yes >= b.minYesShare;
     reason = passes
       ? `Majority of seats in favour (${pct(yes)} for, ${pct(no)} against).`

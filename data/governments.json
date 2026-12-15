@@ -17,24 +17,24 @@
       "id": "authoritarian",
       "name": "Authoritarian state",
       "politicalCapitalPerYear": {
-        "base": 12,
+        "base": 7,
         "perStability": 0,
         "perMandate": 0
       },
       "stabilityModifier": 0.05,
-      "unrestSuppression": 0.5,
+      "unrestSuppression": 0.2,
       "parliament": "veto"
     },
     {
       "id": "monarchy",
       "name": "Monarchy",
       "politicalCapitalPerYear": {
-        "base": 9,
+        "base": 7,
         "perStability": 6,
         "perMandate": 0
       },
       "stabilityModifier": 0.03,
-      "unrestSuppression": 0.25,
+      "unrestSuppression": 0.11,
       "parliament": "advisory"
     }
   ]

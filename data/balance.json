@@ -511,7 +511,8 @@
     "phaseInYears": 3,
     "minYearsBetweenChanges": 1,
     "approvalPerStance": 0.1,
-    "transitionStability": 0.03
+    "transitionStability": 0.03,
+    "constitutionMajority": 0.6
   },
   "events": {
     "_comment": "PLACEHOLDER (events). Yearly chance is multiplied by pressure = 1 + sizePressure * max(0, population / meanPopulation - 1) + repressionPressure * unrestSuppression + incumbencyPressure * yearsSinceStart/50. A pending event that is not resolved within autoResolveYears takes its default option. Scapegoat backlash and leaks come through effects.schedule.",
@@ -822,5 +823,107 @@
     "sweepMoney": 0.03,
     "sweepReveal": 0.5,
     "sweepRevealPerIntel": 0.4
+  },
+  "authoritarianism": {
+    "_comment": "PLACEHOLDER authoritarianism meter (systems/regime.ts): 0..100 from six laws, weights below. A democracy that suspends elections turns authoritarian; an authoritarian state that makes them free turns democratic. Managed elections lean the vote to the government. Different meters lower opinion between nations and build a little hidden unrest above 50. An opposition leader whose nation stops being a democracy goes underground and loses support. Sub-types (nation.regime): one-party (steady, hard to coup), junta (rich in capital, coups from other officers, AI juntas civilianise after juntaYears), personal rule (default; a death can throw an AI nation into a succession crisis).",
+    "weights": {
+      "elections": 0.3,
+      "executive": 0.2,
+      "courts": 0.15,
+      "security": 0.15,
+      "civilRights": 0.1,
+      "pressFreedom": 0.1
+    },
+    "opinionPerGap": 0.15,
+    "unrestPerMeter": 0.1,
+    "managedMandateBonus": 0.12,
+    "democratisationShock": 0.05,
+    "firstElectionYears": 1,
+    "undergroundDecayPerYear": 0.15,
+    "regimes": {
+      "oneParty": {
+        "politicalCapital": 0,
+        "coupRisk": -0.2,
+        "stance": {
+          "ideological": 0.15,
+          "workers": 0.05
+        }
+      },
+      "junta": {
+        "politicalCapital": 3,
+        "coupRisk": 0.25,
+        "stance": {
+          "military": 0.2,
+          "business": -0.1
+        }
+      },
+      "personal": {
+        "politicalCapital": 1,
+        "coupRisk": 0,
+        "stance": {}
+      }
+    },
+    "juntaYears": 8,
+    "setRegimeCost": 15,
+    "personalSuccessionCrisis": 0.3,
+    "personalSuccessionStability": 0.1,
+    "flipOpinion": 0.05,
+    "flipTrust": 0.05
+  },
+  "powers": {
+    "_comment": "PLACEHOLDER emergency powers and self-coup (systems/powers.ts). Emergency powers (war, unrest, rebellion or a coup plot) put the executive at rule by decree for a year and let a democracy change constitution laws without the supermajority; they cost political capital that grows with each extension, anger the ideological bloc and risk impeachment of a human ruler. A self-coup needs the military on side; success makes the state authoritarian, failure impeaches (democracy) or starts a plot (monarchy).",
+    "emergencyStability": 0.3,
+    "emergencyCost": 8,
+    "extensionCostFactor": 1.5,
+    "emergencyYears": 1,
+    "emergencyIdeologicalHit": 0.15,
+    "emergencyImpeachChance": 0.25,
+    "selfCoupMinMilitary": 0.5,
+    "selfCoupCost": 12,
+    "selfCoupBase": 0.1,
+    "selfCoupPerMilitary": 0.9,
+    "selfCoupPerInterior": 0.25,
+    "selfCoupPerIntel": 0.15,
+    "selfCoupPerLoyalty": 0.2,
+    "selfCoupMin": 0.05,
+    "selfCoupMax": 0.85,
+    "selfCoupStability": 0.15,
+    "selfCoupIdeologicalApproval": 0.3,
+    "selfCoupOpinion": 0.15,
+    "selfCoupTrust": 0.1
+  },
+  "revolution": {
+    "_comment": "PLACEHOLDER revolutions (systems/revolution.ts): authoritarian states only. Yearly risk from hidden unrest, low stability, angry workers and ideological bloc and incumbency fatigue starts protests; protests become a mass movement after protestMonths; the movement attempts a revolution after movementMonths. Counter-measures: concede (free elections, a peaceful democratisation), crack down (can backfire), reform (lower risk for reformYears). Success makes a democracy, or with chance `oneParty` a new one-party state. Against the player success is game over unless the player leads the underground opposition, who then returns to power.",
+    "base": 0.01,
+    "perUnrest": 0.12,
+    "perLowStability": 0.3,
+    "perAngryWorkers": 0.1,
+    "perAngryBloc": 0.08,
+    "perFatigue": 0.08,
+    "startFactor": 0.6,
+    "protestMonths": 3,
+    "movementMonths": 4,
+    "advancePerYear": 6,
+    "attemptPerYear": 5,
+    "fizzlePerYear": 0.6,
+    "riskRef": 0.2,
+    "cooldownYears": 5,
+    "attemptBase": 0.25,
+    "attemptPerUnrest": 0.5,
+    "attemptPerLowStability": 0.6,
+    "attemptMin": 0.1,
+    "attemptMax": 0.8,
+    "failStability": 0.08,
+    "concedeCost": 10,
+    "crackdownCost": 8,
+    "crackdownBackfire": 0.35,
+    "crackdownStability": 0.05,
+    "crackdownWorkersApproval": 0.1,
+    "reformCost": 6,
+    "reformMoney": 0.05,
+    "reformYears": 2,
+    "reformFactor": 0.5,
+    "oneParty": 0.25,
+    "stabilityAfter": 0.08
   }
 }

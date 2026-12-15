@@ -347,11 +347,19 @@ function Game({ join }: { join: JoinInfo | null }) {
         {fall && nation && !watching && (
           <div className="gameover" data-testid="gameover">
             <div className="card">
-              <h2>{fall.cause === 'coup' ? 'Overthrown' : 'Assassinated'}</h2>
+              <h2>
+                {fall.cause === 'coup'
+                  ? 'Overthrown'
+                  : fall.cause === 'revolution'
+                    ? 'Toppled'
+                    : 'Assassinated'}
+              </h2>
               <p>
                 {fall.cause === 'coup'
                   ? `The army has seized power in ${nation.name}. Your rule is over.`
-                  : `You were killed in an attack. Your rule over ${nation.name} is over.`}
+                  : fall.cause === 'revolution'
+                    ? `A revolution has swept away your government in ${nation.name}. Your rule is over.`
+                    : `You were killed in an attack. Your rule over ${nation.name} is over.`}
               </p>
               {sim.permanent && (
                 <p className="muted">This permanent game is over and its save has been removed.</p>

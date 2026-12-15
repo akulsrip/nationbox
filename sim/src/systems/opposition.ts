@@ -1,3 +1,4 @@
+import { undergroundDecay } from './regime';
 import type { Rng } from '../core/rng';
 import { Rng as RngClass } from '../core/rng';
 import { clamp01 } from '../core/math';
@@ -136,8 +137,13 @@ export function updateOpposition(state: GameState, content: Content): void {
   for (const o of state.oppositions) {
     const gov = state.nations.find((n) => n.id === o.nationId) as Nation;
     o.politicalCapital = Math.min(b.capitalCap, o.politicalCapital + b.capitalPerYear * dt);
-    const target = clamp01(1 - gov.parliament.mandate);
-    o.support = clamp01(o.support + (target - o.support) * Math.min(1, b.driftPerYear * dt));
+    if (gov.government !== 'democracy') {
+      // The ballot is gone: the opposition is underground and its support wears away.
+      o.support = clamp01(o.support * (1 - undergroundDecay(state, content)));
+    } else {
+      const target = clamp01(1 - gov.parliament.mandate);
+      o.support = clamp01(o.support + (target - o.support) * Math.min(1, b.driftPerYear * dt));
+    }
     for (const back of o.backlashes.filter((x) => x.at <= state.tick)) {
       o.support = clamp01(o.support - back.amount);
     }
