@@ -147,9 +147,14 @@ function Game({ join }: { join: JoinInfo | null }) {
   const yourId = snap && yours !== null ? (snap.nations[yours]?.id ?? null) : null;
   const inOpposition = !!snap && !!yourId && oppositionOf(snap, yourId) !== null;
   const wasOpposition = useRef(false);
+  // Resuming after a pause (Space) goes back to the speed you last ran at.
+  const lastSpeed = useRef(2);
+  useEffect(() => {
+    if (sim.speed > 0) lastSpeed.current = sim.speed;
+  }, [sim.speed]);
   useEffect(() => {
     // In multiplayer the clock is shared (the slowest speed asked for), so leave it alone.
-    if (inOpposition && !wasOpposition.current && !multi) sim.setSpeed(4);
+    if (inOpposition && !wasOpposition.current && !multi) sim.setSpeed(5);
     wasOpposition.current = inOpposition;
   }, [inOpposition]);
 
@@ -167,7 +172,7 @@ function Game({ join }: { join: JoinInfo | null }) {
         else sim.ready(!me?.ready);
       } else if (yours !== null) {
         e.preventDefault();
-        sim.setSpeed(sim.speed === 0 ? 2 : 0);
+        sim.setSpeed(sim.speed === 0 ? lastSpeed.current : 0);
       }
     };
     window.addEventListener('keydown', onKey);

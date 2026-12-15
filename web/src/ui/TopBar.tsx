@@ -23,10 +23,11 @@ interface Props {
 
 const SPEEDS = [
   { s: 0, label: '❚❚', title: 'Pause' },
-  { s: 1, label: '▶', title: 'Slow (10 days a second)' },
-  { s: 2, label: '▶▶', title: 'Normal (50 days a second)' },
-  { s: 3, label: '▶▶▶', title: 'Fast (200 days a second)' },
-  { s: 4, label: '▶▶▶▶', title: 'Fastest (600 days a second)' },
+  { s: 1, label: '▶', title: '1 day a second' },
+  { s: 2, label: '▶▶', title: '3 days a second' },
+  { s: 3, label: '▶▶▶', title: '7 days a second' },
+  { s: 4, label: '▶▶▶▶', title: '15 days a second' },
+  { s: 5, label: '▶▶▶▶▶', title: '30 days a second' },
 ];
 
 export function TopBar({

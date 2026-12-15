@@ -1,5 +1,6 @@
 import {
   OPPOSITION_ACTIONS,
+  DAYS_PER_TICK,
   applyActions,
   createWorld,
   gameOverOf,
@@ -25,8 +26,10 @@ import { packSave, unpackSave } from './saveFile';
 import type { SaveHeader, SavedRoom } from './saveFile';
 import { geometryOf, playerView, snapshotOf } from './snapshot';
 
-/** Ticks per 100 ms beat at each speed (days per second: 10, 50, 200, 600). */
-export const TICKS_PER_STEP = [0, 1, 5, 20, 60];
+/** Game days per real second at each speed (a year takes about 6 minutes, 2 minutes, 52 s, 24 s and 12 s). */
+export const DAYS_PER_SECOND = [0, 1, 3, 7, 15, 30];
+/** The fastest speed. */
+export const MAX_SPEED = DAYS_PER_SECOND.length - 1;
 /** A beat stops early when its ticks have taken this long (keeps the page or host responsive). */
 const BEAT_BUDGET_MS = 80;
 const BEAT_MS = 100;
@@ -37,6 +40,8 @@ export interface SessionOptions {
   /** `single`: one local player, auto-pause and browser saves. `multi`: the LAN host's rules. */
   mode: 'single' | 'multi';
   clock: Clock;
+  /** Game days per real second at each speed (index = speed); the default ladder is `DAYS_PER_SECOND`. Tests use faster ones. */
+  daysPerSecond?: readonly number[];
   /** Deliver a message to one player. */
   send: (playerId: string, message: FromSession) => void;
   /**
@@ -78,7 +83,7 @@ interface Player {
 /** The id of the one player of a single-player session. */
 export const LOCAL_PLAYER = 'local';
 
-const clampSpeed = (s: number): number => Math.min(4, Math.max(1, Math.round(s) || 1));
+const clampSpeed = (s: number): number => Math.min(MAX_SPEED, Math.max(1, Math.round(s) || 1));
 
 /**
  * Who runs a nation: a human playing it, the AI covering for its absent human (multiplayer; the sim
@@ -137,6 +142,8 @@ export class GameSession {
   private geometry: { map: GameState['map']; geometry: MapGeometry } | null = null;
   private readonly players = new Map<string, Player>();
   private timer: unknown = null;
+  /** Fractions of a tick carried from beat to beat (the slow speeds are under one tick a beat). */
+  private tickDebt = 0;
   private lastPost = 0;
   private lastAutosaveYear: number | null = null;
   private lastAutosaveAt = -1e12;
@@ -578,16 +585,21 @@ export class GameSession {
     else if (this.timer === null) this.timer = this.clock.setInterval(() => this.beat(), BEAT_MS);
   }
 
-  /** One 100 ms beat: up to TICKS_PER_STEP ticks, inbox per player, auto-pause, autosave, snapshots. */
+  /** One 100 ms beat: a few ticks, inbox per player, auto-pause, autosave, snapshots. */
   private beat(): void {
     if (!this.state) return;
     const speed = this.speed;
     if (speed <= 0) return;
-    const n = TICKS_PER_STEP[speed] ?? 1;
+    const daysPerTick = DAYS_PER_TICK[this.state.config.tickLength];
+    this.tickDebt +=
+      (((this.opts.daysPerSecond ?? DAYS_PER_SECOND)[speed] ?? 1) * (BEAT_MS / 1000)) / daysPerTick;
+    const n = Math.floor(this.tickDebt + 1e-9);
+    this.tickDebt -= n;
     const started = this.clock.now();
     const inboxes = new Map<string, InboxItem[]>();
     let pauseReason: string | null = null;
     let lobbyChanged = false;
+    let slowDown = false;
     for (let i = 0; i < n; i++) {
       const prev = this.state;
       const result = stepWithAi(prev, this.content);
@@ -603,6 +615,7 @@ export class GameSession {
           inboxes.set(p.id, list);
         }
         if (news.fell) lobbyChanged = this.fall(p) || lobbyChanged;
+        if (this.mode === 'multi' && news.pauseReason && !p.fallen && p.nationId) slowDown = true;
         if (this.mode === 'single') {
           let reason = news.pauseReason;
           if (this.autoPauseMode === 'off' && !news.fell) reason = null;
@@ -614,6 +627,11 @@ export class GameSession {
       }
       if (pauseReason) break;
       if (this.clock.now() - started > BEAT_BUDGET_MS) break;
+    }
+    // Multiplayer never auto-pauses: a major event for any human drops everyone to the slowest speed.
+    if (slowDown) {
+      for (const p of this.players.values()) p.speed = 1;
+      lobbyChanged = true;
     }
     // An absent player's nation can become theirs to run again (an election won in opposition):
     // it gets the grace period and then the AI's cover like any other absent ruler.

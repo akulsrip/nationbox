@@ -59,7 +59,7 @@ second seat (its own token), handy for testing with two tabs.
 JSON over the socket. Types in `session/src/protocol.ts`.
 
 - Client to host: `hello {room, name, token?}` first, then the session messages: `actions`,
-  `speed` (0 pauses, 1 to 4 asks for that speed), `ready {ready}`, `claim {nationId}`, `release`,
+  `speed` (0 pauses, 1 to 5 asks for that speed), `ready {ready}`, `claim {nationId}`, `release`,
   `save {id, label}`. `generate`, `load`, `takeOver` are single-player only and refused.
 - Host to client: `welcome {playerId, token}` or `rejected {reason}`; then `world` (map, outline
   geometry, first snapshot, your nation), `lobby` (players, started, effective speed, countdown),
@@ -80,8 +80,8 @@ JSON over the socket. Types in `session/src/protocol.ts`.
    unpause, every connected player presses Ready; then a 10 s countdown runs, shown to everyone.
    Any pause, a player un-readying or a new player joining cancels it.
 2. **Speed.** Each player asks for a speed; the game runs at the slowest speed asked for among
-   connected players.
-3. **No auto-pause** in multiplayer. Major events only go to each player's own inbox. Single-player
+   connected players (the same five-step ladder as single-player).
+3. **No auto-pause** in multiplayer. Major events go to each player's own inbox, and a major event for any human (the ones that pause single-player) drops every player's requested speed to 1x; players raise it again when ready. Single-player
    keeps its auto-pause settings.
 4. **Disconnects.** A disconnected player's nation runs untouched for 60 s, then the AI covers
    for them (`aiControlled` and `aiCover` set). While covered the AI decides, but the sim still treats
