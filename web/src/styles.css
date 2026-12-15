@@ -869,3 +869,40 @@ button.danger {
 .gameover .card.leave {
   border-color: var(--line, #3a4452);
 }
+
+/* Nation names over the map (HTML, so they stay sharp at any zoom). */
+.nation-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.nation-name-small {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-family: 'Lora Variable', Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f4ecd8;
+  text-shadow:
+    0 0 3px #1a1510,
+    0 0 6px #1a1510,
+    0 1px 1px #1a1510;
+}
+.nation-name-big {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-family: 'Inter Variable', Inter, sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  color: rgba(246, 238, 218, 0.62);
+  text-shadow: 0 2px 6px rgba(10, 8, 6, 0.55);
+  pointer-events: none;
+  display: none;
+}

@@ -3,16 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { defaultContent } from '@nationbox/sim';
 import type { Stance, WorldMap } from '@nationbox/sim';
 import type { MapGeometry, Snapshot } from '../protocol';
-import {
-  INK,
-  OCEAN,
-  PARCHMENT,
-  controllersOf,
-  nationColour,
-  ownersOf,
-  provinceFills,
-} from './palette';
-import { flagShapes, FLAG_RATIO } from './flag';
+import { INK, PARCHMENT, controllersOf, nationColour, ownersOf, provinceFills } from './palette';
+import { LandLayer } from './landLayer';
+import { NationLabels } from './nationLabels';
 import { dragSources, frontArrows } from './arrows';
 import { FINITE_LABELS } from './palette';
 import type { MapMode } from './palette';
@@ -23,14 +16,15 @@ const SCALE = 6;
 interface Scene {
   app: Application;
   world: Container;
-  fills: Graphics[];
+  land: LandLayer;
+  labels: NationLabels;
+  /** Nation index per province, for the hover shading. */
+  owner: number[];
   borders: Graphics;
   overlay: Graphics;
   arrows: Graphics;
   /** The arrow being dragged, if any. */
   preview: Graphics;
-  nationTags: NationTag[];
-  sea: Graphics;
   hover: Graphics;
   grain: TilingSprite;
   provinceLabels: Text[];
@@ -40,13 +34,6 @@ interface Scene {
   touched: boolean;
   /** What was last drawn, so unchanged layers are not redrawn on every snapshot. */
   drawn: { fills: string; borders: string; overlay: string; arrows: string };
-}
-
-interface NationTag {
-  box: Container;
-  text: Text;
-  flag: Graphics;
-  flagFor: string;
 }
 
 interface Props {
@@ -112,7 +99,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
       await app.init({
         resizeTo: el,
         antialias: true,
-        background: OCEAN,
+        backgroundAlpha: 0,
         resolution: window.devicePixelRatio || 1,
         autoDensity: true,
       });
@@ -120,17 +107,15 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         app.destroy(true, { children: true });
         return;
       }
+      const land = new LandLayer(map);
+      const labels = new NationLabels();
+      el.appendChild(land.canvas);
+      app.canvas.style.position = 'absolute';
+      app.canvas.style.inset = '0';
       el.appendChild(app.canvas);
+      el.appendChild(labels.root);
       const world = new Container();
       app.stage.addChild(world);
-      const sea = new Graphics();
-      world.addChild(sea);
-      const fills = map.provinces.map((_, i) => {
-        const g = new Graphics();
-        world.addChild(g);
-        void i;
-        return g;
-      });
       const borders = new Graphics();
       const overlay = new Graphics();
       const arrows = new Graphics();
@@ -176,17 +161,6 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
           'normal',
         ),
       );
-      const nationTags: NationTag[] = snapRef.current.nations.map(() => {
-        const text = label('', mapPx / 60, 0, 0, 'bold');
-        text.style.letterSpacing = mapPx / 400;
-        const box = new Container();
-        const flag = new Graphics();
-        world.removeChild(text);
-        box.addChild(flag, text);
-        box.eventMode = 'none';
-        world.addChild(box);
-        return { box, text, flag, flagFor: '' };
-      });
       const grain = new TilingSprite({
         texture: grainTexture(),
         width: app.screen.width,
@@ -209,13 +183,13 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
       const s: Scene = {
         app,
         world,
-        fills,
+        land,
+        labels,
+        owner: [],
         borders,
         overlay,
         arrows,
         preview,
-        nationTags,
-        sea,
         hover,
         grain,
         provinceLabels,
@@ -225,6 +199,15 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         drawn: { fills: '', borders: '', overlay: '', arrows: '' },
       };
       scene.current = s;
+      const syncView = (): void => {
+        const dpr = app.renderer.resolution;
+        land.resize(app.screen.width, app.screen.height, dpr);
+        const px = world.scale.x * SCALE;
+        land.setView({ x: world.position.x, y: world.position.y, pxPerCell: px });
+        labels.setView({ x: world.position.x, y: world.position.y, pxPerCell: px }, s.zoom);
+        land.draw();
+      };
+      app.ticker.add(syncView);
       const refit = (): void => {
         const f =
           Math.min(app.screen.width / mapPx, app.screen.height / (map.height * SCALE)) * 0.96;
@@ -269,6 +252,9 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
       const move = (e: PointerEvent): void => {
         if (!drag) {
           const at = provinceAt(e);
+          const who = at >= 0 ? (s.owner[at] ?? -1) : -1;
+          land.setHover(who);
+          labels.setHover(who);
           hover.clear();
           if (at >= 0) {
             for (const loop of geometryRef.current.provinceLoops[at] ?? []) {
@@ -343,7 +329,13 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
       };
       canvas.addEventListener('pointerdown', down);
       canvas.addEventListener('pointermove', move);
+      const leave = (): void => {
+        land.setHover(-1);
+        labels.setHover(-1);
+        hover.clear();
+      };
       canvas.addEventListener('pointerup', up);
+      canvas.addEventListener('pointerleave', leave);
       canvas.addEventListener('wheel', wheel, { passive: false });
       for (const t of provinceLabels) t.visible = false;
       cleanup = () => {
@@ -351,6 +343,9 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         canvas.removeEventListener('pointerdown', down);
         canvas.removeEventListener('pointermove', move);
         canvas.removeEventListener('pointerup', up);
+        canvas.removeEventListener('pointerleave', leave);
+        land.destroy();
+        labels.root.remove();
         canvas.removeEventListener('wheel', wheel);
       };
       setReady((r) => r + 1);
@@ -372,28 +367,24 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
     const fills = provinceFills(map, snap, mode);
     const owner = ownersOf(snap, map.provinces.length);
     const control = controllersOf(snap, owner);
-    const fillSig = fills.join(',');
-    if (fillSig !== s.drawn.fills) {
-      s.drawn.fills = fillSig;
-      s.fills.forEach((g, i) => {
-        g.clear();
-        for (const loop of geometry.provinceLoops[i] ?? []) {
-          g.poly(flat(loop)).fill({ color: fills[i] as number });
-        }
+    s.owner = owner;
+    const dataSig = `${mode}|${fills.join(',')}|${owner.join(',')}|${control.join(',')}`;
+    if (dataSig !== s.drawn.fills) {
+      s.drawn.fills = dataSig;
+      s.land.setData({
+        fills,
+        owner,
+        control,
+        nationIds: snap.nations.map((n) => n.id),
+        flags: mode === 'political',
+        relief: mode === 'terrain' ? 2 : 1,
       });
-    }
-    if (s.drawn.borders === '') {
-      // Water lining: pale rings along the coast, thinning out to sea (drawn once; land covers the inner half).
-      s.sea.clear();
-      for (const [w, a] of [
-        [34, 0.07],
-        [22, 0.09],
-        [12, 0.12],
-        [5, 0.16],
-      ] as const) {
-        for (const c of geometry.borders) if (c.coast) s.sea.poly(flat(c.pts), c.closed);
-        s.sea.stroke({ width: w, color: 0x8fb4cf, alpha: a, join: 'round', cap: 'round' });
-      }
+      s.labels.setNations(
+        snap.nations.map((n, i) => {
+          const bb = s.land.bounds[i] ?? { cx: 0, cy: 0, w: 0, h: 0 };
+          return { name: n.name, ...bb, size: n.provinces.length };
+        }),
+      );
     }
     const atWar = (a: number, b: number): boolean => {
       const x = snap.nations[a]?.id;
@@ -406,7 +397,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
     const redrawBorders = borderSig !== s.drawn.borders;
     s.drawn.borders = borderSig;
     if (redrawBorders) s.borders.clear();
-    const draw = (kind: 'thin' | 'national' | 'coast' | 'front'): void => {
+    const draw = (kind: 'front'): void => {
       for (const c of geometry.borders) {
         const a = owner[c.inside] as number;
         const b = c.outside >= 0 ? (owner[c.outside] as number) : -1;
@@ -426,9 +417,6 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
       s.borders.stroke({ ...style, join: 'round', cap: 'round' });
     };
     if (redrawBorders) {
-      draw('thin');
-      draw('national');
-      draw('coast');
       if (mode === 'war') draw('front');
     }
 
@@ -468,57 +456,6 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         );
       }
     }
-    const mapPx = map.width * SCALE;
-    s.nationTags.forEach((tag, i) => {
-      const n = snap.nations[i];
-      tag.text.text = (n?.name ?? '').toUpperCase();
-      let x = 0;
-      let y = 0;
-      let w = 0;
-      const pts: { x: number; y: number; w: number }[] = [];
-      for (const id of n?.provinces ?? []) {
-        const p = map.provinces[id] as WorldMap['provinces'][number];
-        x += p.centre.x * p.population;
-        y += p.centre.y * p.population;
-        w += p.population;
-        pts.push({ x: p.centre.x, y: p.centre.y, w: p.population });
-      }
-      if (w > 0) {
-        const cx = x / w;
-        const cy = y / w;
-        tag.box.position.set(cx * SCALE, cy * SCALE);
-        // Lay the name along the nation's longer axis (clamped so it stays readable).
-        let sxx = 0;
-        let syy = 0;
-        let sxy = 0;
-        for (const q of pts) {
-          sxx += q.w * (q.x - cx) ** 2;
-          syy += q.w * (q.y - cy) ** 2;
-          sxy += q.w * (q.x - cx) * (q.y - cy);
-        }
-        const angle = 0.5 * Math.atan2(2 * sxy, sxx - syy);
-        const elong = Math.sqrt(Math.max(sxx, syy) / Math.max(1e-9, Math.min(sxx, syy)));
-        tag.box.rotation = elong > 1.3 ? Math.max(-0.5, Math.min(0.5, angle)) : 0;
-      }
-      const size = (mapPx / 62) * (0.8 + Math.min(0.6, (n?.provinces.length ?? 0) / 30));
-      tag.text.style.fontSize = size;
-      if (n && tag.flagFor !== n.id) {
-        tag.flagFor = n.id;
-        tag.flag.clear();
-        const fh = size * 0.9;
-        const k = fh / 2;
-        for (const sh of flagShapes(n.id)) {
-          if (sh.kind === 'rect') tag.flag.rect(sh.x * k, sh.y * k, sh.w * k, sh.h * k);
-          else if (sh.kind === 'circle') tag.flag.circle(sh.x * k, sh.y * k, sh.r * k);
-          else tag.flag.poly(sh.pts.map((v) => v * k));
-          tag.flag.fill({ color: sh.colour });
-        }
-        tag.flag.rect(0, 0, fh * FLAG_RATIO, fh).stroke({ width: 1, color: 0x2e2620 });
-      }
-      const fw = size * 0.9 * FLAG_RATIO;
-      tag.flag.position.set(-(tag.text.width / 2) - fw - size * 0.3, -size * 0.45);
-      tag.box.visible = mode === 'political' || mode === 'war';
-    });
   }, [map, geometry, snap, mode, selected, yours, ready]);
 
   return (
