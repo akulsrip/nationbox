@@ -49,8 +49,15 @@ export function OppositionPanel({ snap, nation, act }: PanelProps) {
             <dd>
               <Tip
                 lines={[
-                  ['Base', '50%'],
-                  ['Support minus mandate', `${((o.support - mandate) * 100).toFixed(0)} pts`],
+                  ['Base', pct(b.baseChance)],
+                  [
+                    'Support above what the government lacks',
+                    `${(b.winSlope * (o.support - (1 - mandate)) * 100).toFixed(0)} pts`,
+                  ],
+                  [
+                    'Incumbency edge',
+                    `-${(b.incumbentEdge * Math.max(0, mandate - 0.5) * 100).toFixed(0)} pts`,
+                  ],
                   ['Deals', `+${(b.dealBonus * o.deals.length * 100).toFixed(0)} pts`],
                 ]}
               >

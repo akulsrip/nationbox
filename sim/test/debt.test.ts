@@ -137,4 +137,17 @@ describe('government bonds', () => {
     expect(n.debt.defaults).toBe(1);
     expect(n.events.pending.some((p) => p.template === 'debt_crisis')).toBe(false);
   });
+
+  it('a pending crisis lapses once the debt is repaid and never defaults', () => {
+    const state = crisis();
+    const n = get(state, 'n001');
+    n.debt.principal = 0;
+    n.debt.missedYears = 0;
+    for (let i = 0; i < 400; i++) {
+      state.tick += 1;
+      updateEvents(state, n, content);
+    }
+    expect(n.debt.defaults).toBe(0);
+    expect(n.events.pending.some((p) => p.template === 'debt_crisis')).toBe(false);
+  });
 });

@@ -178,6 +178,8 @@ export function cannotStrike(
   const enemy = state.nations.find((x) => x.id === enemyId) as Nation;
   const ps = state.provinceState[province];
   if (!ps || !enemy.provinces.includes(province)) return 'not an enemy province';
+  if (ps.occupier === nation.id) return 'you already hold that province';
+  if (ps.devastation >= 0.5) return 'already devastated';
   if (warheadCount(nation) < 1) return 'no warheads';
   if (!bestDelivery(nation, enemy, content)) return 'no way to deliver it';
   const days = (state.tick - nation.nuclear.lastStrike) * (365 * yearsPerTick(state));
