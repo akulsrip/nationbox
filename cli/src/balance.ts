@@ -20,6 +20,8 @@ const COLUMNS: {
   { key: 'rejected', label: 'rej', get: (m) => m.rejected, digits: 0 },
   { key: 'warsStarted', label: 'wars', get: (m) => m.warsStarted, digits: 0 },
   { key: 'warYears', label: 'war-yrs', get: (m) => m.warYears, digits: 1 },
+  { key: 'defaults', label: 'dflt', get: (m) => m.defaults, digits: 0 },
+  { key: 'debtRatio', label: 'debt/rev', get: (m) => m.debtRatio, digits: 2 },
 ];
 
 const SCALE: Record<string, number> = {

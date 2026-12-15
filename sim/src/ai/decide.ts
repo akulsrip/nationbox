@@ -22,6 +22,7 @@ import {
   warheadCount,
 } from '../systems/nuclear';
 import { cannotIssue, decreeCost, decreeDef } from '../systems/decrees';
+import { borrowRoom, creditRating } from '../systems/debt';
 import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
 import { yearsSinceLawChange } from '../actions/apply';
@@ -335,6 +336,9 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
   );
   out.decisions.push(buildPick.record);
   if (buildPick.action) out.actions.push(buildPick.action);
+  const debtPick = pick(state, nation, 'debt', debtOptions(state, nation, content, rng), content);
+  out.decisions.push(debtPick.record);
+  if (debtPick.action) out.actions.push(debtPick.action);
   // Pending events: one decision each, spending what political capital is left.
   let pcForEvents =
     pcBeforePact -
@@ -902,6 +906,60 @@ function buildOptions(state: GameState, nation: Nation, content: Content, rng: R
 }
 
 /** PLACEHOLDER ownership choice: governments lean to their type's preferred state share, more at war. */
+/** Borrow when cash is thin and the rating allows it; repay when cash is comfortable. */
+function debtOptions(state: GameState, nation: Nation, content: Content, rng: Rng): Option[] {
+  const a = content.balance.debt.ai;
+  const revenue = Math.max(1, nation.lastTick.revenue);
+  const cash = nation.resources.treasury / revenue;
+  const options: Option[] = [
+    { choice: 'hold bonds', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  const room = borrowRoom(state, nation, content);
+  const rating = creditRating(state, nation, content);
+  const atWarNow = warsOf(state, nation.id).length > 0;
+  if (room > 0.01 * revenue) {
+    // A margin keeps the order valid when revenue and the rating move before it is applied.
+    const amount = Math.min(room * 0.8, a.borrowChunk * revenue);
+    options.push({
+      choice: `borrow ${Math.round(amount)}`,
+      reasons: [
+        {
+          factor: 'treasury is thin',
+          contribution: (1.2 * Math.max(0, a.thinCash - cash)) / a.thinCash,
+        },
+        { factor: 'at war', contribution: atWarNow ? 0.3 : 0 },
+        {
+          factor: `rating ${rating} costs interest`,
+          contribution: (-0.5 * content.balance.debt.rate[rating]) / 0.15,
+        },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * content.balance.ai.noise },
+      ],
+      action: { type: 'issueBonds', nationId: nation.id, amount: round(amount) },
+    });
+  }
+  const spare = nation.resources.treasury - a.keepCash * revenue;
+  if (nation.debt.principal > 0.01 * revenue && spare > 0.01 * revenue) {
+    const amount = Math.min(nation.debt.principal, spare * 0.8);
+    options.push({
+      choice: `repay ${Math.round(amount)}`,
+      reasons: [
+        {
+          factor: 'treasury is comfortable',
+          contribution: 0.8 * Math.min(1, (cash - a.comfortCash) / a.comfortCash + 0.5),
+        },
+        {
+          factor: 'interest burden',
+          contribution: 0.6 * (content.balance.debt.rate[rating] / 0.15),
+        },
+        { factor: 'at war', contribution: atWarNow ? -0.5 : 0 },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * content.balance.ai.noise },
+      ],
+      action: { type: 'repayBonds', nationId: nation.id, amount: round(amount) },
+    });
+  }
+  return options;
+}
+
 function ownershipOptions(
   state: GameState,
   nation: Nation,

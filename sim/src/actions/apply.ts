@@ -28,6 +28,7 @@ import {
 } from '../systems/diplomacy';
 import { cannotRun, runOperation, setIntel } from '../systems/intel';
 import { cannotIssue, issueDecree } from '../systems/decrees';
+import { issueBonds, repayBonds } from '../systems/debt';
 import { build } from '../systems/construction';
 import { setOwnership } from '../systems/ownership';
 import { answerPactOffer } from '../systems/offers';
@@ -327,6 +328,10 @@ export function applyAction(state: GameState, action: Action, content: Content):
       return issueUltimatum(state, nation, action.target, action.demand, content);
     case 'releasePuppet':
       return releasePuppet(state, nation, action.target, content);
+    case 'issueBonds':
+      return issueBonds(state, nation, action.amount, content);
+    case 'repayBonds':
+      return repayBonds(nation, action.amount);
     case 'setTariff': {
       const m = content.balance.market;
       if (!Number.isFinite(action.rate) || action.rate < 0 || action.rate > m.maxTariff) {

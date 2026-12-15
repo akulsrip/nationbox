@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 33;
+export const SCHEMA_VERSION = 34;
 
 export type NationId = string;
 
@@ -97,6 +97,18 @@ export interface GameOver {
 
 /** How a leader came to power. */
 export type LeaderCause = 'start' | 'election' | 'death' | 'coup' | 'assassination';
+
+/** Government bonds (see systems/debt.ts). */
+export interface DebtState {
+  /** Money owed to bond holders. */
+  principal: number;
+  /** Years the interest has mostly gone unpaid; reaching the limit means default. */
+  missedYears: number;
+  /** Tick until which the nation is shut out of the bond market after a default (0 = open). */
+  closedUntil: number;
+  /** How many times the nation has defaulted. */
+  defaults: number;
+}
 
 /** A nation's leader. The nation's `traits` copy the leader's, so a new leader shifts the AI. */
 export interface Leader {
@@ -284,6 +296,8 @@ export interface Nation {
   rebelPolicy: RebelPolicy;
   /** Social classes and regional living standard (see systems/population.ts). */
   pop: PopulationState;
+  /** Government bonds and defaults (see systems/debt.ts). */
+  debt: DebtState;
   /** Who owns each sector (see systems/ownership.ts). */
   ownership: Record<Sector, SectorOwnership>;
   /** Years of rule the leader is spared, from decrees; resets with a new leader. */
@@ -630,6 +644,7 @@ export interface NuclearState {
 }
 
 export type NewsKind =
+  | 'debtDefault'
   | 'nuclearProgramme'
   | 'nuclearTest'
   | 'nuclearStrike'
