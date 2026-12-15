@@ -29,6 +29,8 @@ export interface HostOptions {
   /** Text of a save file to continue (multiplayer saves bring their seats). */
   loadText?: string;
   savesDir?: string | null;
+  /** Ping sockets this often and drop those that miss a pong (sleeping laptops, lost Wi-Fi). */
+  heartbeatMs?: number;
   graceMs?: number;
   countdownMs?: number;
   snapshotMs?: number;
@@ -76,7 +78,9 @@ async function serveStatic(root: string, req: IncomingMessage, res: ServerRespon
     'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
     'cache-control': file.endsWith('index.html') ? 'no-cache' : 'public, max-age=3600',
   });
-  createReadStream(file).pipe(res);
+  const stream = createReadStream(file);
+  stream.on('error', () => res.destroy());
+  stream.pipe(res);
 }
 
 /** Start the LAN host: one room, the web app over HTTP and the game over a WebSocket at /ws. */
@@ -117,7 +121,30 @@ export async function startHost(opts: HostOptions = {}): Promise<Host> {
     wss.handleUpgrade(req, socket, head, (ws) => greet(ws));
   });
 
+  wss.on('error', (e) => log(`socket server error: ${String(e)}`));
+
+  // Heartbeat: a socket that does not answer a ping by the next round is dead (half-open).
+  const alive = new WeakMap<WebSocket, boolean>();
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (alive.get(ws) === false) {
+        ws.terminate();
+        continue;
+      }
+      alive.set(ws, false);
+      ws.ping();
+    }
+  }, opts.heartbeatMs ?? 10_000);
+
   function greet(ws: WebSocket): void {
+    // A bad frame (too big, invalid UTF-8, broken compression) must only cost that socket; the
+    // close handler in the room then disconnects the player.
+    ws.on('error', (e) => {
+      log(`socket error: ${e.message}`);
+      ws.terminate();
+    });
+    alive.set(ws, true);
+    ws.on('pong', () => alive.set(ws, true));
     // The first message must be a hello for this room.
     const timeout = setTimeout(() => ws.close(4000, 'no hello'), 10_000);
     ws.once('message', (data) => {
@@ -147,6 +174,7 @@ export async function startHost(opts: HostOptions = {}): Promise<Host> {
     port,
     room,
     close: async () => {
+      clearInterval(heartbeat);
       room.close();
       for (const ws of wss.clients) ws.terminate();
       await new Promise<void>((done) => wss.close(() => done()));

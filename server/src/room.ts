@@ -1,7 +1,8 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { WebSocket } from 'ws';
+import type { Action } from '@nationbox/sim';
 import { GameSession } from '@nationbox/session';
 import type { Clock, FromServer, SaveHeader, ToServer, ToSession } from '@nationbox/session';
 
@@ -32,18 +33,50 @@ export function playerIdOf(token: string): string {
   return createHash('sha256').update(token).digest('hex').slice(0, 12);
 }
 
-const SESSION_MESSAGES = new Set<ToSession['type']>([
-  'speed',
-  'save',
-  'actions',
-  'ready',
-  'claim',
-  'release',
-  'generate',
-  'load',
-  'takeOver',
-  'settings',
-]);
+/** Skip snapshots to a socket with this much still unsent (a slow client catches up later). */
+const MAX_BUFFERED = 2 * 1024 * 1024;
+/** Messages a socket may send per second; more are dropped. */
+const MAX_MESSAGES_PER_SECOND = 40;
+const MAX_ACTIONS_PER_MESSAGE = 50;
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
+const isStr = (x: unknown, max = 200): x is string => typeof x === 'string' && x.length <= max;
+
+/** A well-formed message from a player, or null. The session and the sim check the meaning. */
+export function parseMessage(m: unknown): ToSession | null {
+  if (!isObj(m)) return null;
+  switch (m.type) {
+    case 'speed':
+      return typeof m.speed === 'number' && Number.isFinite(m.speed)
+        ? { type: 'speed', speed: m.speed }
+        : null;
+    case 'ready':
+      return typeof m.ready === 'boolean' ? { type: 'ready', ready: m.ready } : null;
+    case 'claim':
+      return isStr(m.nationId, 40) ? { type: 'claim', nationId: m.nationId } : null;
+    case 'release':
+      return { type: 'release' };
+    case 'save':
+      return isStr(m.id, 60) && isStr(m.label, 60)
+        ? { type: 'save', id: m.id, label: m.label, kind: 'manual' }
+        : null;
+    case 'actions':
+      if (!Array.isArray(m.actions) || m.actions.length > MAX_ACTIONS_PER_MESSAGE) return null;
+      if (!m.actions.every((a) => isObj(a) && isStr(a.type, 40) && isStr(a.nationId, 40))) {
+        return null;
+      }
+      return { type: 'actions', actions: m.actions as Action[] };
+    // Refused by the session with a readable error; no need to look inside.
+    case 'generate':
+      return { type: 'generate', seed: 0, nations: 0 };
+    case 'load':
+      return { type: 'load', text: '' };
+    case 'takeOver':
+      return { type: 'takeOver', nationId: '' };
+    default:
+      return null;
+  }
+}
 
 export interface RoomOptions {
   code: string;
@@ -81,6 +114,9 @@ export class Room {
         const json = JSON.stringify(base);
         const head = `{"type":"snapshot","snapshot":${json.slice(0, -1)},"view":`;
         for (const { playerId, view } of views) {
+          const ws = this.sockets.get(playerId);
+          // A client that cannot keep up skips snapshots instead of piling them up on the host.
+          if (ws && ws.bufferedAmount > MAX_BUFFERED) continue;
           this.sendText(playerId, `${head}${JSON.stringify(view)}}}`);
         }
       },
@@ -120,7 +156,17 @@ export class Room {
     send(ws, { type: 'welcome', room: this.code, playerId, token });
     this.session.connect(playerId, name || `Player ${this.sockets.size}`);
     this.log(`${name || playerId} joined room ${this.code}`);
-    ws.on('message', (data) => this.receive(playerId, ws, data.toString()));
+    let windowStart = Date.now();
+    let count = 0;
+    ws.on('message', (data) => {
+      const now = Date.now();
+      if (now - windowStart >= 1000) {
+        windowStart = now;
+        count = 0;
+      }
+      if (++count > MAX_MESSAGES_PER_SECOND) return;
+      this.receive(playerId, ws, data.toString());
+    });
     ws.on('close', () => {
       if (this.sockets.get(playerId) !== ws) return;
       this.sockets.delete(playerId);
@@ -132,15 +178,14 @@ export class Room {
 
   private receive(playerId: string, ws: WebSocket, text: string): void {
     if (this.sockets.get(playerId) !== ws) return;
-    let m: unknown;
+    let raw: unknown;
     try {
-      m = JSON.parse(text);
+      raw = JSON.parse(text);
     } catch {
       return;
     }
-    const type = (m as { type?: unknown } | null)?.type;
-    if (typeof type !== 'string' || !SESSION_MESSAGES.has(type as ToSession['type'])) return;
-    this.session.handle(playerId, m as ToSession);
+    const m = parseMessage(raw);
+    if (m) this.session.handle(playerId, m);
   }
 
   private sendText(playerId: string, text: string): void {
@@ -152,8 +197,11 @@ export class Room {
     const dir = this.savesDir as string;
     const safe = id.replace(/[^\w-]+/g, '_').slice(0, 60) || 'save';
     const file = join(dir, `${this.code}-${safe}.json`);
+    // Write a temporary file and rename it, so a crash never leaves half a save.
+    const tmp = `${file}.tmp`;
     mkdir(dir, { recursive: true })
-      .then(() => writeFile(file, text))
+      .then(() => writeFile(tmp, text))
+      .then(() => rename(tmp, file))
       .then(() => {
         if (header.kind === 'manual') this.log(`saved ${file}`);
       })

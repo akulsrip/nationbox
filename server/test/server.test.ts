@@ -133,6 +133,30 @@ describe('LAN host', () => {
     await c.close();
   });
 
+  it('survives an oversized frame and ignores badly typed messages', async () => {
+    const bad = await joinRoom(host.port, 'Bad', undefined);
+    const good = await joinRoom(host.port, 'Good', undefined);
+    // Wrong field types are dropped: "yes" is not a Ready.
+    bad.c.send({ type: 'ready', ready: 'yes' } as never);
+    bad.c.send({ type: 'claim', nationId: 42 } as never);
+    // More than the 1 MiB limit: the host drops this socket, nothing else.
+    const closed = new Promise((done) => bad.c.ws.once('close', done));
+    bad.c.ws.send('x'.repeat(1_100_000));
+    await closed;
+    const lobby = await good.c.lobby((l) =>
+      l.players.some((p) => p.id === bad.playerId && !p.connected),
+    );
+    expect(lobby.players.find((p) => p.id === bad.playerId)).toMatchObject({
+      ready: false,
+      nationId: null,
+    });
+    // The host still answers.
+    const other = await joinRoom(host.port, 'Later', undefined);
+    expect(other.world.snapshot.nations.length).toBeGreaterThan(0);
+    await other.c.close();
+    await good.c.close();
+  });
+
   it('plays a two-player game: claims, own actions only, shared ticks, AI cover and reconnect', async () => {
     const ana = await joinRoom(host.port, 'Ana');
     const bo = await joinRoom(host.port, 'Bo');
@@ -144,7 +168,7 @@ describe('LAN host', () => {
     const claimed = await ana.c.lobby(
       (l) => l.players.filter((p) => p.nationId !== null).length === 2,
     );
-    expect(claimed.players.map((p) => [p.name, p.nationId])).toEqual([
+    expect(claimed.players.filter((p) => p.nationId).map((p) => [p.name, p.nationId])).toEqual([
       ['Ana', A],
       ['Bo', B],
     ]);

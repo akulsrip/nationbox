@@ -45,6 +45,27 @@ if (!existsSync(resolve(webRoot, 'index.html'))) {
   console.warn('The web app is not built yet: run `pnpm web:build` (or start with `pnpm host`).');
 }
 
+/** A number option, or exit with a readable error (NaN would mean an instant AI cover, etc.). */
+function numberOption(name: string, text: string | undefined, min: number, max: number): number {
+  const n = Number(text);
+  if (text === undefined || !Number.isFinite(n) || n < min || n > max) {
+    console.error(`--${name} must be a number from ${min} to ${max} (got "${String(text)}").`);
+    process.exit(2);
+  }
+  return n;
+}
+
+for (const [name, min, max] of [
+  ['port', 0, 65535],
+  ['nations', 2, 16],
+  ['grace', 0, 86400],
+  ['countdown', 0, 600],
+] as const) {
+  numberOption(name, values[name], min, max);
+}
+if (values.seed !== undefined) numberOption('seed', values.seed, 0, 2 ** 31);
+if (values.year !== undefined) numberOption('year', values.year, 1900, 2100);
+
 const seed = values.seed !== undefined ? Number(values.seed) : Math.floor(Math.random() * 1e6);
 const host = await startHost({
   port: Number(values.port),
