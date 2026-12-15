@@ -27,7 +27,7 @@ export function stepWithAi(
   const actions: Action[] = [...extraActions];
   const decisions: DecisionRecord[] = [];
   state.nations.forEach((nation, index) => {
-    if (!nation.aiControlled || !aiActsThisTick(state, index)) return;
+    if (nation.defunct || !nation.aiControlled || !aiActsThisTick(state, index)) return;
     const out = decide(state, nation.id, content);
     actions.push(...out.actions);
     decisions.push(...out.decisions);

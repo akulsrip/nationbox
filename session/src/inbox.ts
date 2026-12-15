@@ -138,7 +138,9 @@ export function inboxFor(
         ? 'You have been overthrown in a coup. Your rule is over.'
         : newFall.cause === 'revolution'
           ? 'A revolution has toppled your government. Your rule is over.'
-          : 'You have been assassinated. Your rule is over.';
+          : newFall.cause === 'conquered'
+            ? 'Your nation has been annexed. Your rule is over.'
+            : 'You have been assassinated. Your rule is over.';
     items.push({ date, text, major: true });
     pauseReason = text;
   }

@@ -46,6 +46,7 @@ export type Action =
   | SetSanctionAction
   | IssueUltimatumAction
   | ReleasePuppetAction
+  | AnnexPuppetAction
   | SetTitlePresetAction
   | SetMinisterAction
   | AppointGeneralAction
@@ -247,6 +248,15 @@ export interface ProposePeaceAction {
   type: 'proposePeace';
   nationId: NationId;
   warId: string;
+  /** For a winner: what to ask for (annexing also costs political capital; see systems/annex.ts). */
+  terms?: 'provinces' | 'puppet' | 'annex';
+}
+
+/** Absorb one of your puppets into your nation (costs political capital by its population). */
+export interface AnnexPuppetAction {
+  type: 'annexPuppet';
+  nationId: NationId;
+  target: NationId;
 }
 
 /**

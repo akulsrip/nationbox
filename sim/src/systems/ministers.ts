@@ -1,4 +1,5 @@
 import type { Rng } from '../core/rng';
+import { liveNations } from './annex';
 import type { Content, FactionId, Ministry } from '../content/types';
 import { generateName, soundSetById } from '../worldgen';
 import type { WorldMap } from '../worldgen';
@@ -115,7 +116,7 @@ export function updateCabinet(
   const x = content.balance.ministers;
   const dt = yearsPerTick(state);
   const resigned: { nationId: string; ministry: Ministry; name: string }[] = [];
-  for (const nation of state.nations) {
+  for (const nation of liveNations(state)) {
     for (const m of [...nation.cabinet]) {
       const p = x.resignRatePerYear * m.ambition * (1 - m.loyalty) * dt;
       if (rng.next() < p) {

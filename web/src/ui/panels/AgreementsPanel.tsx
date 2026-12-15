@@ -28,7 +28,7 @@ export function AgreementsPanel({ snap, map, nation, view, act }: PanelProps) {
   const [amount, setAmount] = useState(5);
   const [years, setYears] = useState(5);
   const mine = snap.contracts.filter((c) => c.seller === nation.id || c.buyer === nation.id);
-  const puppets = snap.nations.filter((n) => n.overlord === nation.id);
+  const puppets = snap.nations.filter((n) => n.overlord === nation.id && !n.defunct);
   return (
     <>
       <p className="muted">
@@ -85,6 +85,14 @@ export function AgreementsPanel({ snap, map, nation, view, act }: PanelProps) {
                 onClick={() => act({ type: 'releasePuppet', nationId: nation.id, target: n.id })}
               >
                 Release
+              </button>{' '}
+              <button
+                disabled={pc < (view?.puppets.find((x) => x.id === n.id)?.cost ?? Infinity)}
+                title={`Absorb ${n.name} into your nation (${view?.puppets.find((x) => x.id === n.id)?.cost ?? '?'} political capital). Its provinces start with rebels.`}
+                onClick={() => act({ type: 'annexPuppet', nationId: nation.id, target: n.id })}
+                data-testid={`annex-puppet-${n.id}`}
+              >
+                Annex ({view?.puppets.find((x) => x.id === n.id)?.cost ?? '?'} PC)
               </button>{' '}
             </span>
           ))}

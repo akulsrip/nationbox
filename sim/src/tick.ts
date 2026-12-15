@@ -1,4 +1,5 @@
 import { applyAction } from './actions/apply';
+import { liveNations, updateIntegration } from './systems/annex';
 import type { Action } from './actions/types';
 import type { DecisionRecord } from './ai/types';
 import { dateAtTick } from './core/calendar';
@@ -89,7 +90,7 @@ export function tick(
   updateDiscovery(state, rng, content);
   state.rng = rng.state();
 
-  for (const nation of state.nations) {
+  for (const nation of liveNations(state)) {
     for (const notice of updateEvents(state, nation, content)) {
       events.push({ type: notice.auto ? 'eventAuto' : 'eventPending', notice });
     }
@@ -98,7 +99,7 @@ export function tick(
     produceResources(state, nation, content);
   }
   updateMarket(state, content);
-  for (const nation of state.nations) {
+  for (const nation of liveNations(state)) {
     consumeResources(state, nation, content);
     updateEconomy(state, nation, content);
     updateForces(state, nation, content);
@@ -106,6 +107,7 @@ export function tick(
     updateResearch(state, nation, content);
     updateIntel(state, nation, content);
     updatePoliticalCapital(state, nation, content);
+    updateIntegration(state, nation, content);
     updateUnrest(state, nation, content);
     updateRebels(state, nation, content);
     updateConstruction(state, nation, content);

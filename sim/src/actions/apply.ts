@@ -7,13 +7,16 @@ import { MINISTRIES, replaceMinister } from '../systems/ministers';
 import { BRANCH_IDS } from '../systems/research';
 import { cannotStartProgramme, cannotStrike, launchStrike } from '../systems/nuclear';
 import type { BranchId, TreatyKind } from '../content/types';
+import { annexCost, annexPuppet, cannotAnnexByWar } from '../systems/annex';
 import {
   relationOf,
   cannotDeclare,
   declarationCost,
+  enemyOf,
   makePeace,
   objectiveCandidates,
   peaceAcceptable,
+  warScore,
   startWar,
 } from '../systems/war';
 import {
@@ -155,7 +158,24 @@ export function applyAction(state: GameState, action: Action, content: Content):
         nation.resources.politicalCapital += content.balance.war.peaceCost;
         return { ok: false, reason: 'the enemy refuses peace' };
       }
-      makePeace(state, war, content);
+      let terms = action.terms;
+      if (terms) {
+        const winnerId =
+          warScore(state, war, nation.id) >= content.balance.war.peace.winScore ? nation.id : null;
+        if (winnerId === null) {
+          terms = undefined;
+        } else if (terms === 'annex') {
+          const why = cannotAnnexByWar(state, war, nation.id, content);
+          const loser = state.nations.find((n) => n.id === enemyOf(war, nation.id)) as Nation;
+          const cost = annexCost(nation, loser, content);
+          if (why || nation.resources.politicalCapital < cost) {
+            nation.resources.politicalCapital += content.balance.war.peaceCost;
+            return { ok: false, reason: why ?? `annexing needs ${cost} political capital` };
+          }
+          nation.resources.politicalCapital -= cost;
+        }
+      }
+      makePeace(state, war, content, terms);
       return { ok: true };
     }
     case 'proposeTreaty':
@@ -403,6 +423,8 @@ export function applyAction(state: GameState, action: Action, content: Content):
       return setSanction(state, nation, action.target, action.on, content);
     case 'issueUltimatum':
       return issueUltimatum(state, nation, action.target, action.demand, content);
+    case 'annexPuppet':
+      return annexPuppet(state, nation, action.target, content);
     case 'releasePuppet':
       return releasePuppet(state, nation, action.target, content);
     case 'issueBonds':

@@ -391,6 +391,55 @@ export function MilitaryPanel({ snap, map, nation, view, act }: PanelProps) {
             >
               Ask for peace ({peaceCost} PC)
             </button>
+            {info && info.score >= defaultContent.balance.war.peace.winScore && (
+              <div className="peace-terms" data-testid={`terms-${w.id}`}>
+                <span className="muted">Peace terms when you are winning: </span>
+                <button
+                  disabled={!info.peaceAcceptable || nation.resources.politicalCapital < peaceCost}
+                  title="Take the provinces you occupy (not the capital), no client state"
+                  onClick={() =>
+                    act({
+                      type: 'proposePeace',
+                      nationId: nation.id,
+                      warId: w.id,
+                      terms: 'provinces',
+                    })
+                  }
+                >
+                  Take land
+                </button>{' '}
+                <button
+                  disabled={
+                    !info.peaceAcceptable ||
+                    info.score < defaultContent.balance.pacts.puppetWinScore ||
+                    nation.resources.politicalCapital < peaceCost
+                  }
+                  title={`Take the land and make the enemy a client state (needs a war score of ${defaultContent.balance.pacts.puppetWinScore})`}
+                  onClick={() =>
+                    act({ type: 'proposePeace', nationId: nation.id, warId: w.id, terms: 'puppet' })
+                  }
+                >
+                  Puppet
+                </button>{' '}
+                <button
+                  disabled={
+                    info.annex.why !== null ||
+                    !info.peaceAcceptable ||
+                    nation.resources.politicalCapital < peaceCost + info.annex.cost
+                  }
+                  title={
+                    info.annex.why ??
+                    `Annex the whole nation: ${info.annex.cost} political capital, rebels in the new provinces, the world takes a dim view`
+                  }
+                  onClick={() =>
+                    act({ type: 'proposePeace', nationId: nation.id, warId: w.id, terms: 'annex' })
+                  }
+                  data-testid={`annex-${w.id}`}
+                >
+                  Annex ({info.annex.cost} PC)
+                </button>
+              </div>
+            )}
           </div>
         );
       })}

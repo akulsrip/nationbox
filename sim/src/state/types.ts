@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 39;
+export const SCHEMA_VERSION = 40;
 
 export type NationId = string;
 
@@ -98,7 +98,7 @@ export interface Opposition {
 /** How the player's rule ended (the world keeps running). */
 export interface GameOver {
   nationId: NationId;
-  cause: 'coup' | 'assassination' | 'revolution';
+  cause: 'coup' | 'assassination' | 'revolution' | 'conquered';
   tick: number;
 }
 
@@ -187,6 +187,8 @@ export interface War {
   losses: { attacker: number; defender: number };
   /** The general commanding each side (a General id of that nation), or null for none. */
   commanders: { attacker: number | null; defender: number | null };
+  /** Tick a human winner first qualified to annex the loser; the peace waits a while for their choice. */
+  annexSince: number | null;
 }
 
 export type GeneralTrait = 'aggressive' | 'cautious' | 'logistician';
@@ -398,6 +400,13 @@ export interface Nation {
   lastSecession: { tick: number; to: NationId } | null;
   /** The nation this one is a puppet (client state) of, or null. */
   overlord: NationId | null;
+  /**
+   * Set when another nation annexed this one: it keeps its entry (so news, history and saved
+   * references still resolve) but holds nothing and takes no part in the world (see systems/annex.ts).
+   */
+  defunct: { tick: number; by: NationId } | null;
+  /** Annexed populations still being absorbed: each costs political capital and stability until `until`. */
+  integrating: { from: NationId; until: number; population: number }[];
   /** Nations this one sanctions: no trade with them, and partners' trade with them is cut. */
   sanctions: NationId[];
   diplomacy: DiplomacyState;
@@ -768,6 +777,7 @@ export type NewsKind =
   | 'blockade'
   | 'rebellion'
   | 'secession'
+  | 'annexation'
   | 'rumour';
 
 /** One notable thing that happened (or, for a planted rumour, was claimed to happen). */

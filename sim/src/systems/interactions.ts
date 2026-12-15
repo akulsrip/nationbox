@@ -1,4 +1,5 @@
 import { clamp01 } from '../core/math';
+import { liveNations } from './annex';
 import type { Rng } from '../core/rng';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
@@ -20,9 +21,9 @@ function militaryRatio(nation: Nation): number {
 export function updateInteractions(state: GameState, rng: Rng, content: Content): void {
   const x = content.balance.interactions;
   const dt = yearsPerTick(state);
-  const byId = new Map(state.nations.map((n) => [n.id, n]));
+  const byId = new Map(liveNations(state).map((n) => [n.id, n]));
 
-  for (const nation of state.nations) nation.lastTick.maxTension = 0;
+  for (const nation of liveNations(state)) nation.lastTick.maxTension = 0;
 
   for (const rel of state.relations) {
     const a = byId.get(rel.a);

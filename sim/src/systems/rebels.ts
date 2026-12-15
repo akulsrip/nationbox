@@ -1,4 +1,5 @@
 import { clamp01 } from '../core/math';
+import { liveNations } from './annex';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { yearsPerTick } from './economy';
@@ -48,7 +49,7 @@ function secessionTarget(state: GameState, nation: Nation, id: number): Nation |
   const province = state.map.provinces[id];
   if (!province) return null;
   const owner = new Map<number, string>();
-  for (const n of state.nations) for (const p of n.provinces) owner.set(p, n.id);
+  for (const n of liveNations(state)) for (const p of n.provinces) owner.set(p, n.id);
   let best: Nation | null = null;
   for (const nb of province.neighbours) {
     const ownerId = owner.get(nb.id);

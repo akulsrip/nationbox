@@ -1,4 +1,5 @@
 import { affinity } from './ideology';
+import { liveNations } from './annex';
 import { regimeOpinion } from './regime';
 import { approach, clamp01 } from '../core/math';
 import type { Content, FactionId, TreatyDef, TreatyKind } from '../content/types';
@@ -30,10 +31,10 @@ function nationOf(state: GameState, id: NationId): Nation {
 /** Rivalry with a third nation that both share, weighted by how strong it is (0..1). */
 export function sharedThreat(state: GameState, a: NationId, b: NationId, content: Content): number {
   // The proposer's picture of the world: other nations' armies come through its intelligence.
-  const strengths = state.nations.map((n) => believedArmy(state, a, n, content));
+  const strengths = liveNations(state).map((n) => believedArmy(state, a, n, content));
   const mean = strengths.reduce((x, y) => x + y, 0) / Math.max(1, strengths.length);
   let best = 0;
-  state.nations.forEach((c, i) => {
+  liveNations(state).forEach((c, i) => {
     if (c.id === a || c.id === b) return;
     const ra = relationOf(state, a, c.id);
     const rb = relationOf(state, b, c.id);
@@ -278,7 +279,7 @@ function inSameBloc(state: GameState, a: NationId, b: NationId): boolean {
 export function updateDiplomacy(state: GameState, content: Content): void {
   const d = content.balance.diplomacy;
   const dt = yearsPerTick(state);
-  const byId = new Map(state.nations.map((n) => [n.id, n]));
+  const byId = new Map(liveNations(state).map((n) => [n.id, n]));
   for (const rel of state.relations) {
     const a = byId.get(rel.a) as Nation;
     const b = byId.get(rel.b) as Nation;
@@ -310,7 +311,7 @@ export function updateDiplomacy(state: GameState, content: Content): void {
       breakTreaty(breaker, rel, content, true);
     }
   }
-  for (const n of state.nations) {
+  for (const n of liveNations(state)) {
     n.diplomacy.betrayal = Math.max(0, n.diplomacy.betrayal - d.betrayalFadePerYear * dt);
     const expiry = Math.ceil(d.offerExpiryYears / dt);
     n.diplomacy.offers = n.diplomacy.offers.filter((o) => state.tick - o.since < expiry);
@@ -321,7 +322,7 @@ export function updateDiplomacy(state: GameState, content: Content): void {
 }
 
 function components(state: GameState, linked: (r: Relation) => boolean): NationId[][] {
-  const parent = new Map(state.nations.map((n) => [n.id, n.id]));
+  const parent = new Map(liveNations(state).map((n) => [n.id, n.id]));
   const find = (x: NationId): NationId => {
     let r = x;
     while (parent.get(r) !== r) r = parent.get(r) as NationId;
@@ -332,7 +333,7 @@ function components(state: GameState, linked: (r: Relation) => boolean): NationI
     parent.set(find(r.a), find(r.b));
   }
   const groups = new Map<NationId, NationId[]>();
-  for (const n of state.nations) {
+  for (const n of liveNations(state)) {
     const root = find(n.id);
     groups.set(root, [...(groups.get(root) ?? []), n.id]);
   }

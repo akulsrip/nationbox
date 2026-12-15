@@ -4,6 +4,7 @@ import {
   minorityShare,
   stateName,
   totalForces,
+  liveNations,
 } from '@nationbox/sim';
 import { DAYS_PER_TICK } from '@nationbox/sim';
 import type { GameState, ProvinceState } from '@nationbox/sim';
@@ -94,7 +95,7 @@ export class StatsCollector {
       if (r.border > 0 || r.seaLinks > 0) this.tradeNeighbours += r.trade;
       else this.tradeSeaRoutes += r.trade;
     }
-    for (const n of state.nations) {
+    for (const n of liveNations(state)) {
       if (n.resources.stability < this.minStabilityEver)
         this.minStabilityEver = n.resources.stability;
     }
@@ -124,10 +125,10 @@ export function summarise(
   endDate: string,
   hash: string,
 ): Summary {
-  const st = state.nations.map((n) => n.resources.stability);
+  const st = liveNations(state).map((n) => n.resources.stability);
   return {
     seed: state.seed,
-    nations: state.nations.length,
+    nations: liveNations(state).length,
     ticks: state.tick,
     startDate,
     endDate,
@@ -138,7 +139,7 @@ export function summarise(
       max: Math.max(...st),
       minEver: stats.minStabilityEver,
     },
-    warSupport: { mean: mean(state.nations.map((n) => n.resources.warSupport)) },
+    warSupport: { mean: mean(liveNations(state).map((n) => n.resources.warSupport)) },
     meanTension: mean(state.relations.map((r) => r.tension)),
     decisions: {
       total: stats.decisions,
@@ -162,7 +163,7 @@ export function summarise(
       tradeSeaRoutes: stats.tradeSeaRoutes,
     },
     reservesRemaining: reservesRemaining(state),
-    final: state.nations.map((n) => ({
+    final: liveNations(state).map((n) => ({
       id: n.id,
       name: stateName(n, defaultContent),
       government: n.government,
@@ -183,7 +184,7 @@ export function summarise(
       divisions: totalForces(n),
       minorityShare: minorityShare(state, n),
       unrest: n.lastTick.unrest,
-      claimsHeld: state.nations.reduce((a, o) => a + claimedShare(state, o, n), 0),
+      claimsHeld: liveNations(state).reduce((a, o) => a + claimedShare(state, o, n), 0),
     })),
   };
 }

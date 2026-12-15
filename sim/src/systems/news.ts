@@ -1,4 +1,5 @@
 import type { Content, DomesticWhen, FactionId, StoryText } from '../content/types';
+import { liveNations } from './annex';
 import { Rng } from '../core/rng';
 import type { GameState, NewsEntry, NewsKind, Nation, NationId } from '../state/types';
 import type { TickEvent } from '../tick';
@@ -119,6 +120,10 @@ export function recordNews(
     }
   }
   for (const nation of state.nations) {
+    if (!nation.defunct || prev.nations.find((n) => n.id === nation.id)?.defunct) continue;
+    add('annexation', [nation.id, nation.defunct.by], nation.id, 'bad', null, 4);
+  }
+  for (const nation of liveNations(state)) {
     const before = prev.nations.find((n) => n.id === nation.id);
     if (!before) continue;
     if (nation.leader.name !== before.leader.name) {

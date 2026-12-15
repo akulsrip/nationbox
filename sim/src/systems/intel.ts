@@ -1,4 +1,5 @@
 import type { Content, OperationDef, OperationId } from '../content/types';
+import { liveNations } from './annex';
 import { clamp01 } from '../core/math';
 import { Rng } from '../core/rng';
 import type { GameState, IntelRecord, NewsEntry, Nation, NationId } from '../state/types';
@@ -361,7 +362,7 @@ export function updateIntel(state: GameState, nation: Nation, content: Content):
       ? pay / (nation.lastTick.revenue * intel.share * dt)
       : 0;
 
-  const others = state.nations.filter((n) => n.id !== nation.id);
+  const others = liveNations(state).filter((n) => n.id !== nation.id);
   const focus =
     intel.focus !== null && others.some((n) => n.id === intel.focus) ? intel.focus : null;
   const rate =
