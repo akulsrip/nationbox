@@ -49,6 +49,8 @@ export interface SessionOptions {
   ) => void;
   /** Multiplayer: write a save file on the host (autosaves and the players' Save button). */
   writeSave?: (id: string, text: string, header: SaveHeader) => void;
+  /** Multiplayer: ids of manual saves already on the host (they count toward the limit). */
+  existingSaveIds?: readonly string[];
   /** Multiplayer room code (shown in the lobby and kept in saves). */
   room?: string;
   /** Multiplayer: how long a disconnected player's nation waits before the AI takes over. */
@@ -156,6 +158,7 @@ export class GameSession {
     this.clock = opts.clock;
     this.content = opts.content ?? defaultContent;
     if (this.mode === 'single') this.addPlayer(LOCAL_PLAYER, 'You').connected = true;
+    for (const id of opts.existingSaveIds ?? []) this.saveIds.add(id);
   }
 
   get graceMs(): number {
@@ -615,9 +618,15 @@ export class GameSession {
     // An absent player's nation can become theirs to run again (an election won in opposition):
     // it gets the grace period and then the AI's cover like any other absent ruler.
     for (const p of this.players.values()) {
-      if (p.connected || !p.nationId || p.graceTimer !== null || p.aiCovering) continue;
+      if (p.connected || !p.nationId) continue;
       const n = this.state.nations.find((x) => x.id === p.nationId);
-      if (n && !n.aiControlled) this.startGrace(p);
+      // The sim may have ended the cover (voted out while away): follow the state.
+      const covering = !!n?.aiCover;
+      if (covering !== p.aiCovering) {
+        p.aiCovering = covering;
+        lobbyChanged = true;
+      }
+      if (n && !n.aiControlled && p.graceTimer === null) this.startGrace(p);
     }
     for (const [id, items] of inboxes) {
       if (this.players.get(id)?.connected) this.opts.send(id, { type: 'inbox', items });
@@ -649,6 +658,11 @@ export class GameSession {
   }
 
   // ---------------------------------------------------------------- output
+
+  /** Send a snapshot soon (the host retries one it had to skip for a slow client). */
+  refresh(): void {
+    this.requestPost();
+  }
 
   /** Multiplayer: a snapshot soon, at most every MIN_POST_MS however many messages arrive. */
   private requestPost(): void {

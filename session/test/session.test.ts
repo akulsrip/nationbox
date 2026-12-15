@@ -684,3 +684,42 @@ describe('multiplayer opposition seats', () => {
     expect(t.lobby('p2').players.find((p) => p.id === 'p1')!.aiCovering).toBe(true);
   });
 });
+
+describe('AI cover follows the sim', () => {
+  it('covered, voted out, wins back while away: the seat is covered again after the grace period', () => {
+    const content = cloneData(defaultContent);
+    content.balance.leaders.electionReplaceChance = 1e6;
+    content.balance.leaders.coupBase = 0;
+    content.balance.leaders.assassinBase = 0;
+    content.balance.opposition.winMin = 1;
+    content.balance.opposition.winMax = 1;
+    const t = loadedRoom(
+      (s) => {
+        const b = s.nations.find((n) => n.id === B)!;
+        b.aiControlled = true;
+        b.aiCover = true;
+        b.government = 'democracy';
+        b.parliament.nextElection = s.tick + 5;
+      },
+      { content },
+    );
+    t.session.connect('p1', 'Ana');
+    t.session.handle('p1', { type: 'release' });
+    readyAll(t, ['p1']);
+    t.clock.advance(700);
+    // Voted out while away: the cover has ended and Bo leads the opposition.
+    expect(t.session.current!.oppositions.map((o) => o.nationId)).toEqual([B]);
+    expect(nationOf(t, B).aiCover).toBe(false);
+    expect(t.lobby('p1').players.find((p) => p.id === 'p2')!.aiCovering).toBe(false);
+    // The next election is won back while Bo is still away.
+    nationOf(t, B).parliament.nextElection = t.session.current!.tick;
+    t.clock.advance(200);
+    expect(t.session.current!.oppositions).toEqual([]);
+    expect(nationOf(t, B).aiControlled).toBe(false);
+    t.clock.advance(1100);
+    expect(nationOf(t, B)).toMatchObject({ aiControlled: true, aiCover: true });
+    expect(t.lobby('p1').players.find((p) => p.id === 'p2')!.aiCovering).toBe(true);
+    t.session.connect('p2', 'Bo');
+    expect(nationOf(t, B)).toMatchObject({ aiControlled: false, aiCover: false });
+  });
+});
