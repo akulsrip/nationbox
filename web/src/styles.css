@@ -982,3 +982,71 @@ button.danger {
   padding: 0 5px;
   line-height: 1.2;
 }
+
+.sea-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: 'Lora Variable', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.35em;
+  color: rgba(190, 215, 230, 0.4);
+}
+
+.map-legend {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 5;
+  min-width: 130px;
+  max-width: 240px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: rgba(24, 30, 39, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  color: #d9d4c4;
+  pointer-events: none;
+}
+.map-legend h4 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.map-legend ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.5;
+}
+.map-legend li i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.legend-gradient {
+  display: grid;
+  grid-template-columns: auto 90px auto;
+  gap: 6px;
+  align-items: center;
+}
+.legend-gradient i {
+  height: 8px;
+  border-radius: 2px;
+}
+.legend-note {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-bottom: 4px;
+}

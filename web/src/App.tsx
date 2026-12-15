@@ -4,6 +4,7 @@ import type { BuildingKind } from '@nationbox/sim';
 import { MapView } from './map/MapView';
 import { ownersOf } from './map/palette';
 import type { MapMode } from './map/palette';
+import { MapLegend } from './ui/MapLegend';
 import { useSettings } from './settings';
 import { sounds } from './sound';
 import { NewGame } from './ui/NewGame';
@@ -170,6 +171,7 @@ export function App() {
             }
           />
         )}
+        {world && snap && !tool && <MapLegend mode={mode} map={world.map} snap={snap} />}
         {world && snap && yours !== null && (
           <SidePanel
             map={world.map}

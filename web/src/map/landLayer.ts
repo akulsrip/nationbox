@@ -117,6 +117,10 @@ void main() {
                + 0.12 * (1.0 - smoothstep(0.0, 1.0, ds))
                + 0.16 * (1.0 - smoothstep(0.0, 0.4, ds));
     col = mix(col, vec3(0.56, 0.71, 0.81), min(0.5, glow));
+    // Faint swell lines in open water, fading out near the coast.
+    float wv = sin((p.x * 0.5 + p.y * 0.8 + sin(p.y * 0.21 + p.x * 0.09) * 2.5) * 0.9);
+    float line = smoothstep(0.965, 1.0, wv);
+    col += vec3(0.04, 0.06, 0.08) * line * smoothstep(3.0, 8.0, ds);
   } else {
     float pid = here.x - 1.0;
     col = texelFetch(uProv, ivec2(int(mod(pid, 64.0)), int(pid / 64.0)), 0).rgb;

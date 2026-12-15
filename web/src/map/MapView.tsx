@@ -1,14 +1,14 @@
-import { Application, Container, Graphics, Text, TilingSprite, Texture } from 'pixi.js';
+import { Application, Container, Graphics, TilingSprite, Texture } from 'pixi.js';
 import { useEffect, useRef, useState } from 'react';
-import { defaultContent } from '@nationbox/sim';
 import type { Stance, WorldMap } from '@nationbox/sim';
 import type { MapGeometry, Snapshot } from '../protocol';
 import { INK, PARCHMENT, controllersOf, nationColour, ownersOf, provinceFills } from './palette';
 import { HoverCardView } from '../ui/HoverCardView';
 import { LandLayer } from './landLayer';
 import { NationLabels } from './nationLabels';
+import { rivers } from './rivers';
+import { seaNames } from './seaNames';
 import { dragSources, frontArrows } from './arrows';
-import { FINITE_LABELS } from './palette';
 import type { MapMode } from './palette';
 import type { MapTool } from './tools';
 
@@ -32,7 +32,10 @@ interface Scene {
   preview: Graphics;
   hover: Graphics;
   grain: TilingSprite;
-  provinceLabels: Text[];
+  capitals: Container;
+  cityLayer: Container;
+  unit: number;
+  capSig: string;
   fit: number;
   zoom: number;
   /** True once the user has panned or zoomed, so a resize no longer refits the map. */
@@ -57,6 +60,11 @@ interface Props {
 }
 
 /** Paper grain: a small noise tile drawn over the whole map, fixed to the screen. */
+/** City dots and stars grow only slowly when zooming in, so they stay small markers. */
+function markScale(zoom: number): number {
+  return 1 / Math.pow(Math.max(1, zoom), 0.75);
+}
+
 function grainTexture(): Texture {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -145,46 +153,46 @@ export function MapView({
       const arrows = new Graphics();
       const preview = new Graphics();
       const hover = new Graphics();
-      const cities = new Graphics();
-      world.addChild(borders, overlay, hover, cities, rings, arrows, preview);
-      for (const p of map.provinces) {
-        cities
-          .circle(
-            (p.city.x + 0.5) * SCALE,
-            (p.city.y + 0.5) * SCALE,
-            2 + Math.min(3, p.population / 2),
-          )
-          .fill({ color: INK })
-          .stroke({ width: 1, color: PARCHMENT });
-      }
+      const riverGfx = new Graphics();
+      riverGfx.eventMode = 'none';
+      world.addChild(borders, overlay, riverGfx, hover, rings, arrows, preview);
       const mapPx = map.width * SCALE;
-      const label = (text: string, size: number, x: number, y: number, weight: string): Text => {
-        const t = new Text({
-          text,
-          style: {
-            fontFamily: '"Lora Variable", Georgia, serif',
-            fontSize: size,
-            fontWeight: weight as 'bold' | 'normal',
-            fill: INK,
-            stroke: { color: PARCHMENT, width: Math.max(2, size / 6), join: 'round' },
-          },
-          resolution: 2,
-        });
-        t.anchor.set(0.5);
-        t.position.set(x, y);
-        t.eventMode = 'none';
-        world.addChild(t);
-        return t;
-      };
-      const provinceLabels = map.provinces.map((p) =>
-        label(
-          p.name,
-          mapPx / 120,
-          (p.city.x + 0.5) * SCALE,
-          (p.city.y + 0.5) * SCALE + mapPx / 90,
-          'normal',
-        ),
-      );
+      {
+        const segs = rivers(map);
+        for (const size of [1, 2, 3]) {
+          for (const g of segs) {
+            if (g.size !== size) continue;
+            riverGfx.moveTo(g.x1 * SCALE, g.y1 * SCALE).lineTo(g.x2 * SCALE, g.y2 * SCALE);
+          }
+          riverGfx.stroke({
+            width: 0.5 + size * 0.5,
+            color: 0x5d7f95,
+            alpha: 0.55,
+            cap: 'round',
+            join: 'round',
+          });
+        }
+      }
+      labels.setSeas(seaNames(map));
+      // City dots in three sizes by population (terciles); capitals get a star on top.
+      const pops = map.provinces.map((p) => p.population).sort((x, y) => x - y);
+      const lo = pops[Math.floor(pops.length / 3)] ?? 0;
+      const hi = pops[Math.floor((pops.length * 2) / 3)] ?? 0;
+      const unit = mapPx / 360;
+      const cityLayer = new Container();
+      cityLayer.eventMode = 'none';
+      for (const p of map.provinces) {
+        const r = unit * (p.population >= hi ? 2.6 : p.population >= lo ? 1.9 : 1.3);
+        const g = new Graphics()
+          .circle(0, 0, r)
+          .fill({ color: INK })
+          .stroke({ width: Math.max(1, unit * 0.4), color: PARCHMENT });
+        g.position.set((p.city.x + 0.5) * SCALE, (p.city.y + 0.5) * SCALE);
+        cityLayer.addChild(g);
+      }
+      const capitals = new Container();
+      capitals.eventMode = 'none';
+      world.addChild(cityLayer, capitals);
       const grain = new TilingSprite({
         texture: grainTexture(),
         width: app.screen.width,
@@ -218,7 +226,10 @@ export function MapView({
         preview,
         hover,
         grain,
-        provinceLabels,
+        capitals,
+        cityLayer,
+        unit,
+        capSig: '',
         fit,
         zoom: 1,
         touched: false,
@@ -351,7 +362,9 @@ export function MapView({
         world.position.set(mx - (mx - world.position.x) * k, my - (my - world.position.y) * k);
         world.scale.set(next);
         s.zoom = next / s.fit;
-        for (const t of s.provinceLabels) t.visible = s.zoom >= 2;
+        const mk = markScale(s.zoom);
+        for (const c of s.cityLayer.children) c.scale.set(mk);
+        for (const c of s.capitals.children) c.scale.set(mk);
       };
       canvas.addEventListener('pointerdown', down);
       canvas.addEventListener('pointermove', move);
@@ -365,7 +378,6 @@ export function MapView({
       canvas.addEventListener('pointerup', up);
       canvas.addEventListener('pointerleave', leave);
       canvas.addEventListener('wheel', wheel, { passive: false });
-      for (const t of provinceLabels) t.visible = false;
       cleanup = () => {
         observer.disconnect();
         canvas.removeEventListener('pointerdown', down);
@@ -408,6 +420,29 @@ export function MapView({
         relief: mode === 'terrain' ? 2 : 1,
       });
       s.land.setNames(snap.nations.map((n) => n.name));
+      const capSig = snap.nations.map((n) => n.capital).join(',');
+      if (capSig !== s.capSig) {
+        s.capSig = capSig;
+        s.capitals.removeChildren().forEach((c) => c.destroy());
+        for (const n of snap.nations) {
+          const p = map.provinces[n.capital];
+          if (!p) continue;
+          const R = s.unit * 5;
+          const pts: number[] = [];
+          for (let k = 0; k < 10; k++) {
+            const rr = k % 2 === 0 ? R : R * 0.42;
+            const ang = -Math.PI / 2 + (k * Math.PI) / 5;
+            pts.push(Math.cos(ang) * rr, Math.sin(ang) * rr);
+          }
+          const star = new Graphics()
+            .poly(pts)
+            .fill({ color: INK })
+            .stroke({ width: Math.max(1, s.unit * 0.5), color: PARCHMENT });
+          star.position.set((p.city.x + 0.5) * SCALE, (p.city.y + 0.5) * SCALE);
+          star.scale.set(markScale(s.zoom));
+          s.capitals.addChild(star);
+        }
+      }
       s.labels.setNations(
         snap.nations.map((n, i) => {
           const bb = s.land.bounds[i] ?? { cx: 0, cy: 0, w: 0, h: 0 };
@@ -496,7 +531,6 @@ export function MapView({
   return (
     <div className="map-wrap">
       <div ref={host} className="map-host" data-testid="map" />
-      <Legend mode={mode} />
       {hoverAt && (
         <HoverCardView
           key={hoverAt.province}
@@ -545,43 +579,4 @@ function drawArrow(
     color: colour,
     alpha,
   });
-}
-
-function Legend({ mode }: { mode: MapMode }) {
-  const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
-  if (mode === 'resources') {
-    return (
-      <div className="legend">
-        {FINITE_LABELS.map(({ key, label, colour }) => (
-          <div key={key}>
-            <i style={{ background: hex(colour) }} />
-            {label}
-          </div>
-        ))}
-        <div className="muted">paler = poor in finite resources, greener = more food</div>
-      </div>
-    );
-  }
-  if (mode === 'ideology') {
-    return (
-      <div className="legend">
-        {defaultContent.ideologies.map((i) => (
-          <div key={i.id}>
-            <i style={{ background: hex(Number(i.color)) }} />
-            {i.name}
-          </div>
-        ))}
-        <div className="muted">Each nation is coloured by its ideology</div>
-      </div>
-    );
-  }
-  const text: Partial<Record<MapMode, string>> = {
-    intel: 'Bluer = better intelligence on that nation (your own is fully known)',
-    unrest: 'Redder = more separatist unrest (real value, not the visible part)',
-    war: 'Red line = front. Dark tint = held by an enemy. Blue arrow = your offensive; drag from a front province of yours into an enemy province to aim it. Other arrows show enemy offensives you have good intel on.',
-    culture: 'One colour per culture',
-    terrain: 'Province terrain, shaded by elevation',
-  };
-  const t = text[mode];
-  return t ? <div className="legend muted">{t}</div> : null;
 }

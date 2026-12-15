@@ -1,4 +1,5 @@
 import type { View } from './landLayer';
+import type { SeaName } from './seaNames';
 
 export interface NationLabel {
   name: string;
@@ -21,6 +22,8 @@ export class NationLabels {
   private small: HTMLDivElement[] = [];
   private big: HTMLDivElement;
   private labels: NationLabel[] = [];
+  private seas: SeaName[] = [];
+  private seaEls: HTMLDivElement[] = [];
   private hover = -1;
   private view: View = { x: 0, y: 0, pxPerCell: 1 };
   private zoom = 1;
@@ -44,6 +47,19 @@ export class NationLabels {
     this.small.forEach((d, i) => {
       d.textContent = labels[i]?.name ?? '';
       d.style.display = i < labels.length ? '' : 'none';
+    });
+    this.layout();
+  }
+
+  setSeas(seas: SeaName[]): void {
+    this.seas = seas;
+    for (const d of this.seaEls) d.remove();
+    this.seaEls = seas.map((sea) => {
+      const d = document.createElement('div');
+      d.className = 'sea-name';
+      d.textContent = sea.name;
+      this.root.appendChild(d);
+      return d;
     });
     this.layout();
   }
@@ -72,6 +88,14 @@ export class NationLabels {
       d.style.display = showSmall && i !== this.hover ? '' : 'none';
       d.style.transform = `translate(-50%, -50%) translate(${px}px, ${py}px)`;
       d.style.fontSize = `${Math.round(11 + Math.min(5, l.size / 4))}px`;
+    });
+    this.seas.forEach((sea, i) => {
+      const d = this.seaEls[i];
+      if (!d) return;
+      const size = Math.max(14, Math.min(34, sea.radius * pxPerCell * 0.22));
+      d.style.fontSize = `${size}px`;
+      d.style.transform = `translate(-50%, -50%) translate(${x + sea.cx * pxPerCell}px, ${y + sea.cy * pxPerCell}px)`;
+      d.style.display = this.zoom < 4 ? '' : 'none';
     });
     this.big.style.display = 'none';
   }
