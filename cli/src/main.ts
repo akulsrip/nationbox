@@ -11,6 +11,7 @@ import {
   totalForces,
   warsOf,
   DAYS_PER_TICK,
+  liveNations,
 } from '@nationbox/sim';
 import type { GameState } from '@nationbox/sim';
 import { parseCli, USAGE } from './args';
@@ -64,7 +65,7 @@ const TICK_COLUMNS = [
 
 function csvRows(state: GameState): string[] {
   const num = (n: number): string => String(Math.round(n * 1e6) / 1e6);
-  return state.nations.map((n) => {
+  return liveNations(state).map((n) => {
     const r = n.resources;
     const cells: (string | number)[] = [
       state.tick,

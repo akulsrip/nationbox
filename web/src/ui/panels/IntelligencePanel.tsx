@@ -35,7 +35,7 @@ export function IntelligencePanel({ snap, map, nation, act }: PanelProps) {
   const b = defaultContent.balance.intel;
   const [share, setShare] = useState(nation.intel.share);
   const [focus, setFocus] = useState<string>(nation.intel.focus ?? '');
-  const others = snap.nations.filter((n) => n.id !== nation.id);
+  const others = snap.nations.filter((n) => n.id !== nation.id && !n.defunct);
   const chief = nation.cabinet.find((m) => m.ministry === 'intelligence');
   const shareOptions = [0, 0.005, 0.01, 0.02, 0.05, b.maxShare];
   const counter = defaultContent.intel.operations.find((o) => o.id === 'counterIntel');

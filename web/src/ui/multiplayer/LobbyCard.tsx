@@ -43,7 +43,9 @@ export function LobbyCard({ lobby, snap, candidate, onClaim, onRelease, onReady,
             ? `You were overthrown in a coup in ${nameOf(me.fallen.nationId)}.`
             : me.fallen.cause === 'revolution'
               ? `A revolution toppled you in ${nameOf(me.fallen.nationId)}.`
-              : `You were assassinated in ${nameOf(me.fallen.nationId)}.`}{' '}
+              : me.fallen.cause === 'conquered'
+                ? `${nameOf(me.fallen.nationId)} was annexed.`
+                : `You were assassinated in ${nameOf(me.fallen.nationId)}.`}{' '}
           Take over a nation run by the AI, or watch.
         </p>
       )}
@@ -65,37 +67,39 @@ export function LobbyCard({ lobby, snap, candidate, onClaim, onRelease, onReady,
       <h3>Nations</h3>
       <table className="lobby-nations">
         <tbody>
-          {snap.nations.map((n) => {
-            const h = holder(n.id);
-            const free = !h && n.aiControlled;
-            return (
-              <tr key={n.id} className={candidate?.id === n.id ? 'on' : ''}>
-                <td>
-                  <Flag id={n.id} height={12} /> {n.name}
-                </td>
-                <td className="muted">
-                  {n.provinces.length} prov, {num(n.population)} M, {n.government}
-                </td>
-                <td>
-                  {h ? (
-                    h.id === lobby.you ? (
-                      <button onClick={onRelease} data-testid={`release-${n.id}`}>
-                        Give up
+          {snap.nations
+            .filter((n) => !n.defunct)
+            .map((n) => {
+              const h = holder(n.id);
+              const free = !h && n.aiControlled;
+              return (
+                <tr key={n.id} className={candidate?.id === n.id ? 'on' : ''}>
+                  <td>
+                    <Flag id={n.id} height={12} /> {n.name}
+                  </td>
+                  <td className="muted">
+                    {n.provinces.length} prov, {num(n.population)} M, {n.government}
+                  </td>
+                  <td>
+                    {h ? (
+                      h.id === lobby.you ? (
+                        <button onClick={onRelease} data-testid={`release-${n.id}`}>
+                          Give up
+                        </button>
+                      ) : (
+                        h.name
+                      )
+                    ) : free && canClaim ? (
+                      <button onClick={() => onClaim(n.id)} data-testid={`claim-${n.id}`}>
+                        {me?.nationId ? 'Switch' : 'Claim'}
                       </button>
                     ) : (
-                      h.name
-                    )
-                  ) : free && canClaim ? (
-                    <button onClick={() => onClaim(n.id)} data-testid={`claim-${n.id}`}>
-                      {me?.nationId ? 'Switch' : 'Claim'}
-                    </button>
-                  ) : (
-                    <span className="muted">AI</span>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
+                      <span className="muted">AI</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
         </tbody>
       </table>
       <div className="buttons">

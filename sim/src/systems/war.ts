@@ -1,3 +1,7 @@
+import { aiPeaceTerms, annexCost, annexNation, cannotAnnexByWar } from './annex';
+import { liveNations } from './annex';
+import type { PeaceTerms } from './annex';
+import { humanRuledNation } from './humanRuled';
 import { makePuppet } from './pacts';
 import { airSeaRound, airShare, partisanLoad, updateBlockades, updateOccupation } from './fleets';
 import { DAYS_PER_TICK } from '../core/calendar';
@@ -179,7 +183,7 @@ function sideOf(war: War, id: NationId): 'attacker' | 'defender' {
 /** Who owns each province (index = province id), as nation ids. */
 function owners(state: GameState): NationId[] {
   const out = new Array<NationId>(state.map.provinces.length).fill('');
-  for (const n of state.nations) for (const id of n.provinces) out[id] = n.id;
+  for (const n of liveNations(state)) for (const id of n.provinces) out[id] = n.id;
   return out;
 }
 
@@ -346,6 +350,7 @@ export function startWar(
     attacker: nation.id,
     defender: target.id,
     startTick: state.tick,
+    annexSince: null,
     casusBelli: cb,
     orders: {
       attacker: { ...DEFAULT_ORDERS.attacker },
@@ -404,7 +409,7 @@ export function brokenWill(state: GameState, nation: Nation, content: Content): 
  * except the loser's capital and never leaving the loser fewer than minProvincesLeft. Every
  * occupation between the pair is lifted. A truce follows, and the loser's grudge grows.
  */
-export function makePeace(state: GameState, war: War, content: Content): void {
+export function makePeace(state: GameState, war: War, content: Content, terms?: PeaceTerms): void {
   const p = content.balance.war.peace;
   const attScore = warScore(state, war, war.attacker);
   const winnerId =
@@ -413,22 +418,37 @@ export function makePeace(state: GameState, war: War, content: Content): void {
   if (winnerId) {
     const winner = state.nations.find((n) => n.id === winnerId) as Nation;
     const loser = state.nations.find((n) => n.id === enemyOf(war, winnerId)) as Nation;
-    const taken = loser.provinces
-      .filter((id) => id !== loser.capital && state.provinceState[id]?.occupier === winner.id)
-      .sort((x, y) => provincePopulation(state, y) - provincePopulation(state, x) || x - y);
-    let moved = 0;
-    for (const id of taken) {
-      if (loser.provinces.length - moved <= p.minProvincesLeft) break;
-      transferProvince(state, id, loser, winner);
-      moved += 1;
+    let chosen = terms;
+    if (!chosen && !humanRuledNation(winner)) {
+      // The AI picks its terms (and pays for an annexation) with logged reasons.
+      const pickTerms = aiPeaceTerms(state, war, winner, loser, content);
+      chosen = pickTerms.terms;
+      winner.recentDecisions.push(pickTerms.record);
+      if (chosen === 'annex')
+        winner.resources.politicalCapital -= annexCost(winner, loser, content);
     }
-    if (
-      attScore !== 0 &&
-      Math.abs(attScore) >= content.balance.pacts.puppetWinScore &&
-      !loser.overlord &&
-      !winner.overlord
-    ) {
-      makePuppet(state, winner, loser);
+    if (chosen === 'annex' && cannotAnnexByWar(state, war, winnerId, content) !== null) {
+      chosen = undefined;
+    }
+    if (chosen === 'annex') {
+      annexNation(state, winner, loser, content);
+    } else {
+      const taken = loser.provinces
+        .filter((id) => id !== loser.capital && state.provinceState[id]?.occupier === winner.id)
+        .sort((x, y) => provincePopulation(state, y) - provincePopulation(state, x) || x - y);
+      let moved = 0;
+      for (const id of taken) {
+        if (loser.provinces.length - moved <= p.minProvincesLeft) break;
+        transferProvince(state, id, loser, winner);
+        moved += 1;
+      }
+      const wantsPuppet =
+        chosen === undefined
+          ? Math.abs(attScore) >= content.balance.pacts.puppetWinScore
+          : chosen === 'puppet' && Math.abs(attScore) >= content.balance.pacts.puppetWinScore;
+      if (attScore !== 0 && wantsPuppet && !loser.overlord && !winner.overlord) {
+        makePuppet(state, winner, loser);
+      }
     }
     const rel = relationOf(state, winner.id, loser.id);
     if (rel) {
@@ -480,7 +500,7 @@ export function transferProvince(state: GameState, id: number, from: Nation, to:
  */
 export function refreshRelations(state: GameState, content: Content): void {
   const owner = owners(state);
-  const index = new Map(state.nations.map((n, i) => [n.id, i]));
+  const index = new Map(liveNations(state).map((n, i) => [n.id, i]));
   const geo = new Map<string, { border: number; seaLinks: number }>();
   const key = (a: NationId, b: NationId): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
   for (const p of state.map.provinces) {
@@ -590,7 +610,7 @@ export function updateWars(state: GameState, content: Content): void {
   const k = w.combatEveryDays / 7;
   const lossesBefore = new Map<NationId, number>();
   const forcesBefore = new Map<NationId, number>();
-  for (const n of state.nations) forcesBefore.set(n.id, totalForces(n));
+  for (const n of liveNations(state)) forcesBefore.set(n.id, totalForces(n));
 
   if (combatRound) {
     for (const war of [...state.wars]) {
@@ -711,7 +731,7 @@ export function updateWars(state: GameState, content: Content): void {
   }
 
   // Political effects, every tick.
-  for (const n of state.nations) {
+  for (const n of liveNations(state)) {
     const wars = warsOf(state, n.id);
     if (wars.length === 0) continue;
     const lost = lossesBefore.get(n.id) ?? 0;
@@ -747,7 +767,25 @@ export function updateWars(state: GameState, content: Content): void {
     const att = warScore(state, war, war.attacker);
     const years = ((state.tick - war.startTick) * dpt) / 365;
     const stalemate = years >= w.stalemateYears && Math.abs(att) < w.stalemateScore;
-    if (Math.abs(att) >= w.peace.autoSurrenderScore || stalemate) makePeace(state, war, content);
+    if (Math.abs(att) >= w.peace.autoSurrenderScore || stalemate) {
+      // A human winner who could annex the loser gets a while to choose the terms.
+      const winnerId = att >= 0 ? war.attacker : war.defender;
+      const winner = state.nations.find((n) => n.id === winnerId) as Nation;
+      if (
+        !stalemate &&
+        humanRuledNation(winner) &&
+        cannotAnnexByWar(state, war, winnerId, content) === null
+      ) {
+        war.annexSince ??= state.tick;
+        if (
+          years - ((war.annexSince - war.startTick) * dpt) / 365 <
+          content.balance.annex.waitYears
+        ) {
+          continue;
+        }
+      }
+      makePeace(state, war, content);
+    }
   }
 }
 

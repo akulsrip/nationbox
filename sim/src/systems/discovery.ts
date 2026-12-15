@@ -1,4 +1,5 @@
 import type { Rng } from '../core/rng';
+import { liveNations } from './annex';
 import type { Content } from '../content/types';
 import type { GameState } from '../state/types';
 import { yearsPerTick } from './economy';
@@ -18,7 +19,7 @@ export function updateDiscovery(state: GameState, rng: Rng, content: Content): v
   const d = content.balance.resources.discovery;
   const dt = yearsPerTick(state);
   let totals: Record<(typeof FINITE)[number], number> | undefined;
-  for (const nation of state.nations) {
+  for (const nation of liveNations(state)) {
     const spend = Math.min(
       d.maxSpendFactor,
       nation.policy.budget.infrastructure / d.referenceInfrastructure,

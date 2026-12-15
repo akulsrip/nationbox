@@ -1,4 +1,5 @@
 import { clamp01 } from '../core/math';
+import { liveNations } from './annex';
 import { Rng } from '../core/rng';
 import type {
   Content,
@@ -81,7 +82,7 @@ export function conditionsHold(
 /** Events come more often for big, repressive nations that have ruled a long time. */
 export function eventPressure(state: GameState, nation: Nation, content: Content): number {
   const b = content.balance.events;
-  const mean = state.nations.reduce((a, n) => a + n.population, 0) / state.nations.length;
+  const mean = liveNations(state).reduce((a, n) => a + n.population, 0) / liveNations(state).length;
   const years = state.tick * yearsPerTick(state);
   return (
     1 +

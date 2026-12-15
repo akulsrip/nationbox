@@ -1,4 +1,10 @@
-import { DAYS_PER_TICK, createWorld, defaultContent, stepWithAi } from '@nationbox/sim';
+import {
+  DAYS_PER_TICK,
+  createWorld,
+  defaultContent,
+  liveNations,
+  stepWithAi,
+} from '@nationbox/sim';
 import type { Content, GameState, ProvinceState, TradedResource } from '@nationbox/sim';
 
 /** Metrics of one run, compared against the target bands in docs/balance.md. */
@@ -38,6 +44,8 @@ export interface BalanceMetrics {
   emergencies: number;
   selfCoups: number;
   revolutions: number;
+  /** Nations annexed (by peace terms or by absorbing a puppet). */
+  annexed: number;
 }
 
 export interface Band {
@@ -98,8 +106,8 @@ export function measure(opts: RunOptions): BalanceMetrics {
   const yearsPerTick = dpt / 365;
   const ticks = Math.ceil((opts.years * 365) / dpt);
   const sampleEvery = Math.max(1, Math.round(30 / dpt));
-  const startTechs = state.nations.map((n) => n.research.techs.length);
-  const startOutput = state.nations.map((n) => Math.max(1e-9, n.lastTick.output));
+  const startTechs = liveNations(state).map((n) => n.research.techs.length);
+  const startOutput = liveNations(state).map((n) => Math.max(1e-9, n.lastTick.output));
   const caps = Object.fromEntries(
     TRADED.map((r) => [
       r,
@@ -123,6 +131,7 @@ export function measure(opts: RunOptions): BalanceMetrics {
   let emergencies = 0;
   let selfCoups = 0;
   let revolutions = 0;
+  let annexed = 0;
   for (let t = 0; t < ticks; t++) {
     const step = stepWithAi(state, content);
     const before = state;
@@ -130,6 +139,8 @@ export function measure(opts: RunOptions): BalanceMetrics {
     for (const n of state.nations) {
       const was = before.nations.find((x) => x.id === n.id);
       if (!was) continue;
+      if (n.defunct && !was.defunct) annexed += 1;
+      if (n.defunct) continue;
       if (was.conspiracy.stage === 0 && n.conspiracy.stage > 0) plots += 1;
       if (n.leader.cause === 'coup' && n.leader.name !== was.leader.name) coups += 1;
       if (n.conspiracy.lastFailed !== was.conspiracy.lastFailed) failedCoups += 1;
@@ -144,15 +155,15 @@ export function measure(opts: RunOptions): BalanceMetrics {
     for (const w of state.wars) seenWars.add(w.id);
     warYears += (state.wars.length * dpt) / 365;
     rejected += step.events.filter((e) => e.type === 'actionRejected').length;
-    for (const n of state.nations) minEver = Math.min(minEver, n.resources.stability);
+    for (const n of liveNations(state)) minEver = Math.min(minEver, n.resources.stability);
     if (state.tick % sampleEvery !== 0) continue;
     samples += 1;
     for (const r of TRADED) if (state.market.price[r] >= caps[r]) atCap[r] += 1;
-    for (const n of state.nations) {
+    for (const n of liveNations(state)) {
       stability.push(n.resources.stability);
       researchShares.push(n.policy.budget.research);
     }
-    const output = state.nations.reduce((a, n) => a + n.lastTick.output, 0);
+    const output = liveNations(state).reduce((a, n) => a + n.lastTick.output, 0);
     const traded = state.relations.reduce((a, r) => a + r.trade, 0) / yearsPerTick;
     if (output > 0) tradeShares.push(traded / output);
   }
@@ -161,7 +172,7 @@ export function measure(opts: RunOptions): BalanceMetrics {
     TradedResource,
     number
   >;
-  const techs = state.nations.map((n) => n.research.techs.length);
+  const techs = liveNations(state).map((n) => n.research.techs.length);
   return {
     seed: opts.seed,
     years: opts.years,
@@ -175,13 +186,15 @@ export function measure(opts: RunOptions): BalanceMetrics {
     researchShare: mean(researchShares),
     tradeShare: mean(tradeShares),
     zeroTreasuryShare:
-      state.nations.filter((n) => n.resources.treasury <= 0.01 * n.lastTick.output).length /
-      state.nations.length,
-    maxGrowth: Math.max(...state.nations.map((n, i) => n.lastTick.output / (startOutput[i] ?? 1))),
+      liveNations(state).filter((n) => n.resources.treasury <= 0.01 * n.lastTick.output).length /
+      liveNations(state).length,
+    maxGrowth: Math.max(
+      ...liveNations(state).map((n, i) => n.lastTick.output / (startOutput[i] ?? 1)),
+    ),
     rejected,
     warsStarted: seenWars.size,
     warYears,
-    defaults: state.nations.reduce((a, n) => a + n.debt.defaults, 0),
+    defaults: liveNations(state).reduce((a, n) => a + n.debt.defaults, 0),
     plots,
     coups,
     failedCoups,
@@ -190,6 +203,9 @@ export function measure(opts: RunOptions): BalanceMetrics {
     emergencies,
     selfCoups,
     revolutions,
-    debtRatio: mean(state.nations.map((n) => n.debt.principal / Math.max(1, n.lastTick.revenue))),
+    annexed,
+    debtRatio: mean(
+      liveNations(state).map((n) => n.debt.principal / Math.max(1, n.lastTick.revenue)),
+    ),
   };
 }

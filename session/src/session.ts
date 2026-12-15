@@ -494,7 +494,7 @@ export class GameSession {
   private claim(p: Player, nationId: string): void {
     if (!this.state) return;
     const nation = this.state.nations.find((n) => n.id === nationId);
-    if (!nation) throw new Error(`No nation ${nationId}.`);
+    if (!nation || nation.defunct) throw new Error(`No nation ${nationId}.`);
     const holder = [...this.players.values()].find((x) => x.nationId === nationId);
     if (holder && holder !== p) throw new Error(`${nation.name} is held by ${holder.name}.`);
     if (holder === p) return;

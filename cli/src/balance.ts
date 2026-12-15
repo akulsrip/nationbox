@@ -30,6 +30,7 @@ const COLUMNS: {
   { key: 'emergencies', label: 'emerg', get: (m) => m.emergencies, digits: 0 },
   { key: 'selfCoups', label: 'scoup', get: (m) => m.selfCoups, digits: 0 },
   { key: 'revolutions', label: 'revol', get: (m) => m.revolutions, digits: 0 },
+  { key: 'annexed', label: 'annex', get: (m) => m.annexed, digits: 0 },
 ];
 
 const SCALE: Record<string, number> = {

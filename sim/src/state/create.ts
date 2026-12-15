@@ -224,6 +224,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       construction: [],
       lastSecession: null,
       overlord: null,
+      defunct: null,
+      integrating: [],
       sanctions: [],
       diplomacy: { betrayal: 0, offers: [], pactOffers: [], nextOfferUid: 1 },
       intel: {

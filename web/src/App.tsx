@@ -352,14 +352,18 @@ function Game({ join }: { join: JoinInfo | null }) {
                   ? 'Overthrown'
                   : fall.cause === 'revolution'
                     ? 'Toppled'
-                    : 'Assassinated'}
+                    : fall.cause === 'conquered'
+                      ? 'Conquered'
+                      : 'Assassinated'}
               </h2>
               <p>
                 {fall.cause === 'coup'
                   ? `The army has seized power in ${nation.name}. Your rule is over.`
                   : fall.cause === 'revolution'
                     ? `A revolution has swept away your government in ${nation.name}. Your rule is over.`
-                    : `You were killed in an attack. Your rule over ${nation.name} is over.`}
+                    : fall.cause === 'conquered'
+                      ? `${nation.name} has been annexed. Your rule is over.`
+                      : `You were killed in an attack. Your rule over ${nation.name} is over.`}
               </p>
               {sim.permanent && (
                 <p className="muted">This permanent game is over and its save has been removed.</p>

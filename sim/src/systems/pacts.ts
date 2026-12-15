@@ -1,4 +1,5 @@
 import { clamp } from '../core/math';
+import { liveNations } from './annex';
 import type { Content } from '../content/types';
 import type {
   Contract,
@@ -165,7 +166,7 @@ export function sanctionFactor(
 ): number {
   let factor = 1;
   const cut = 1 - content.balance.pacts.sanctionPartnerShare;
-  for (const x of state.nations) {
+  for (const x of liveNations(state)) {
     if (x.sanctions.length === 0) continue;
     for (const [target, other] of [
       [a, b],
@@ -550,7 +551,7 @@ export function updatePacts(state: GameState, content: Content, roll: () => numb
       rel.tension = clamp(rel.tension + p.sanctionTensionPerYear * dt, 0, 1);
     }
   }
-  for (const nation of state.nations) {
+  for (const nation of liveNations(state)) {
     if (!nation.overlord) continue;
     const lord = find(state, nation.overlord);
     if (!lord) {
@@ -569,7 +570,7 @@ export function updatePacts(state: GameState, content: Content, roll: () => numb
     if (roll() < p.puppetBreakPerYear * dt * (1 + 4 * (weak + unhappy))) nation.overlord = null;
   }
   // A puppet fights its overlord's wars, where it can reach the enemy.
-  for (const nation of state.nations) {
+  for (const nation of liveNations(state)) {
     if (!nation.overlord) continue;
     const lord = find(state, nation.overlord);
     if (!lord) continue;

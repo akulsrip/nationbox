@@ -1,4 +1,5 @@
 import { Rng } from '../core/rng';
+import { liveNations } from './annex';
 import { clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation, ProvinceState } from '../state/types';
@@ -117,7 +118,7 @@ export function updateNuclear(state: GameState, nation: Nation, content: Content
   }
   if (!n.tested && !n.revealed) {
     let seen = 0;
-    for (const other of state.nations) {
+    for (const other of liveNations(state)) {
       if (other.id !== nation.id) seen = Math.max(seen, knowledgeOf(state, other, nation, content));
     }
     const rng = Rng.fromSeed('nuclear', state.seed, state.tick, nation.id);

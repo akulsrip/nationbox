@@ -1,4 +1,5 @@
 import { clamp } from '../core/math';
+import { liveNations } from './annex';
 import type { Content } from '../content/types';
 import type {
   GameState,
@@ -118,14 +119,15 @@ export function updateLoans(state: GameState, content: Content): void {
  * that do not touch may trade through a third (transit), which keeps a cut.
  */
 export function updateMarket(state: GameState, content: Content): void {
+  const nations = liveNations(state);
   const m = content.balance.market;
   const dt = yearsPerTick(state);
   const speed = Math.min(1, m.tradeSpeedPerYear * dt);
-  const index = new Map(state.nations.map((n, i) => [n.id, i]));
-  const n = state.nations.length;
+  const index = new Map(nations.map((n, i) => [n.id, i]));
+  const n = nations.length;
   updateLoans(state, content);
 
-  for (const nation of state.nations) {
+  for (const nation of nations) {
     nation.lastTick.trade = {
       imports: zeroTraded(),
       exports: zeroTraded(),
@@ -134,28 +136,26 @@ export function updateMarket(state: GameState, content: Content): void {
     };
   }
   for (const rel of state.relations) rel.trade = 0;
-  const demand = state.nations.map((nation) => annualDemand(nation, content));
+  const demand = nations.map((nation) => annualDemand(nation, content));
   // A buyer may also spend part of this tick's income, which arrives right after (updateEconomy).
-  const spendLeft = state.nations.map(
+  const spendLeft = nations.map(
     (nation) =>
       Math.max(0, nation.resources.treasury - m.cashFloorYears * nation.lastTick.revenue) +
       m.incomeAdvance * nation.lastTick.revenue * dt,
   );
-  const importedNow = state.nations.map(() => zeroTraded());
-  const moneyNet = state.nations.map(() => 0);
+  const importedNow = nations.map(() => zeroTraded());
+  const moneyNet = nations.map(() => 0);
   // Net import spending is capped at a share of revenue plus what the nation earns by selling
   // (this tick), so importers cannot be drained by buying more than they can pay for.
-  const importCap = state.nations.map(
-    (nation) => m.importBudgetShare * nation.lastTick.revenue * dt,
-  );
+  const importCap = nations.map((nation) => m.importBudgetShare * nation.lastTick.revenue * dt);
 
   // Long-term supply contracts are filled before the open market.
   for (const d of runContracts(state, content)) {
     const si = index.get(d.seller);
     const bi = index.get(d.buyer);
     if (si === undefined || bi === undefined) continue;
-    (state.nations[si] as Nation).lastTick.trade.exports[d.resource] += d.qty / dt;
-    (state.nations[bi] as Nation).lastTick.trade.imports[d.resource] += d.qty / dt;
+    (nations[si] as Nation).lastTick.trade.exports[d.resource] += d.qty / dt;
+    (nations[bi] as Nation).lastTick.trade.imports[d.resource] += d.qty / dt;
     (importedNow[bi] as Record<TradedResource, number>)[d.resource] += d.qty;
     moneyNet[si] = (moneyNet[si] as number) + d.value;
     moneyNet[bi] = (moneyNet[bi] as number) - d.value;
@@ -170,7 +170,7 @@ export function updateMarket(state: GameState, content: Content): void {
     const priceRatio = price / base;
     const want: number[] = [];
     const offer: number[] = [];
-    state.nations.forEach((nation, i) => {
+    nations.forEach((nation, i) => {
       const target = (demand[i] as Record<TradedResource, number>)[r] * m.bufferYears;
       const stock = nation.stockpile[r];
       want.push(Math.max(0, target - stock) * speed * clamp(1 / priceRatio, 0.25, 2));
@@ -187,8 +187,8 @@ export function updateMarket(state: GameState, content: Content): void {
       shipping: number,
       via: number | null,
     ): void => {
-      const buyer = state.nations[b] as Nation;
-      const seller = state.nations[s] as Nation;
+      const buyer = nations[b] as Nation;
+      const seller = nations[s] as Nation;
       const tariff = rel.pacts.includes('freeTrade') ? 0 : buyer.tariff;
       const eff =
         share *
@@ -217,7 +217,7 @@ export function updateMarket(state: GameState, content: Content): void {
       buyer.resources.treasury -= cashPaid;
       buyer.resources.treasury += qty * price * tariff;
       if (via !== null) {
-        (state.nations[via] as Nation).resources.treasury += qty * price * cut;
+        (nations[via] as Nation).resources.treasury += qty * price * cut;
       }
       if (onCredit > 1e-9) {
         const existing = state.loans.find((l) => l.lender === seller.id && l.borrower === buyer.id);
@@ -255,8 +255,8 @@ export function updateMarket(state: GameState, content: Content): void {
         rel.border > 0
           ? 0
           : Math.max(
-              state.nations[index.get(rel.a) as number]?.blockade ?? 0,
-              state.nations[index.get(rel.b) as number]?.blockade ?? 0,
+              nations[index.get(rel.a) as number]?.blockade ?? 0,
+              nations[index.get(rel.b) as number]?.blockade ?? 0,
             );
       return clamp(
         (rel.deal || rel.pacts.includes('freeTrade') ? 1 : m.noDealShare) *
@@ -284,14 +284,14 @@ export function updateMarket(state: GameState, content: Content): void {
     // Transit: pairs with no relation of their own trade through the best third nation.
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) {
-        const a = state.nations[i] as Nation;
-        const b = state.nations[j] as Nation;
+        const a = nations[i] as Nation;
+        const b = nations[j] as Nation;
         if (pairRelation(state, a.id, b.id)) continue;
         if (atWar(state, a.id, b.id)) continue;
         let best: { via: number; legA: Relation; legB: Relation; share: number } | null = null;
         for (let k = 0; k < n; k++) {
           if (k === i || k === j) continue;
-          const c = state.nations[k] as Nation;
+          const c = nations[k] as Nation;
           const legA = pairRelation(state, a.id, c.id);
           const legB = pairRelation(state, c.id, b.id);
           if (!legA || !legB || !open(legA) || !open(legB)) continue;
@@ -319,7 +319,7 @@ export function updateMarket(state: GameState, content: Content): void {
   }
 
   const smooth = Math.min(1, m.dependenceSmoothingPerYear * dt);
-  state.nations.forEach((nation, i) => {
+  nations.forEach((nation, i) => {
     const t = nation.lastTick.trade;
     t.balance = (moneyNet[i] as number) / dt;
     for (const r of TRADED) {

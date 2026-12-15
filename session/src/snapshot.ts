@@ -8,6 +8,9 @@ import {
   nextTech,
   objectiveCandidates,
   outlines,
+  annexCost,
+  cannotAnnexByWar,
+  enemyOf,
   peaceAcceptable,
   smoothChain,
   techCost,
@@ -15,7 +18,7 @@ import {
   warScore,
   warsOf,
 } from '@nationbox/sim';
-import type { Content, GameState } from '@nationbox/sim';
+import type { Content, GameState, Nation } from '@nationbox/sim';
 import type { MapGeometry, PlayerView, Snapshot } from './protocol';
 
 export function snapshotOf(s: GameState, view: PlayerView | null = null): Snapshot {
@@ -53,7 +56,18 @@ export function playerView(
       score: warScore(s, w, nationId),
       peaceAcceptable: peaceAcceptable(s, w, nationId, content),
       objectives: objectiveCandidates(s, w, nationId, content),
+      annex: {
+        cost: annexCost(
+          nation,
+          s.nations.find((n) => n.id === enemyOf(w, nationId)) as Nation,
+          content,
+        ),
+        why: cannotAnnexByWar(s, w, nationId, content),
+      },
     })),
+    puppets: s.nations
+      .filter((n) => n.overlord === nationId && !n.defunct)
+      .map((n) => ({ id: n.id, cost: annexCost(nation, n, content) })),
     research: BRANCH_IDS.map((branch) => {
       const tech = nextTech(nation, branch, content);
       return {

@@ -1,4 +1,5 @@
 import { regimeForIdeology } from '../systems/regime';
+import { annexCost, liveNations } from '../systems/annex';
 import {
   cannotDeclareEmergency,
   cannotSelfCoup,
@@ -345,7 +346,9 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
           ? content.balance.pacts.sanctionCost
           : pa.type === 'issueUltimatum'
             ? content.balance.pacts.ultimatumCost
-            : 0;
+            : pa.type === 'annexPuppet'
+              ? annexCost(nation, state.nations.find((n) => n.id === pa.target) as Nation, content)
+              : 0;
   const buildPick = pick(
     state,
     nation,
@@ -1235,6 +1238,34 @@ function pactOptions(
   const own = meanDependence(nation);
   const mine = armyStrength(nation, content);
   const jitter = (): Reason => ({ factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise });
+  // Absorbing a puppet: the big step of full annexation, taken by aggressive and nationalist rulers.
+  const a = content.balance.annex;
+  for (const puppet of liveNations(state)) {
+    if (puppet.overlord !== nation.id || !puppet.aiControlled) continue;
+    const cost = annexCost(nation, puppet, content);
+    if (pc < cost) continue;
+    options.push({
+      choice: `annex puppet ${puppet.id}`,
+      reasons: [
+        { factor: 'annexing is a big step', contribution: a.ai.base },
+        { factor: 'aggressive leader', contribution: a.ai.aggressive * nation.traits.aggressive },
+        ...(nation.ideology === 'nationalist'
+          ? [{ factor: 'nationalist ideology', contribution: a.ai.nationalist }]
+          : []),
+        ...(nation.culture === puppet.culture
+          ? [{ factor: 'same culture: unification', contribution: a.ai.sameCulture }]
+          : []),
+        {
+          factor: 'size of the puppet against our own',
+          contribution:
+            -a.ai.loserSize * Math.min(1, puppet.population / Math.max(0.1, nation.population)),
+        },
+        { factor: 'political cost', contribution: -0.02 * cost },
+        jitter(),
+      ],
+      action: { type: 'annexPuppet', nationId: nation.id, target: puppet.id },
+    });
+  }
   for (const rel of state.relations) {
     if (rel.a !== nation.id && rel.b !== nation.id) continue;
     const otherId = rel.a === nation.id ? rel.b : rel.a;
@@ -1427,7 +1458,8 @@ function nuclearOptions(
               nation.population /
                 Math.max(
                   1e-6,
-                  state.nations.reduce((a, n) => a + n.population, 0) / state.nations.length,
+                  liveNations(state).reduce((a, n) => a + n.population, 0) /
+                    liveNations(state).length,
                 ) -
                 1,
               0,

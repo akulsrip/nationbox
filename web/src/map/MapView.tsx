@@ -425,6 +425,7 @@ export function MapView({
         s.capSig = capSig;
         s.capitals.removeChildren().forEach((c) => c.destroy());
         for (const n of snap.nations) {
+          if (n.defunct) continue;
           const p = map.provinces[n.capital];
           if (!p) continue;
           const R = s.unit * 5;
@@ -446,7 +447,7 @@ export function MapView({
       s.labels.setNations(
         snap.nations.map((n, i) => {
           const bb = s.land.bounds[i] ?? { cx: 0, cy: 0, w: 0, h: 0 };
-          return { name: n.name, ...bb, size: n.provinces.length };
+          return { name: n.defunct ? '' : n.name, ...bb, size: n.provinces.length };
         }),
       );
     }

@@ -332,6 +332,7 @@ export interface NewspaperContent {
     | 'blockade'
     | 'rebellion'
     | 'secession'
+    | 'annexation'
     | 'retracted'
     | 'quiet',
     StoryText & { spin?: string; spinBody?: string }
@@ -474,6 +475,50 @@ export interface Balance {
     puppetBreakPerYear: number;
     puppetWinScore: number;
     releaseOpinion: number;
+  };
+  annex: {
+    /** War score the winner needs (and the loser's capital occupied) to annex a nation. */
+    winScore: number;
+    /** Political capital: base + per million people, capped; same culture pays `sameCultureCost` of it. */
+    costBase: number;
+    costPerMillion: number;
+    costMax: number;
+    sameCultureCost: number;
+    /** Shares of the treasury and stockpile that pass to the annexer. */
+    treasuryShare: number;
+    stockpileShare: number;
+    /** Rebels in annexed provinces: base, factor for same culture, extra for strict occupation, extra per missing opinion. */
+    rebelsBase: number;
+    rebelsSameCulture: number;
+    rebelsStrict: number;
+    rebelsOpinion: number;
+    rebelsMax: number;
+    unrestBump: number;
+    /** Years of integration; each year costs political capital per million annexed and a stability drag. */
+    integrationYears: number;
+    integrationCapitalPerMillion: number;
+    integrationStability: number;
+    /** World reaction: opinion drop and tension rise for every nation with a relation to the annexer. */
+    opinionDrop: number;
+    neighbourOpinionDrop: number;
+    sizeOpinionDrop: number;
+    tensionRise: number;
+    neighbourTensionRise: number;
+    sameCultureReaction: number;
+    /** Grudge of nations sharing the annexed culture toward the annexer. */
+    grudge: number;
+    /** Years a human winner may take to choose terms once annexing is possible. */
+    waitYears: number;
+    ai: {
+      base: number;
+      aggressive: number;
+      nationalist: number;
+      sameCulture: number;
+      loserSize: number;
+      worldShare: number;
+      provincesBase: number;
+      puppetBase: number;
+    };
   };
   diplomacy: {
     startTrust: number;

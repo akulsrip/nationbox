@@ -37,7 +37,10 @@ function gradient(from: number, to: number, lo: string, hi: string): ReactElemen
 function entries(mode: MapMode, map: WorldMap, snap: Snapshot): Entry[] {
   switch (mode) {
     case 'political':
-      return snap.nations.map((n, i) => ({ colour: hex(nationColour(i)), label: n.name }));
+      return snap.nations
+        .map((n, i) => ({ colour: hex(nationColour(i)), label: n.name, gone: n.defunct !== null }))
+        .filter((x) => !x.gone)
+        .map(({ colour, label }) => ({ colour, label }));
     case 'terrain':
       return ['mountain', 'forest', 'grassland', 'steppe', 'desert', 'tundra'].map((b) => ({
         colour: hex(biomeColour(b)),

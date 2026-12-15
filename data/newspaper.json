@@ -91,6 +91,12 @@
       "spin": "{a}: 'administrative readjustment' of the border",
       "spinBody": "The government calls the change a technical matter."
     },
+    "annexation": {
+      "headline": "{a} annexed by {b}",
+      "body": "{b} has absorbed the whole of {a}. The old government has fled into exile and the neighbours are alarmed.",
+      "spin": "{a} 'joins' {b}",
+      "spinBody": "Officials speak of a historic unification."
+    },
     "succession": {
       "headline": "{a} has a new leader",
       "body": "A change at the top, by death, defeat at the polls or the end of a term, brings new faces to the capital.",

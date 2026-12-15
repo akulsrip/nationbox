@@ -1,4 +1,5 @@
 import { clamp } from '../core/math';
+import { liveNations } from './annex';
 import type { Content } from '../content/types';
 import type { GameState, Nation, NationId, War } from '../state/types';
 import { yearsPerTick } from './economy';
@@ -57,7 +58,7 @@ export function updateFleets(state: GameState, nation: Nation, content: Content)
 /** Each nation's blockade level this tick: how far an enemy navy has cut its sea trade. */
 export function updateBlockades(state: GameState, content: Content): void {
   const w = content.balance.war.navy;
-  for (const nation of state.nations) {
+  for (const nation of liveNations(state)) {
     let level = 0;
     if (isCoastal(state, nation)) {
       for (const war of state.wars) {

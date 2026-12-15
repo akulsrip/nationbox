@@ -25,7 +25,16 @@ export interface PlayerView {
     dealMaxTension: number;
   }[];
   /** Per war of the player: would the enemy accept peace now, and which enemy provinces can be aimed at. */
-  wars: { id: string; score: number; peaceAcceptable: boolean; objectives: number[] }[];
+  wars: {
+    id: string;
+    score: number;
+    peaceAcceptable: boolean;
+    objectives: number[];
+    /** Annexing the enemy as peace terms: its political capital cost and why not yet (or null). */
+    annex: { cost: number; why: string | null };
+  }[];
+  /** Per puppet of the player: the political capital cost of absorbing it. */
+  puppets: { id: string; cost: number }[];
   /** Per research branch: the next tech (null when the branch is finished). */
   research: { branch: BranchId; next: string | null; cost: number; progress: number }[];
 }

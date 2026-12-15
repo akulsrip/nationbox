@@ -185,3 +185,15 @@ export {
 export { BUILDINGS, SECTORS, CLASSES } from './state/types';
 export { affinity, ideologyDef, pickIdeology } from './systems/ideology';
 export { provinceLiving, classTargets } from './systems/population';
+
+export {
+  aiPeaceTerms,
+  annexCost,
+  annexNation,
+  annexPuppet,
+  cannotAnnexByWar,
+  cannotAnnexPuppet,
+  liveNations,
+  updateIntegration,
+} from './systems/annex';
+export type { AnnexResult, PeaceTerms } from './systems/annex';
