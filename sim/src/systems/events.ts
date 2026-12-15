@@ -14,6 +14,7 @@ import { visibleUnrest } from './cultures';
 import { yearsPerTick } from './economy';
 import { MINISTRIES, minister, replaceMinister } from './ministers';
 import { warsOf } from './war';
+import { applyDebtMeasure } from './debt';
 
 export function emptyEvents(): EventsState {
   return { nextUid: 1, pending: [], scheduled: [], history: [], lastFired: {}, modifiers: [] };
@@ -153,6 +154,27 @@ export function updateEvents(state: GameState, nation: Nation, content: Content)
     }
   }
 
+  // Interest has gone mostly unpaid for a year: the creditors force a decision.
+  if (
+    nation.debt.principal > 0 &&
+    !nation.debt.warned &&
+    nation.debt.missedYears >= content.balance.debt.warnMissedYears &&
+    !ev.pending.some((p) => p.template === 'debt_crisis')
+  ) {
+    const tpl = eventTemplate(content, 'debt_crisis');
+    const p = makePending(nation, tpl, state.tick, rng);
+    ev.pending.push(p);
+    nation.debt.warned = true;
+    notices.push({
+      nationId: nation.id,
+      template: tpl.id,
+      uid: p.uid,
+      major: true,
+      auto: false,
+      option: null,
+    });
+  }
+
   // New events from world state.
   const pressure = eventPressure(state, nation, content);
   for (const tpl of content.events.templates) {
@@ -208,6 +230,7 @@ export function applyEffects(
   if (effects.fatigue) {
     nation.fatigueRelief = Math.min(30, nation.fatigueRelief + effects.fatigue);
   }
+  if (effects.debt) applyDebtMeasure(state, nation, effects.debt, content);
   if (effects.mandate) {
     nation.parliament.mandate = clamp01(nation.parliament.mandate + effects.mandate);
   }

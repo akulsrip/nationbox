@@ -22,7 +22,7 @@ import {
   warheadCount,
 } from '../systems/nuclear';
 import { cannotIssue, decreeCost, decreeDef } from '../systems/decrees';
-import { borrowRoom, creditRating } from '../systems/debt';
+import { borrowRoom, creditRating, optionBlocked } from '../systems/debt';
 import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
 import { yearsSinceLawChange } from '../actions/apply';
@@ -351,7 +351,7 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
       state,
       nation,
       'event',
-      eventOptions(nation, pending, content, rng, pcForEvents),
+      eventOptions(state, nation, pending, content, rng, pcForEvents),
       content,
     );
     out.decisions.push(eventPick.record);
@@ -1364,8 +1364,17 @@ function enemyNation(state: GameState, id: NationId): Nation {
   return state.nations.find((n) => n.id === id) as Nation;
 }
 
+/** How a nation weighs the debt-crisis measures (a bailout is free help, a default hurts most). */
+const DEBT_MEASURE_SCORE = {
+  austerity: 0.3,
+  bailout: 0.8,
+  repudiate: -0.1,
+  default: -0.5,
+} as const;
+
 /** PLACEHOLDER event decision: weigh each option's effects like a nation would. */
 function eventOptions(
+  state: GameState,
   nation: Nation,
   pending: PendingEvent,
   content: Content,
@@ -1377,6 +1386,7 @@ function eventOptions(
   const options: Option[] = [];
   for (const o of tpl.options) {
     if (o.cost > pc) continue;
+    if (optionBlocked(state, nation, o, content)) continue;
     const e = o.effects;
     let approvalGain = 0;
     for (const [key, delta] of Object.entries(e.approval ?? {})) {
@@ -1409,6 +1419,7 @@ function eventOptions(
         factor: 'risk of a later blow',
         contribution: -0.2 * (e.schedule ?? []).reduce((a, s) => a + s.chance, 0),
       },
+      { factor: 'debt measure', contribution: e.debt ? DEBT_MEASURE_SCORE[e.debt] : 0 },
       { factor: 'political cost', contribution: -0.03 * o.cost },
       { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
     ];

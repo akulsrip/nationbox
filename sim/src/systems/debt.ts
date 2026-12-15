@@ -1,5 +1,5 @@
 import { clamp } from '../core/math';
-import type { Content, CreditRating } from '../content/types';
+import type { Content, CreditRating, DebtMeasure, EventOptionDef } from '../content/types';
 import type { GameState, Nation, Relation } from '../state/types';
 import { pushNews } from './news';
 
@@ -52,14 +52,17 @@ export function serviceDebt(state: GameState, nation: Nation, dt: number, conten
   debt.principal += due - paid; // unpaid interest is capitalised
   if (paid < due * 0.5) debt.missedYears += dt;
   else debt.missedYears = Math.max(0, debt.missedYears - dt);
-  if (debt.missedYears >= d.defaultMissedYears) defaultOnDebt(state, nation, content);
+  const inCrisis = nation.events.pending.some((p) => p.template === 'debt_crisis');
+  if (debt.missedYears >= d.defaultMissedYears && !inCrisis) defaultOnDebt(state, nation, content);
+  if (debt.missedYears < 0.05) debt.warned = false;
 }
 
-function defaultOnDebt(state: GameState, nation: Nation, content: Content): void {
+export function defaultOnDebt(state: GameState, nation: Nation, content: Content): void {
   const d = content.balance.debt;
   const dpt = state.config.tickLength === 'week' ? 7 : 1;
   nation.debt.principal *= 1 - d.haircut;
   nation.debt.missedYears = 0;
+  nation.debt.warned = false;
   nation.debt.defaults += 1;
   nation.debt.closedUntil = state.tick + Math.round((d.closedYears * 365) / dpt);
   nation.resources.stability = clamp(nation.resources.stability - d.stabilityShock, 0, 1);
@@ -113,4 +116,85 @@ export function repayBonds(nation: Nation, amount: number): DebtResult {
   nation.debt.principal -= amount;
   nation.resources.treasury -= amount;
   return { ok: true };
+}
+
+/** The nation most willing to take over part of this one's debt, or null. */
+export function bailoutLender(
+  state: Pick<GameState, 'nations' | 'relations' | 'wars'>,
+  nation: Nation,
+  content: Content,
+): Nation | null {
+  const d = content.balance.debt;
+  const amount = nation.debt.principal * d.bailoutShare;
+  let best: Nation | null = null;
+  let bestScore = -1;
+  for (const rel of state.relations) {
+    if (rel.a !== nation.id && rel.b !== nation.id) continue;
+    if (rel.trust < d.bailoutMinTrust || rel.opinion < d.bailoutMinOpinion) continue;
+    const other = state.nations.find((n) => n.id === (rel.a === nation.id ? rel.b : rel.a));
+    if (!other || other.resources.treasury < amount * 1.2) continue;
+    if (state.wars.some((w) => w.attacker === other.id || w.defender === other.id)) continue;
+    if (other.overlord === nation.id || nation.overlord === other.id) continue;
+    const score = rel.trust + rel.opinion;
+    if (score > bestScore) {
+      bestScore = score;
+      best = other;
+    }
+  }
+  return best;
+}
+
+/** Why an event option cannot be chosen now, or null. */
+export function optionBlocked(
+  state: Pick<GameState, 'nations' | 'relations' | 'wars'>,
+  nation: Nation,
+  option: EventOptionDef,
+  content: Content,
+): string | null {
+  if (option.requires === 'lender' && !bailoutLender(state, nation, content)) {
+    return 'no friendly nation can lend right now';
+  }
+  return null;
+}
+
+/** Carry out a debt-crisis measure chosen in the debt_crisis event. */
+export function applyDebtMeasure(
+  state: GameState,
+  nation: Nation,
+  measure: DebtMeasure,
+  content: Content,
+): void {
+  const d = content.balance.debt;
+  const calm = () => {
+    nation.debt.missedYears = 0;
+    nation.debt.warned = false;
+  };
+  if (measure === 'repudiate' || measure === 'default') {
+    defaultOnDebt(state, nation, content);
+    return;
+  }
+  if (measure === 'austerity') {
+    const e = content.balance.economy;
+    nation.policy.taxRate = clamp(
+      nation.policy.taxRate + d.austerityTax,
+      e.minTaxRate,
+      e.maxTaxRate,
+    );
+    calm();
+    return;
+  }
+  const lender = bailoutLender(state, nation, content);
+  if (!lender) {
+    calm();
+    return;
+  }
+  const amount = nation.debt.principal * d.bailoutShare;
+  lender.resources.treasury -= amount;
+  nation.debt.principal -= amount;
+  state.loans.push({ lender: lender.id, borrower: nation.id, balance: amount, missedYears: 0 });
+  const rel = state.relations.find(
+    (r) => (r.a === lender.id && r.b === nation.id) || (r.a === nation.id && r.b === lender.id),
+  );
+  if (rel) rel.opinion = clamp(rel.opinion + 0.05, 0, 1);
+  calm();
 }

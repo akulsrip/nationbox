@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 34;
+export const SCHEMA_VERSION = 35;
 
 export type NationId = string;
 
@@ -108,6 +108,8 @@ export interface DebtState {
   closedUntil: number;
   /** How many times the nation has defaulted. */
   defaults: number;
+  /** The debt-crisis warning event has fired for the current spell of missed interest. */
+  warned: boolean;
 }
 
 /** A nation's leader. The nation's `traits` copy the leader's, so a new leader shifts the AI. */

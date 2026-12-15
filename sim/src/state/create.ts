@@ -201,7 +201,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       bombed: 0,
       blockade: 0,
       occupationPolicy: 'standard',
-      debt: { principal: 0, missedYears: 0, closedUntil: 0, defaults: 0 },
+      debt: { principal: 0, missedYears: 0, closedUntil: 0, defaults: 0, warned: false },
       ownership: startingOwnership(government),
       pop: initialPopulation(),
       rebelPolicy: 'tolerate',

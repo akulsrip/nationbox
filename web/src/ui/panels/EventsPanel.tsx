@@ -1,4 +1,4 @@
-import { defaultContent, eventTemplate, formatDate } from '@nationbox/sim';
+import { defaultContent, eventTemplate, formatDate, optionBlocked } from '@nationbox/sim';
 import type { EventEffects } from '@nationbox/sim';
 import { memoKind } from '../format';
 import type { PanelProps } from './types';
@@ -19,6 +19,10 @@ function effectText(e: EventEffects): string {
     parts.push(signed(v ?? 0, `${k === 'minister' ? "the minister's faction" : k} approval`));
   }
   if (e.fireMinister) parts.push('dismisses the minister');
+  if (e.debt === 'austerity') parts.push('resets the default clock, taxes up slightly');
+  if (e.debt === 'bailout') parts.push('a friendly nation takes over half the debt as a loan');
+  if (e.debt === 'repudiate') parts.push('half the debt written off, bond market closed 8 years');
+  if (e.debt === 'default') parts.push('the creditors declare a default');
   if (e.modifier) parts.push(`${e.modifier.label} for ${e.modifier.years} years`);
   if (e.schedule?.length) parts.push('may come back to haunt you');
   return parts.join(', ') || 'no direct effect';
@@ -27,6 +31,8 @@ function effectText(e: EventEffects): string {
 export function EventsPanel({ snap, nation, act }: PanelProps) {
   const pc = nation.resources.politicalCapital;
   const ev = nation.events;
+  const blocked = (o: Parameters<typeof optionBlocked>[2]): string | null =>
+    optionBlocked(snap, nation, o, defaultContent);
   return (
     <>
       <p className="muted">
@@ -58,8 +64,8 @@ export function EventsPanel({ snap, nation, act }: PanelProps) {
                   <p className="muted">{effectText(o.effects)}</p>
                   <button
                     className="primary"
-                    disabled={pc < o.cost}
-                    title={pc < o.cost ? `Needs ${o.cost} political capital` : ''}
+                    disabled={pc < o.cost || blocked(o) !== null}
+                    title={blocked(o) ?? (pc < o.cost ? `Needs ${o.cost} political capital` : '')}
                     onClick={() =>
                       act({ type: 'resolveEvent', nationId: nation.id, uid: p.uid, option: o.id })
                     }

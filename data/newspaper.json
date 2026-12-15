@@ -196,6 +196,11 @@
       "polarity": "bad",
       "headline": "Nuclear test accident reported in {a}",
       "spin": "{a} 'denies any accident at test site'"
+    },
+    "debt_crisis": {
+      "polarity": "bad",
+      "headline": "Creditors press {a} over unpaid debt",
+      "spin": "{a} 'in talks with its creditors'"
     }
   },
   "domestic": [

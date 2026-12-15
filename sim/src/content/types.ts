@@ -836,6 +836,13 @@ export interface Balance {
     ratioC: number;
     minStabilityA: number;
     defaultMissedYears: number;
+    /** Years of unpaid interest before the debt-crisis event fires. */
+    warnMissedYears: number;
+    /** Share of the debt a bailout lender takes over, and the tax rise from austerity. */
+    bailoutShare: number;
+    bailoutMinTrust: number;
+    bailoutMinOpinion: number;
+    austerityTax: number;
     /** Share of the debt written off in a default. */
     haircut: number;
     closedYears: number;
@@ -1088,6 +1095,8 @@ export interface EventConditions {
   nuclearProgramme?: boolean;
 }
 
+export type DebtMeasure = 'austerity' | 'bailout' | 'repudiate' | 'default';
+
 export interface EventEffects {
   /** One-off changes. */
   stability?: number;
@@ -1108,6 +1117,8 @@ export interface EventEffects {
   mandate?: number;
   /** Replace the target minister at no political capital cost. */
   fireMinister?: boolean;
+  /** Debt-crisis measures (see systems/debt.ts). */
+  debt?: DebtMeasure;
   /** A temporary modifier on output and stability target. */
   modifier?: { label: string; years: number; output?: number; stability?: number };
   /** Follow-up events: each fires with `chance` after `delayYears`. */
@@ -1123,6 +1134,8 @@ export interface EventOptionDef {
   effects: EventEffects;
   /** Taken when nobody resolves the event in time. */
   default?: boolean;
+  /** Needs a willing bailout lender before it can be chosen. */
+  requires?: 'lender';
 }
 
 export interface EventTemplate {

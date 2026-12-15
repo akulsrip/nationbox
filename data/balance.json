@@ -766,6 +766,11 @@
       "thinCash": 0.15,
       "comfortCash": 0.5,
       "keepCash": 0.3
-    }
+    },
+    "warnMissedYears": 1.0,
+    "bailoutShare": 0.5,
+    "bailoutMinTrust": 0.5,
+    "bailoutMinOpinion": 0.5,
+    "austerityTax": 0.02
   }
 }
