@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { cloneData, createWorld, defaultContent } from '@nationbox/sim';
 import type { Content, GameState } from '@nationbox/sim';
-import { GameSession, LOCAL_PLAYER, ManualClock, inboxFor, packSave, playerRules } from '../src';
+import {
+  DAYS_PER_SECOND,
+  GameSession,
+  LOCAL_PLAYER,
+  ManualClock,
+  inboxFor,
+  packSave,
+  playerRules,
+} from '../src';
 import type { FromSession, Lobby, SaveHeader, SessionOptions } from '../src';
 
 const world = createWorld({ seed: 42, nations: 4 }, defaultContent);
@@ -37,6 +45,8 @@ function setup(mode: 'single' | 'multi', extra: Partial<SessionOptions> = {}) {
     mode,
     clock,
     room: 'ABCD',
+    // The old fast ladder, so these tests keep their tick counts (speed 1 = one tick a beat).
+    daysPerSecond: [0, 10, 50, 200, 600, 1200],
     graceMs: 1000,
     countdownMs: 500,
     send: (id, m) => {
@@ -78,6 +88,26 @@ function room(extra: Partial<SessionOptions> = {}) {
 function readyAll(t: ReturnType<typeof setup>, ids: string[]): void {
   for (const id of ids) t.session.handle(id, { type: 'ready', ready: true });
 }
+
+describe('speed ladder', () => {
+  it('runs 1, 3, 7, 15 and 30 days a second and carries fractions between beats', () => {
+    for (const [speed, days] of [
+      [1, 1],
+      [2, 3],
+      [3, 7],
+      [4, 15],
+      [5, 30],
+    ] as const) {
+      const t = setup('single', { daysPerSecond: DAYS_PER_SECOND });
+      t.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), freshState()) });
+      t.session.handle(LOCAL_PLAYER, { type: 'settings', autoPause: 'off' });
+      const start = t.session.current!.tick;
+      t.session.handle(LOCAL_PLAYER, { type: 'speed', speed });
+      t.clock.advance(10_000);
+      expect(t.session.current!.tick - start).toBe(days * 10);
+    }
+  });
+});
 
 describe('single-player session', () => {
   it('runs the clock at the chosen speed and stops when paused', () => {
@@ -439,14 +469,28 @@ describe('multiplayer session', () => {
     t.clock.advance(500);
     expect(t.session.speed).toBe(3);
     const tick = t.session.current!.tick;
-    t.clock.advance(1000);
-    expect(t.session.current!.tick).toBe(tick + 200);
+    t.clock.advance(100);
+    expect(t.session.current!.tick).toBe(tick + 20);
     t.session.handle('p1', { type: 'speed', speed: 1 });
     expect(t.session.speed).toBe(1);
     expect(t.lobby('p2').speed).toBe(1);
     // A disconnected player's wish no longer counts.
     t.session.disconnect('p1');
     expect(t.session.speed).toBe(3);
+  });
+
+  it('a major event for a human drops everyone to the slowest speed instead of pausing', () => {
+    const t = room();
+    t.session.handle('p1', { type: 'speed', speed: 4 });
+    t.session.handle('p2', { type: 'speed', speed: 3 });
+    readyAll(t, ['p1', 'p2']);
+    t.clock.advance(500);
+    // Run until the world throws a major event at a player (deterministic for this seed).
+    for (let i = 0; i < 200 && t.session.speed !== 1; i++) t.clock.advance(100);
+    expect(t.session.speed).toBe(1);
+    expect(t.lobby('p1').speed).toBe(1);
+    expect(t.lobby('p2').speed).toBe(1);
+    expect(t.of('p1', 'autoPause')).toHaveLength(0);
   });
 
   it('never auto-pauses; a fallen player becomes a spectator and may take an AI nation', () => {

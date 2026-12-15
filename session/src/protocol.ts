@@ -54,7 +54,7 @@ export type ToSession =
   /** Auto-pause mode (see settings). Single-player only. */
   | { type: 'settings'; autoPause: 'major' | 'all' | 'off' }
   /**
-   * speed 0 pauses; 1 to 4 run faster and faster. In multiplayer anyone can pause, and a speed above
+   * speed 0 pauses; 1 to 5 run faster and faster (1, 3, 7, 15 and 30 days a second). In multiplayer anyone can pause, and a speed above
    * 0 is the speed this player asks for (the game runs at the lowest one asked for).
    */
   | { type: 'speed'; speed: number }
@@ -81,7 +81,7 @@ export interface LobbyPlayer {
   nationId: string | null;
   connected: boolean;
   ready: boolean;
-  /** The speed this player asks for (1 to 4). */
+  /** The speed this player asks for (1 to 5). */
   speed: number;
   /** Disconnected for longer than the grace period: the AI runs the nation until they return. */
   aiCovering: boolean;

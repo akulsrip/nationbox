@@ -30,7 +30,7 @@ any console error or if the clock does not advance).
 - **Map modes:** political, terrain, resources (richest finite resource, greener = more food),
   culture, unrest (the real separatist value), war (fronts in red, enemy-held provinces tinted).
   Your nation is outlined in blue; the selected province in red.
-- **Clock:** pause and four speeds (10, 50, 200, 600 days a second); Space toggles pause.
+- **Clock:** pause and five speeds (1, 3, 7, 15, 30 days a second, so a year takes about 6 minutes, 2 minutes, 52 s, 24 s, 12 s); the button tooltips give the figure. Space pauses and resumes at the speed you last ran. Opposition fast-forward starts at the top speed.
   **Auto-pause** (on): a war starting or ending stops the clock with a notice.
 - **Top bar:** date, speeds, treasury, political capital, stability, war support, manpower; each
   number has a hover breakdown (placeholder breakdowns, limited to what the sim exposes).
