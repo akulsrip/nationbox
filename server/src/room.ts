@@ -1,6 +1,6 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { readdirSync } from 'node:fs';
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { WebSocket } from 'ws';
 import type { Action } from '@nationbox/sim';
@@ -36,6 +36,8 @@ export function playerIdOf(token: string): string {
 
 /** Skip snapshots to a socket with this much still unsent (a slow client catches up later). */
 const MAX_BUFFERED = 2 * 1024 * 1024;
+/** How often a skipped snapshot is retried for a slow client. */
+const RETRY_MS = 500;
 /** Messages a socket may send per second; more are dropped. */
 const MAX_MESSAGES_PER_SECOND = 40;
 const MAX_ACTIONS_PER_MESSAGE = 50;
@@ -98,6 +100,8 @@ export class Room {
   private readonly savesDir: string | null;
   private readonly log: (line: string) => void;
   private retry: NodeJS.Timeout | null = null;
+  /** The newest snapshot a slow client had to skip, sent once its socket drains. */
+  private readonly skipped = new Map<string, string>();
   /** Save writes per file, in order, so overlapping saves never interleave. */
   private readonly writes = new Map<string, Promise<void>>();
   private tmpCounter = 0;
@@ -121,11 +125,14 @@ export class Room {
         for (const { playerId, view } of views) {
           const ws = this.sockets.get(playerId);
           // A client that cannot keep up skips snapshots instead of piling them up on the host.
+          const text = `${head}${JSON.stringify(view)}}}`;
           if (ws && ws.bufferedAmount > MAX_BUFFERED) {
+            this.skipped.set(playerId, text);
             this.scheduleRetry();
             continue;
           }
-          this.sendText(playerId, `${head}${JSON.stringify(view)}}}`);
+          this.skipped.delete(playerId);
+          this.sendText(playerId, text);
         }
       },
       ...(this.savesDir
@@ -150,13 +157,25 @@ export class Room {
     }
   }
 
-  /** A snapshot was skipped for a slow client: try again shortly (also while paused). */
+  /**
+   * A snapshot was skipped for a slow client: send that client its newest skipped snapshot once
+   * its socket drains (also while paused). Only that socket is retried; the others are not touched.
+   */
   private scheduleRetry(): void {
     if (this.retry) return;
     this.retry = setTimeout(() => {
       this.retry = null;
-      this.session.refresh();
-    }, 500);
+      for (const [playerId, text] of this.skipped) {
+        const ws = this.sockets.get(playerId);
+        if (!ws || ws.readyState !== ws.OPEN) {
+          this.skipped.delete(playerId);
+        } else if (ws.bufferedAmount <= MAX_BUFFERED) {
+          this.skipped.delete(playerId);
+          ws.send(text);
+        }
+      }
+      if (this.skipped.size > 0) this.scheduleRetry();
+    }, RETRY_MS);
   }
 
   /** Number of players with an open socket. */
@@ -254,7 +273,11 @@ export class Room {
       .then(() => {
         if (header.kind === 'manual') this.log(`saved ${file}`);
       })
-      .catch((e: unknown) => this.log(`saving ${file} failed: ${String(e)}`));
+      .catch(async (e: unknown) => {
+        this.log(`saving ${file} failed: ${String(e)}`);
+        // Do not leave the temporary file behind.
+        await unlink(tmp).catch(() => undefined);
+      });
     this.writes.set(file, write);
     void write.then(() => {
       if (this.writes.get(file) === write) this.writes.delete(file);
@@ -266,6 +289,7 @@ export class Room {
     for (const ws of this.sockets.values()) ws.close(1001, 'host shutting down');
     this.sockets.clear();
     if (this.retry) clearTimeout(this.retry);
+    this.skipped.clear();
     this.session.dispose();
   }
 }

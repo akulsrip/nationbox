@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -240,6 +240,11 @@ describe('LAN host', () => {
     await ana.c.wait((m) => m.type === 'saveStatus');
     await new Promise((r) => setTimeout(r, 200));
     expect(readdirSync(savesDir)).toContain('TEST-manual.json');
+    // A failed write (here a folder is in the way) leaves no temporary file behind.
+    mkdirSync(join(savesDir, 'TEST-blocked.json'));
+    back.c.send({ type: 'save', id: 'blocked', label: 'Blocked', kind: 'manual' });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(readdirSync(savesDir).filter((f) => f.endsWith('.tmp'))).toEqual([]);
 
     await ana.c.close();
     await back.c.close();

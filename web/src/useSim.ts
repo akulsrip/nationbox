@@ -211,7 +211,10 @@ export function useSim(join: JoinInfo | null = null, storage: SaveStorage = defa
     savesVersion,
     storage,
     act,
-    setAutoPause: (autoPause: 'major' | 'all' | 'off') => post({ type: 'settings', autoPause }),
+    // Multiplayer never auto-pauses, and the host does not take this message.
+    setAutoPause: (autoPause: 'major' | 'all' | 'off') => {
+      if (!join) post({ type: 'settings', autoPause });
+    },
     dismissNotice: () => setNotice(null),
   };
 }

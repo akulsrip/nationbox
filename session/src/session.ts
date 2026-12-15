@@ -659,11 +659,6 @@ export class GameSession {
 
   // ---------------------------------------------------------------- output
 
-  /** Send a snapshot soon (the host retries one it had to skip for a slow client). */
-  refresh(): void {
-    this.requestPost();
-  }
-
   /** Multiplayer: a snapshot soon, at most every MIN_POST_MS however many messages arrive. */
   private requestPost(): void {
     if (this.mode === 'single') {
