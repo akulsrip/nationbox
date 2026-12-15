@@ -10,6 +10,7 @@ import { NationLabels } from './nationLabels';
 import { dragSources, frontArrows } from './arrows';
 import { FINITE_LABELS } from './palette';
 import type { MapMode } from './palette';
+import type { MapTool } from './tools';
 
 /** World units per map cell. */
 const SCALE = 6;
@@ -25,6 +26,7 @@ interface Scene {
   marks: { selected: number; hovered: number; yours: number };
   borders: Graphics;
   overlay: Graphics;
+  rings: Graphics;
   arrows: Graphics;
   /** The arrow being dragged, if any. */
   preview: Graphics;
@@ -36,7 +38,7 @@ interface Scene {
   /** True once the user has panned or zoomed, so a resize no longer refits the map. */
   touched: boolean;
   /** What was last drawn, so unchanged layers are not redrawn on every snapshot. */
-  drawn: { fills: string; borders: string; overlay: string; arrows: string };
+  drawn: { fills: string; borders: string; overlay: string; arrows: string; rings: string };
 }
 
 interface Props {
@@ -47,6 +49,8 @@ interface Props {
   selected: number | null;
   /** Nation index to outline as "yours" (or null). */
   yours: number | null;
+  /** The active map tool, if any: recolours provinces, draws rings and takes clicks. */
+  tool?: MapTool | null;
   onSelect: (province: number | null) => void;
   /** Set the player's objective in a war by dragging an arrow on the map. */
   onOrder?: (warId: string, objective: number, stance: Stance) => void;
@@ -75,7 +79,17 @@ function grainTexture(): Texture {
 const flat = (pts: { x: number; y: number }[]): number[] =>
   pts.flatMap((p) => [p.x * SCALE, p.y * SCALE]);
 
-export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, onOrder }: Props) {
+export function MapView({
+  map,
+  geometry,
+  snap,
+  mode,
+  selected,
+  yours,
+  tool = null,
+  onSelect,
+  onOrder,
+}: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
   const [ready, setReady] = useState(0);
@@ -90,6 +104,8 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
   const [hoverAt, setHoverAt] = useState<{ province: number; x: number; y: number } | null>(null);
   const hoverRef = useRef(setHoverAt);
   hoverRef.current = setHoverAt;
+  const toolRef = useRef(tool);
+  toolRef.current = tool;
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
@@ -125,11 +141,12 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
       app.stage.addChild(world);
       const borders = new Graphics();
       const overlay = new Graphics();
+      const rings = new Graphics();
       const arrows = new Graphics();
       const preview = new Graphics();
       const hover = new Graphics();
       const cities = new Graphics();
-      world.addChild(borders, overlay, hover, cities, arrows, preview);
+      world.addChild(borders, overlay, hover, cities, rings, arrows, preview);
       for (const p of map.provinces) {
         cities
           .circle(
@@ -196,6 +213,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         marks: { selected: -1, hovered: -1, yours: -1 },
         borders,
         overlay,
+        rings,
         arrows,
         preview,
         hover,
@@ -204,7 +222,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         fit,
         zoom: 1,
         touched: false,
-        drawn: { fills: '', borders: '', overlay: '', arrows: '' },
+        drawn: { fills: '', borders: '', overlay: '', arrows: '', rings: '' },
       };
       scene.current = s;
       const syncView = (): void => {
@@ -314,7 +332,8 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
           }
         } else if (drag && drag.moved < 5) {
           const prov = provinceAt(e);
-          onSelectRef.current(prov >= 0 ? prov : null);
+          if (toolRef.current && prov >= 0) toolRef.current.onClick(prov);
+          else onSelectRef.current(prov >= 0 ? prov : null);
         }
         s.preview.clear();
         arrow = null;
@@ -373,11 +392,11 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
   useEffect(() => {
     const s = scene.current;
     if (!s) return;
-    const fills = provinceFills(map, snap, mode);
+    const fills = tool ? tool.tint : provinceFills(map, snap, mode);
     const owner = ownersOf(snap, map.provinces.length);
     const control = controllersOf(snap, owner);
     s.owner = owner;
-    const dataSig = `${mode}|${fills.join(',')}|${owner.join(',')}|${control.join(',')}`;
+    const dataSig = `${tool?.id ?? ''}|${mode}|${fills.join(',')}|${owner.join(',')}|${control.join(',')}`;
     if (dataSig !== s.drawn.fills) {
       s.drawn.fills = dataSig;
       s.land.setData({
@@ -385,7 +404,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         owner,
         control,
         nationIds: snap.nations.map((n) => n.id),
-        flags: mode === 'political',
+        flags: mode === 'political' && !tool,
         relief: mode === 'terrain' ? 2 : 1,
       });
       s.land.setNames(snap.nations.map((n) => n.name));
@@ -430,6 +449,26 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
       if (mode === 'war') draw('front');
     }
 
+    const ringSig = tool
+      ? tool.rings.map((r) => `${r.province}:${r.fraction.toFixed(3)}${r.paused}`).join('|')
+      : '';
+    if (ringSig !== s.drawn.rings) {
+      s.drawn.rings = ringSig;
+      s.rings.clear();
+      for (const r of tool?.rings ?? []) {
+        const p = map.provinces[r.province];
+        if (!p) continue;
+        const x = (p.city.x + 0.5) * SCALE;
+        const y = (p.city.y + 0.5) * SCALE;
+        s.rings.circle(x, y, 11).stroke({ width: 4, color: 0x10161d, alpha: 0.75 });
+        if (r.fraction > 0.01) {
+          s.rings
+            .moveTo(x, y - 11)
+            .arc(x, y, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, r.fraction))
+            .stroke({ width: 4, color: r.paused ? 0x8d8d8d : 0xf0b840, cap: 'round' });
+        }
+      }
+    }
     s.marks.selected = selected ?? -1;
     s.marks.yours = yours ?? -1;
     s.land.setMarks(s.marks.selected, s.marks.hovered, s.marks.yours);
@@ -452,7 +491,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
         );
       }
     }
-  }, [map, geometry, snap, mode, selected, yours, ready]);
+  }, [map, geometry, snap, mode, selected, yours, ready, tool]);
 
   return (
     <div className="map-wrap">
@@ -466,6 +505,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
           mode={mode}
           province={hoverAt.province}
           yours={yours}
+          extra={tool?.hoverRows(hoverAt.province) ?? null}
           x={hoverAt.x}
           y={hoverAt.y}
         />

@@ -208,6 +208,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       rebelPolicy: 'tolerate',
       fatigueRelief: 0,
       conspiracy: emptyConspiracy(),
+      construction: [],
       lastSecession: null,
       overlord: null,
       sanctions: [],

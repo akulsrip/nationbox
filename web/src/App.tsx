@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatDate } from '@nationbox/sim';
+import type { BuildingKind } from '@nationbox/sim';
 import { MapView } from './map/MapView';
 import { ownersOf } from './map/palette';
 import type { MapMode } from './map/palette';
@@ -7,6 +8,8 @@ import { useSettings } from './settings';
 import { sounds } from './sound';
 import { NewGame } from './ui/NewGame';
 import { BottomBar } from './ui/BottomBar';
+import { ConstructionToolBar } from './ui/tools/ConstructionToolBar';
+import { constructionTool } from './ui/tools/construction';
 import type { PanelId } from './ui/BottomBar';
 import { PanelShell } from './ui/PanelShell';
 import { OppositionPanel } from './ui/panels/OppositionPanel';
@@ -58,6 +61,8 @@ export function App() {
   const sim = useSim();
   const [mode, setMode] = useState<MapMode>('political');
   const [selected, setSelected] = useState<number | null>(null);
+  const [toolOn, setToolOn] = useState(false);
+  const [toolKind, setToolKind] = useState<BuildingKind>('farm');
   const [yours, setYours] = useState<number | null>(null);
   const [panel, setPanel] = useState<PanelId | null>(null);
   const [watching, setWatching] = useState(false);
@@ -114,6 +119,7 @@ export function App() {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target;
       if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement) return;
+      if (e.code === 'Escape') setToolOn(false);
       if (e.code === 'Space' && yours !== null) {
         e.preventDefault();
         sim.setSpeed(sim.speed === 0 ? 2 : 0);
@@ -129,6 +135,10 @@ export function App() {
       : -1;
   const candidate = snap && owner >= 0 ? (snap.nations[owner] ?? null) : null;
   const nation = snap && yours !== null ? (snap.nations[yours] ?? null) : null;
+  const tool =
+    toolOn && world && snap && nation && (snap.opposition ?? null) === null
+      ? constructionTool(snap, world.map, nation, toolKind, sim.act)
+      : null;
 
   return (
     <div className="app">
@@ -152,6 +162,7 @@ export function App() {
             mode={mode}
             selected={selected}
             yours={yours}
+            tool={tool}
             onSelect={setSelected}
             onOrder={(warId, objective, stance) =>
               nation &&
@@ -247,11 +258,25 @@ export function App() {
         )}
         {sim.busy && world && <div className="busy">Generating…</div>}
       </main>
-      {nation && (
+      {nation && tool && world && (
+        <ConstructionToolBar
+          map={world.map}
+          nation={nation}
+          kind={toolKind}
+          setKind={setToolKind}
+          onClose={() => setToolOn(false)}
+          onTable={() => setPanel('construction')}
+          act={sim.act}
+        />
+      )}
+      {nation && !tool && (
         <BottomBar
           opposition={(snap?.opposition ?? null) !== null}
-          open={panel}
-          setOpen={setPanel}
+          open={toolOn ? 'construction' : panel}
+          setOpen={(p) => {
+            if (p === 'construction' || (p === null && toolOn)) setToolOn(p === 'construction');
+            else setPanel(p);
+          }}
           pendingEvents={nation.events.pending.length}
           pendingOffers={nation.diplomacy.offers.length}
           pendingPacts={nation.diplomacy.pactOffers.length}

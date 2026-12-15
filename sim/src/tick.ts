@@ -22,6 +22,7 @@ import { updateFleets } from './systems/fleets';
 import { updateInteractions } from './systems/interactions';
 import { updateUnrest } from './systems/cultures';
 import { updateRebels } from './systems/rebels';
+import { updateConstruction } from './systems/construction';
 import { updateIdeology } from './systems/ideology';
 import { updateClasses } from './systems/population';
 import { updateDiplomacy } from './systems/diplomacy';
@@ -101,6 +102,7 @@ export function tick(
     updatePoliticalCapital(state, nation, content);
     updateUnrest(state, nation, content);
     updateRebels(state, nation, content);
+    updateConstruction(state, nation, content);
     updateClasses(state, nation, content);
     updateIdeology(
       state,
