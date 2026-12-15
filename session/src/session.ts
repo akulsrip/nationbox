@@ -1,4 +1,5 @@
 import {
+  OPPOSITION_ACTIONS,
   applyActions,
   createWorld,
   gameOverOf,
@@ -77,14 +78,46 @@ export const LOCAL_PLAYER = 'local';
 
 const clampSpeed = (s: number): number => Math.min(4, Math.max(1, Math.round(s) || 1));
 
-/** A copy of the state with one nation's AI switched on or off. */
-function withAi(state: GameState, nationId: string, ai: boolean): GameState {
-  if (!ai) return takeControl(state, nationId);
+/**
+ * Who runs a nation: a human playing it, the AI covering for its absent human (multiplayer; the sim
+ * still treats the leader as the player's), or the AI outright.
+ */
+type Control = 'human' | 'cover' | 'ai';
+
+/** A copy of the state with one nation's control changed. */
+function withControl(state: GameState, nationId: string, control: Control): GameState {
+  const base = control === 'human' ? takeControl(state, nationId) : state;
   return {
-    ...state,
-    nations: state.nations.map((n) => (n.id === nationId ? { ...n, aiControlled: true } : n)),
+    ...base,
+    nations: base.nations.map((n) =>
+      n.id === nationId
+        ? { ...n, aiControlled: control !== 'human', aiCover: control === 'cover' }
+        : n,
+    ),
   };
 }
+
+/** A copy of the state without the opposition a player led in this nation. */
+function withoutOpposition(state: GameState, nationId: string): GameState {
+  if (!state.oppositions.some((o) => o.nationId === nationId)) return state;
+  return { ...state, oppositions: state.oppositions.filter((o) => o.nationId !== nationId) };
+}
+
+/** Nations no seat holds go to the AI (a loaded game may have had other human rulers). */
+function orphansToAi(state: GameState, held: ReadonlySet<string>): GameState {
+  let s = state;
+  for (const n of state.nations) {
+    if (held.has(n.id)) continue;
+    if (!n.aiControlled || n.aiCover) s = withControl(s, n.id, 'ai');
+    s = withoutOpposition(s, n.id);
+  }
+  return s;
+}
+
+/** Least time between snapshots that player messages trigger (multiplayer). */
+const MIN_POST_MS = 100;
+/** Most distinct manual save files players can create on the host. */
+const MAX_HOST_SAVES = 20;
 
 /**
  * One running game and its players, free of any environment: the clock, timers and message delivery
@@ -114,6 +147,8 @@ export class GameSession {
   private started = false;
   private countdown: unknown = null;
   private countdownEndsAt = 0;
+  private postTimer: unknown = null;
+  private readonly saveIds = new Set<string>();
 
   constructor(opts: SessionOptions) {
     this.opts = opts;
@@ -206,6 +241,8 @@ export class GameSession {
       // A save made while watching after a fall stays a fallen game.
       me.fallen = gameOverOf(this.state, me.nationId);
       this.permanent = loaded.header.mode === 'permanent';
+      // A host save opened in the browser: the other players' nations go to the AI.
+      this.state = orphansToAi(this.state, new Set([me.nationId]));
     } else {
       this.permanent = false;
       this.started = true;
@@ -214,8 +251,14 @@ export class GameSession {
         p.nationId = seat.nationId;
         p.fallen = null;
         p.ready = false;
-        p.aiCovering = false;
+        // Saved while the AI was covering: the player gets the nation back when they return.
+        const n = this.state.nations.find((x) => x.id === seat.nationId);
+        p.aiCovering = !!n?.aiCover;
       }
+      const held = new Set<string>();
+      for (const p of this.players.values()) if (p.nationId) held.add(p.nationId);
+      // Nations nobody holds (a single-player save, a seat lost) are the AI's from now on.
+      this.state = orphansToAi(this.state, held);
       // Seats whose player is not here yet get the usual grace period before the AI covers them.
       for (const p of this.players.values()) if (!p.connected) this.startGrace(p);
     }
@@ -234,9 +277,11 @@ export class GameSession {
     p.ready = false;
     this.clock.clearTimeout(p.graceTimer);
     p.graceTimer = null;
-    if (p.aiCovering && this.state && p.nationId) {
-      // Back in time or not, the player gets their nation back from the AI.
-      this.state = withAi(this.state, p.nationId, false);
+    const n = this.state && p.nationId ? this.state.nations.find((x) => x.id === p.nationId) : null;
+    if (p.aiCovering && this.state && p.nationId && n?.aiCover) {
+      // The player gets their nation back from the AI. (Had they fallen or been voted out while
+      // away, the beat already handled it and the nation is no longer only covered.)
+      this.state = withControl(this.state, p.nationId, 'human');
     }
     p.aiCovering = false;
     if (this.state) this.sendWorld(p);
@@ -262,6 +307,8 @@ export class GameSession {
   /** Stop all timers (the host is shutting down). */
   dispose(): void {
     this.stop();
+    this.clock.clearTimeout(this.postTimer);
+    this.postTimer = null;
     this.cancelCountdown();
     for (const p of this.players.values()) this.clock.clearTimeout(p.graceTimer);
   }
@@ -333,7 +380,7 @@ export class GameSession {
         else p.speed = clampSpeed(m.speed);
         this.syncTimer();
         this.broadcastLobby();
-        this.post();
+        this.requestPost();
         return;
       case 'ready':
         p.ready = m.ready && this.paused;
@@ -346,15 +393,21 @@ export class GameSession {
       case 'release':
         this.release(p);
         this.broadcastLobby();
-        this.post();
+        this.requestPost();
         return;
       case 'save': {
         if (!this.opts.writeSave) throw new Error('This host does not keep save files.');
-        const id = m.kind === 'autosave' ? 'autosave' : m.id;
-        const save = this.buildSave(id, m.label, 'manual');
+        // Players name files on the host: keep the names safe and their number bounded.
+        const id = `${m.id}`.replace(/[^\w-]+/g, '_').slice(0, 40) || 'save';
+        if (!this.saveIds.has(id) && this.saveIds.size >= MAX_HOST_SAVES) {
+          throw new Error(`The host keeps at most ${MAX_HOST_SAVES} saves; overwrite one.`);
+        }
+        this.saveIds.add(id);
+        const label = `${m.label}`.slice(0, 60);
+        const save = this.buildSave(id === 'autosave' ? 'manual-autosave' : id, label, 'manual');
         if (save.type !== 'saveData') return;
         this.opts.writeSave(save.id, save.text, save.header);
-        this.sendAll({ type: 'saveStatus', text: `${p.name} saved "${m.label}" on the host.` });
+        this.sendAll({ type: 'saveStatus', text: `${p.name} saved "${label}" on the host.` });
         return;
       }
       case 'actions':
@@ -382,12 +435,26 @@ export class GameSession {
       }
       return;
     }
-    // Only the player's own nation can be commanded.
-    const mine = actions.filter((a) => a.nationId === p.nationId);
+    // Only the player's own nation can be commanded; in opposition (the nation is the AI's) only
+    // the opposition's own actions.
+    const ruled = this.state.nations.find((n) => n.id === p.nationId);
+    const allowed = (a: Action): string | null => {
+      if (a.nationId !== p.nationId) return 'not your nation';
+      if (
+        report &&
+        ruled?.aiControlled &&
+        !(OPPOSITION_ACTIONS as readonly string[]).includes(a.type)
+      ) {
+        return 'you are in opposition';
+      }
+      return null;
+    };
+    const mine = actions.filter((a) => allowed(a) === null);
     const foreign: ActionOutcome[] = report
-      ? actions
-          .filter((a) => a.nationId !== p.nationId)
-          .map((action) => ({ action, ok: false, reason: 'not your nation' }))
+      ? actions.flatMap((action) => {
+          const reason = allowed(action);
+          return reason ? [{ action, ok: false, reason }] : [];
+        })
       : [];
     const prev = this.state;
     const result = applyActions(prev, mine, this.content);
@@ -406,6 +473,8 @@ export class GameSession {
         if (news.fell) lobbyChanged = this.fall(other) || lobbyChanged;
       }
       if (lobbyChanged) this.broadcastLobby();
+      this.requestPost();
+      return;
     }
     this.post();
   }
@@ -422,19 +491,21 @@ export class GameSession {
     if (p.nationId && this.started && !p.fallen) {
       throw new Error('Release your nation first (or keep playing it).');
     }
-    if (!nation.aiControlled) throw new Error(`${nation.name} is not run by the AI.`);
+    if (!nation.aiControlled || nation.aiCover) {
+      throw new Error(`${nation.name} is not run by the AI.`);
+    }
     this.release(p);
     p.nationId = nationId;
     p.fallen = null;
-    this.state = takeControl(this.state, nationId);
+    this.state = withControl(this.state, nationId, 'human');
     this.broadcastLobby();
-    this.post();
+    this.requestPost();
   }
 
+  /** The player gives up their nation: the AI runs it, and an opposition they led ends. */
   private release(p: Player): void {
     if (this.state && p.nationId) {
-      const n = this.state.nations.find((x) => x.id === p.nationId);
-      if (n && !n.aiControlled) this.state = withAi(this.state, p.nationId, true);
+      this.state = withoutOpposition(withControl(this.state, p.nationId, 'ai'), p.nationId);
     }
     p.nationId = null;
     p.aiCovering = false;
@@ -448,7 +519,7 @@ export class GameSession {
       const n = this.state.nations.find((x) => x.id === p.nationId);
       // In opposition the nation is already the AI's; there is nothing to cover.
       if (!n || n.aiControlled) return;
-      this.state = withAi(this.state, p.nationId, true);
+      this.state = withControl(this.state, p.nationId, 'cover');
       p.aiCovering = true;
       this.broadcastLobby();
     }, this.graceMs);
@@ -541,6 +612,13 @@ export class GameSession {
       if (pauseReason) break;
       if (this.clock.now() - started > BEAT_BUDGET_MS) break;
     }
+    // An absent player's nation can become theirs to run again (an election won in opposition):
+    // it gets the grace period and then the AI's cover like any other absent ruler.
+    for (const p of this.players.values()) {
+      if (p.connected || !p.nationId || p.graceTimer !== null || p.aiCovering) continue;
+      const n = this.state.nations.find((x) => x.id === p.nationId);
+      if (n && !n.aiControlled) this.startGrace(p);
+    }
     for (const [id, items] of inboxes) {
       if (this.players.get(id)?.connected) this.opts.send(id, { type: 'inbox', items });
     }
@@ -564,13 +642,31 @@ export class GameSession {
     p.fallen = gameOverOf(this.state, p.nationId);
     if (this.mode === 'single') return false;
     const n = this.state.nations.find((x) => x.id === p.nationId);
-    if (n && !n.aiControlled) this.state = withAi(this.state, p.nationId, true);
+    if (n && (!n.aiControlled || n.aiCover)) this.state = withControl(this.state, p.nationId, 'ai');
     p.nationId = null;
     p.aiCovering = false;
     return true;
   }
 
   // ---------------------------------------------------------------- output
+
+  /** Multiplayer: a snapshot soon, at most every MIN_POST_MS however many messages arrive. */
+  private requestPost(): void {
+    if (this.mode === 'single') {
+      this.post();
+      return;
+    }
+    if (this.postTimer !== null) return;
+    const wait = MIN_POST_MS - (this.clock.now() - this.lastPost);
+    if (wait <= 0) {
+      this.post();
+      return;
+    }
+    this.postTimer = this.clock.setTimeout(() => {
+      this.postTimer = null;
+      this.post();
+    }, wait);
+  }
 
   private post(): void {
     if (!this.state) return;

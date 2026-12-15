@@ -8,6 +8,7 @@ export * from './content';
 export * from './state/types';
 export * from './state/create';
 export {
+  OPPOSITION_ACTIONS,
   gameOverOf,
   governmentOf,
   oppositionOf,
@@ -24,7 +25,7 @@ export {
   warheadCount,
 } from './systems/nuclear';
 export { generalAge, generalRisk, generalScore, commanderEffect } from './systems/generals';
-export { ageOf, coupChancePerYear, yearOf } from './systems/leaders';
+export { ageOf, coupChancePerYear, humanRuled, yearOf } from './systems/leaders';
 export * from './actions/types';
 export * from './ai/types';
 export { decide, aiActsThisTick } from './ai/decide';

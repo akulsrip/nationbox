@@ -167,6 +167,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       },
       forces: initialForces(military, startTechs, content),
       aiControlled: true,
+      aiCover: false,
       population,
       provinces: [...seed.provinces],
       capital: seed.capital,

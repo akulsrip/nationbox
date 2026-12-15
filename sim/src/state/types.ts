@@ -260,6 +260,11 @@ export interface Nation {
   techLevel: number;
   /** Controlled by the AI (all nations in Milestone 1). */
   aiControlled: boolean;
+  /**
+   * Multiplayer: the AI only stands in for an absent human ruler (disconnected). The AI decides, but
+   * the leader is still the player's: ageless, and a coup or assassination is that player's fall.
+   */
+  aiCover: boolean;
   /** Millions of people. */
   population: number;
   /** Province indices (into map.provinces) owned by this nation, capital first. */

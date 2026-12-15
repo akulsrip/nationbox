@@ -503,3 +503,184 @@ describe('multiplayer session', () => {
     expect(t.of('p1', 'error').at(-1)!.message).toMatch(/host decides/);
   });
 });
+
+/** A saved two-seat room (p1 on A, p2 on B) whose state `change` prepares, loaded with nobody connected. */
+function loadedRoom(change: (s: GameState) => void, extra: Partial<SessionOptions> = {}) {
+  const t = setup('multi', extra);
+  const s = freshState((s) => {
+    for (const id of [A, B]) s.nations.find((n) => n.id === id)!.aiControlled = false;
+    change(s);
+  });
+  const seats = {
+    room: 'ABCD',
+    players: [
+      { id: 'p1', name: 'Ana', nationId: A },
+      { id: 'p2', name: 'Bo', nationId: B },
+    ],
+  };
+  t.session.load(packSave(header('', { multiplayer: seats }), s));
+  return t;
+}
+
+const nationOf = (t: ReturnType<typeof setup>, id: string) =>
+  t.session.current!.nations.find((n) => n.id === id)!;
+
+describe('multiplayer readiness edge cases', () => {
+  it('a player joining during the countdown cancels it; the unready one leaving starts it', () => {
+    const t = room();
+    readyAll(t, ['p1', 'p2']);
+    t.session.connect('p3', 'Cy');
+    expect(t.lobby('p1').countdownMs).toBeNull();
+    t.clock.advance(1000);
+    expect(t.session.speed).toBe(0);
+    t.session.disconnect('p3');
+    expect(t.lobby('p1').countdownMs).toBe(500);
+    t.clock.advance(500);
+    expect(t.session.speed).toBe(2);
+  });
+
+  it('spectators must be ready too, and a room of spectators can start', () => {
+    const t = room();
+    t.session.connect('p3', 'Cy');
+    readyAll(t, ['p1', 'p2']);
+    t.clock.advance(1000);
+    expect(t.session.speed).toBe(0);
+    readyAll(t, ['p3']);
+    t.clock.advance(500);
+    expect(t.session.speed).toBe(2);
+
+    const u = setup('multi');
+    u.session.load(packSave(header(''), freshState()));
+    u.session.connect('s1', 'Watcher');
+    readyAll(u, ['s1']);
+    u.clock.advance(500);
+    expect(u.session.speed).toBe(2);
+  });
+});
+
+describe('multiplayer load and AI cover', () => {
+  it('a seat saved while the AI covered gets its nation back on reconnect', () => {
+    const t = loadedRoom((s) => {
+      const b = s.nations.find((n) => n.id === B)!;
+      b.aiControlled = true;
+      b.aiCover = true;
+    });
+    t.session.connect('p2', 'Bo');
+    expect(nationOf(t, B)).toMatchObject({ aiControlled: false, aiCover: false });
+    expect(t.lobby('p2').players.find((p) => p.id === 'p2')!.aiCovering).toBe(false);
+  });
+
+  it('loading hands nations nobody holds to the AI, so they can be claimed', () => {
+    const t = setup('multi');
+    const s = freshState((s) => (s.nations.find((n) => n.id === A)!.aiControlled = false));
+    t.session.load(packSave(header(A), s));
+    expect(nationOf(t, A).aiControlled).toBe(true);
+    t.session.connect('p1', 'Ana');
+    t.session.handle('p1', { type: 'claim', nationId: A });
+    expect(t.lobby('p1').players[0]!.nationId).toBe(A);
+  });
+
+  it('a browser load of a host save gives the other seats to the AI', () => {
+    const t = setup('single');
+    const s = freshState((s) => {
+      for (const id of [A, B]) s.nations.find((n) => n.id === id)!.aiControlled = false;
+    });
+    t.session.handle(LOCAL_PLAYER, { type: 'load', text: packSave(header(A), s) });
+    expect(nationOf(t, A).aiControlled).toBe(false);
+    expect(nationOf(t, B).aiControlled).toBe(true);
+  });
+
+  it('a coup while the AI covers is that player’s fall, not a nation to reclaim', () => {
+    const content = cloneData(defaultContent);
+    content.balance.leaders.assassinBase = 1e6;
+    const t = loadedRoom(
+      (s) => {
+        const b = s.nations.find((n) => n.id === B)!;
+        b.aiControlled = true;
+        b.aiCover = true;
+      },
+      { content },
+    );
+    t.session.connect('p1', 'Ana');
+    // Ana releases her nation so only Bo's covered nation can fall to the assassins.
+    t.session.handle('p1', { type: 'release' });
+    readyAll(t, ['p1']);
+    t.clock.advance(600);
+    const bo = t.lobby('p1').players.find((p) => p.id === 'p2')!;
+    expect(bo.fallen).toMatchObject({ nationId: B, cause: 'assassination' });
+    expect(bo.nationId).toBeNull();
+    t.session.connect('p2', 'Bo');
+    expect(nationOf(t, B)).toMatchObject({ aiControlled: true, aiCover: false });
+  });
+});
+
+describe('multiplayer opposition seats', () => {
+  /** p1 was voted out in A (opposition), p2 plays B. */
+  function opposition(extra: Partial<SessionOptions> = {}) {
+    return loadedRoom((s) => {
+      const a = s.nations.find((n) => n.id === A)!;
+      a.aiControlled = true;
+      a.government = 'democracy';
+      a.parliament.nextElection = s.tick + 40;
+      s.oppositions.push({
+        nationId: A,
+        leader: cloneData(a.leader),
+        sinceTick: s.tick,
+        support: 1,
+        politicalCapital: 30,
+        deals: [],
+        lastExposeTick: -1e9,
+        lastConfidenceTick: -1e9,
+        opposed: {},
+        lost: 0,
+        backlashes: [],
+      });
+    }, extra);
+  }
+
+  it('in opposition only opposition actions are accepted', () => {
+    const t = opposition();
+    t.session.connect('p1', 'Ana');
+    t.session.handle('p1', {
+      type: 'actions',
+      actions: [
+        { type: 'setTaxRate', nationId: A, taxRate: 0.3 },
+        { type: 'campaign', nationId: A },
+      ],
+    });
+    const out = t.of('p1', 'outcomes').at(-1)!.outcomes;
+    expect(out.find((o) => o.action.type === 'setTaxRate')).toMatchObject({
+      ok: false,
+      reason: 'you are in opposition',
+    });
+    expect(out.find((o) => o.action.type === 'campaign')!.ok).toBe(true);
+  });
+
+  it('giving up the nation ends the opposition', () => {
+    const t = opposition();
+    t.session.connect('p1', 'Ana');
+    t.session.handle('p1', { type: 'release' });
+    expect(t.session.current!.oppositions).toEqual([]);
+  });
+
+  it('an absent opposition leader who wins the election back is covered by the AI after the grace period', () => {
+    const content = cloneData(defaultContent);
+    content.balance.opposition.winMin = 1;
+    content.balance.opposition.winMax = 1;
+    content.balance.leaders.coupBase = 0;
+    content.balance.leaders.assassinBase = 0;
+    const t = opposition({ content });
+    t.session.connect('p2', 'Bo');
+    readyAll(t, ['p2']);
+    // The first grace period ends (t = 1000 ms) while A is still the AI's: nothing to cover.
+    t.clock.advance(1100);
+    expect(t.session.current!.oppositions).toHaveLength(1);
+    // The election comes about 40 ticks after the start (t = 1300 ms): won back, A is human again.
+    t.clock.advance(400);
+    expect(t.session.current!.oppositions).toEqual([]);
+    expect(nationOf(t, A).aiControlled).toBe(false);
+    t.clock.advance(1100);
+    expect(nationOf(t, A)).toMatchObject({ aiControlled: true, aiCover: true });
+    expect(t.lobby('p2').players.find((p) => p.id === 'p1')!.aiCovering).toBe(true);
+  });
+});

@@ -52,6 +52,7 @@ export function voteOut(state: GameState, nation: Nation, rng: Rng, content: Con
   const leader = cloneData(nation.leader);
   replaceLeader(state, nation, 'election', rng, content);
   nation.aiControlled = true;
+  nation.aiCover = false;
   state.oppositions = state.oppositions.filter((o) => o.nationId !== nation.id);
   state.oppositions.push({
     nationId: nation.id,
@@ -84,6 +85,7 @@ export function winBack(state: GameState, nation: Nation, rng: Rng, content: Con
   nation.leader = { ...cloneData(o.leader), sinceYear: yearOf(state), cause: 'election' };
   nation.traits = { ...nation.leader.traits };
   nation.aiControlled = false;
+  nation.aiCover = false;
   state.oppositions = state.oppositions.filter((x) => x !== o);
 }
 

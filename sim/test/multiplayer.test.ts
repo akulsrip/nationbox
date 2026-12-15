@@ -122,6 +122,34 @@ describe('several human players (per-nation game over and opposition)', () => {
     expect(s.oppositions.map((o) => o.nationId)).toEqual(['n002']);
   });
 
+  it('a nation the AI only covers for an absent player still falls to a coup, and its leader does not age out', () => {
+    const s = twoHumans();
+    const a = get(s, 'n001');
+    a.aiControlled = true;
+    a.aiCover = true;
+    const name = a.leader.name;
+    const mortal = withLeaders({
+      coupBase: 0,
+      assassinBase: 0,
+      deathPerYear: 1e6,
+      termLimitYears: 0,
+    });
+    mortal.balance.leaders.coupPerLowStability = 0;
+    mortal.balance.leaders.coupPerMilitary = 0;
+    mortal.balance.leaders.coupPerTenureYear = 0;
+    mortal.balance.generals.coupPerRisk = 0;
+    mortal.balance.rebels.coupPerFatigue = 0;
+    for (let i = 0; i < 30; i++) {
+      s.tick += 1;
+      updateLeaders(s, a, false, mortal);
+    }
+    expect(a.leader.name).toBe(name);
+    s.tick += 1;
+    updateLeaders(s, a, false, withLeaders({ coupBase: 1000, assassinBase: 0 }));
+    expect(gameOverOf(s, 'n001')).toMatchObject({ cause: 'coup' });
+    expect(a.aiCover).toBe(false);
+  });
+
   it('rejects saves from before per-nation game over (schema 35)', () => {
     const old = JSON.parse(saveState(makeWorld(5))) as Record<string, unknown>;
     old.schemaVersion = 35;
