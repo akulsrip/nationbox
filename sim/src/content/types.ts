@@ -291,6 +291,8 @@ export interface DomesticWhen {
   atWar?: boolean;
   taxAbove?: number;
   workersBelow?: number;
+  /** A coup conspiracy has reached at least this stage (1 grumbling, 2 plot). */
+  coupStage?: number;
   /** This event template came up (or was resolved) within the last two issues. */
   recentEvent?: string;
 }
@@ -312,6 +314,9 @@ export interface NewspaperContent {
     | 'nuclearTest'
     | 'nuclearStrike'
     | 'coup'
+    | 'coupRumour'
+    | 'coupPlot'
+    | 'coupFailed'
     | 'assassination'
     | 'succession'
     | 'blockade'
@@ -795,6 +800,54 @@ export interface Balance {
     fatigueYears: number;
     stabilityPerFatigue: number;
     coupPerFatigue: number;
+  };
+  /** PLACEHOLDER coup conspiracies (data/balance.json "coups"; see docs/coups.md). */
+  coups: {
+    /** A conspiracy starts at this x the yearly coup risk. */
+    startFactor: number;
+    /** Minimum months of grumbling, then of plotting, before an attempt. */
+    grumbleMonths: number;
+    plotMonths: number;
+    /** After the minimum, yearly rates to move up a stage and to attempt. */
+    advancePerYear: number;
+    attemptPerYear: number;
+    /** Yearly chance a plot dissolves when the risk is low: fizzlePerYear x (1 - risk / riskRef). */
+    fizzlePerYear: number;
+    riskRef: number;
+    /** Years without a new conspiracy after one ends. */
+    cooldownYears: number;
+    /** Chance the plotters are named when the plot starts: base + per interior skill + per intelligence chief skill. */
+    detectBase: number;
+    detectPerInterior: number;
+    detectPerIntel: number;
+    /** Attempt success: base + perMilitary x power x (1 - approval) + general x popularity - interior x skill - agency x agency share - weakened. */
+    attemptBase: number;
+    attemptPerMilitary: number;
+    attemptGeneral: number;
+    attemptInterior: number;
+    attemptAgency: number;
+    attemptWeakened: number;
+    attemptMin: number;
+    attemptMax: number;
+    /** If false, every attempt succeeds. If true a failed attempt is survived at a cost. */
+    survivesFailure: boolean;
+    failStability: number;
+    failMilitaryApproval: number;
+    /** Counter-measures. */
+    arrestCost: number;
+    arrestApproval: number;
+    arrestStability: number;
+    appeaseMoney: number;
+    appeaseApproval: number;
+    appeaseLoyalty: number;
+    appeaseLoyaltyAll: number;
+    appeaseCooldownYears: number;
+    appeaseDefuseFromPlot: number;
+    appeaseDefuseFromGrumble: number;
+    sweepCost: number;
+    sweepMoney: number;
+    sweepReveal: number;
+    sweepRevealPerIntel: number;
   };
   leaders: {
     /** Age range of a new leader. */

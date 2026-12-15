@@ -120,6 +120,24 @@
       "body": "{a} has stopped paying its bondholders. Creditors are writing off losses and the country is shut out of the bond market for years.",
       "spin": "{a}: 'orderly restructuring' of public debt",
       "spinBody": "The government says the restructuring protects its people."
+    },
+    "coupRumour": {
+      "headline": "Whispers of a coup in {a}",
+      "body": "Officers are said to be meeting in private and the capital is full of rumours, though nothing has been confirmed.",
+      "spin": "{a}: army 'fully loyal'",
+      "spinBody": "The government dismisses talk of discontent in the ranks."
+    },
+    "coupPlot": {
+      "headline": "A plot against the leadership of {a}?",
+      "body": "Reports say a faction of the army is preparing to move against the government; guards have been doubled at the palace.",
+      "spin": "{a}: security measures 'routine'",
+      "spinBody": "Officials say the extra guards are a precaution and nothing more."
+    },
+    "coupFailed": {
+      "headline": "Coup attempt fails in {a}",
+      "body": "Troops moved on the capital but were stopped; the leadership holds on and arrests are reported.",
+      "spin": "{a}: 'isolated incident' in the barracks",
+      "spinBody": "The government says order was never in doubt."
     }
   },
   "events": {
@@ -582,6 +600,34 @@
       "state": {
         "headline": "Bakeries serve the public",
         "body": "Supplies are said to be adequate."
+      }
+    },
+    {
+      "id": "coupGrumble",
+      "when": {
+        "coupStage": 1
+      },
+      "honest": {
+        "headline": "Talk of trouble in the barracks",
+        "body": "Officers are said to be unhappy, and people lower their voices when the army comes up."
+      },
+      "state": {
+        "headline": "Army pledges loyalty",
+        "body": "The ministry says the armed forces stand united behind the government."
+      }
+    },
+    {
+      "id": "coupPlot",
+      "when": {
+        "coupStage": 2
+      },
+      "honest": {
+        "headline": "Officers meet behind closed doors",
+        "body": "Soldiers have been seen around the ministries at night; shopkeepers close early and wait."
+      },
+      "state": {
+        "headline": "Calm in the capital",
+        "body": "Officials say there is nothing to fear and ask the public to go about their business."
       }
     }
   ],

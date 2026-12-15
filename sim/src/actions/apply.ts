@@ -46,6 +46,7 @@ import { applyOption, eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
 import { LAW_CATEGORY_IDS, lawCategory } from '../systems/laws';
 import { yearsPerTick } from '../systems/economy';
+import { applyCounter, cannotCounter, counterCost } from '../systems/coups';
 import type { Action, ProposeLawAction } from './types';
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
@@ -296,6 +297,17 @@ export function applyAction(state: GameState, action: Action, content: Content):
       }
       const mil = nation.factions.find((f) => f.id === 'military');
       if (mil) mil.approval = Math.max(0, mil.approval - content.balance.generals.fireApproval);
+      return { ok: true };
+    }
+    case 'counterCoup': {
+      if (!['arrest', 'appease', 'sweep'].includes(action.measure)) {
+        return { ok: false, reason: `unknown measure ${String(action.measure)}` };
+      }
+      const why = cannotCounter(state, nation, action.measure, content);
+      if (why) return { ok: false, reason: why };
+      const paid = spendPoliticalCapital(nation, counterCost(action.measure, content));
+      if (!paid.ok) return paid;
+      applyCounter(state, nation, action.measure, content);
       return { ok: true };
     }
     case 'setRebelPolicy': {

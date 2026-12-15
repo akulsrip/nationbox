@@ -128,6 +128,23 @@ function run(): void {
             major: false,
           });
         }
+        if (e.type === 'coupWarning' && e.nationId === playerId) {
+          const who = e.plotter ? ` Intelligence points to ${e.plotter}.` : '';
+          const text =
+            e.stage === 1
+              ? 'Officers are grumbling and rumours of discontent reach the palace. See the coup risk meter in the Cabinet panel.'
+              : `Warning: a plot against you is taking shape.${who} It will not wait long; act in the Cabinet or Military panel.`;
+          inbox.push({ date, text, major: e.stage === 2 });
+          if (e.stage === 2) pauseReason = pauseReason ?? 'A coup plot is forming.';
+        }
+        if (e.type === 'coupFailed' && e.nationId === playerId) {
+          inbox.push({
+            date,
+            text: `A coup attempt${e.plotter ? ` by ${e.plotter}` : ''} was crushed. The plotters are finished, but order has suffered.`,
+            major: true,
+          });
+          pauseReason = pauseReason ?? 'A coup attempt failed.';
+        }
         if (e.type === 'ministerResigned' && e.nationId === playerId) {
           inbox.push({
             date,

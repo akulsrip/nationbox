@@ -133,6 +133,13 @@ export function recordNews(
         kind === 'succession' ? 2 : 3,
       );
     }
+    const cs = nation.conspiracy;
+    if (cs.stage === 1 && before.conspiracy.stage === 0)
+      add('coupRumour', [nation.id], nation.id, 'bad', null, 1);
+    if (cs.stage === 2 && before.conspiracy.stage < 2)
+      add('coupPlot', [nation.id], nation.id, 'bad', null, 2);
+    if (cs.lastFailed >= 0 && cs.lastFailed !== before.conspiracy.lastFailed)
+      add('coupFailed', [nation.id], nation.id, 'bad', null, 3);
     if (nation.blockade >= 0.3 && before.blockade < 0.3) {
       add('blockade', [nation.id], nation.id, 'bad', null, 2);
     }
@@ -352,6 +359,7 @@ function whenHolds(w: DomesticWhen, nation: Nation, state: GameState, content: C
   if (w.taxAbove !== undefined && nation.policy.taxRate <= w.taxAbove) return false;
   if (w.workersBelow !== undefined && workers >= w.workersBelow) return false;
   const cl = nation.pop.classes;
+  if (w.coupStage !== undefined && nation.conspiracy.stage < w.coupStage) return false;
   if (w.recentEvent !== undefined) {
     const since = state.tick - 2 * issueTicks(state, content);
     const ev = nation.events;
@@ -391,7 +399,7 @@ export function domesticPaper(
   const specific = shuffled(
     matching.filter((d) => Object.keys(d.when).length > 0),
     rng,
-  );
+  ).sort((x, y) => Number(y.when.coupStage !== undefined) - Number(x.when.coupStage !== undefined));
   const filler = matching.filter((d) => Object.keys(d.when).length === 0);
   const pamphlets = leaks(nation, level, rng, content);
   const room = Math.max(1, b.domesticMax - pamphlets.length);

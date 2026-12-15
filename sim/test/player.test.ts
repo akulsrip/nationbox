@@ -7,6 +7,8 @@ describe('taking control of a nation', () => {
     const state = makeWorld(42, 6);
     const mine = (state.nations[0] as { id: string }).id;
     const s = takeControl(state, mine);
+    // A democracy could vote the player out, after which the AI runs the nation again.
+    (s.nations[0] as { government: string }).government = 'authoritarian';
     expect(s.nations.filter((n) => !n.aiControlled).map((n) => n.id)).toEqual([mine]);
     // The input is untouched.
     expect(state.nations.every((n) => n.aiControlled)).toBe(true);

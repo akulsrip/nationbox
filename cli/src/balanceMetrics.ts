@@ -27,6 +27,10 @@ export interface BalanceMetrics {
   /** Bond defaults during the run, and mean debt over revenue at the end. */
   defaults: number;
   debtRatio: number;
+  /** Coup conspiracies begun, coups that succeeded and attempts that failed. */
+  plots: number;
+  coups: number;
+  failedCoups: number;
 }
 
 export interface Band {
@@ -104,9 +108,20 @@ export function measure(opts: RunOptions): BalanceMetrics {
   let rejected = 0;
   const seenWars = new Set<string>();
   let warYears = 0;
+  let plots = 0;
+  let coups = 0;
+  let failedCoups = 0;
   for (let t = 0; t < ticks; t++) {
     const step = stepWithAi(state, content);
+    const before = state;
     state = step.state;
+    for (const n of state.nations) {
+      const was = before.nations.find((x) => x.id === n.id);
+      if (!was) continue;
+      if (was.conspiracy.stage === 0 && n.conspiracy.stage > 0) plots += 1;
+      if (n.leader.cause === 'coup' && n.leader.name !== was.leader.name) coups += 1;
+      if (n.conspiracy.lastFailed !== was.conspiracy.lastFailed) failedCoups += 1;
+    }
     for (const w of state.wars) seenWars.add(w.id);
     warYears += (state.wars.length * dpt) / 365;
     rejected += step.events.filter((e) => e.type === 'actionRejected').length;
@@ -148,6 +163,9 @@ export function measure(opts: RunOptions): BalanceMetrics {
     warsStarted: seenWars.size,
     warYears,
     defaults: state.nations.reduce((a, n) => a + n.debt.defaults, 0),
+    plots,
+    coups,
+    failedCoups,
     debtRatio: mean(state.nations.map((n) => n.debt.principal / Math.max(1, n.lastTick.revenue))),
   };
 }

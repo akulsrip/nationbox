@@ -23,6 +23,7 @@ import {
 } from '../systems/nuclear';
 import { cannotIssue, decreeCost, decreeDef } from '../systems/decrees';
 import { borrowRoom, creditRating, optionBlocked } from '../systems/debt';
+import { cannotCounter, counterCost } from '../systems/coups';
 import { claimedShare, dealMaxTension } from '../systems/cultures';
 import { BRANCH_IDS, nextTech } from '../systems/research';
 import { yearsSinceLawChange } from '../actions/apply';
@@ -339,10 +340,33 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
   const debtPick = pick(state, nation, 'debt', debtOptions(state, nation, content, rng), content);
   out.decisions.push(debtPick.record);
   if (debtPick.action) out.actions.push(debtPick.action);
+  const pcAfterBuild =
+    pcBeforePact -
+    pactCost -
+    (buildPick.action?.type === 'setOwnership'
+      ? content.balance.ownership.politicalCapitalCost
+      : 0);
+  let coupCost = 0;
+  if (nation.conspiracy.stage > 0) {
+    const coupPick = pick(
+      state,
+      nation,
+      'coup',
+      coupOptions(state, nation, content, rng, pcAfterBuild),
+      content,
+    );
+    out.decisions.push(coupPick.record);
+    if (coupPick.action) {
+      out.actions.push(coupPick.action);
+      if (coupPick.action.type === 'counterCoup')
+        coupCost = counterCost(coupPick.action.measure, content);
+    }
+  }
   // Pending events: one decision each, spending what political capital is left.
   let pcForEvents =
     pcBeforePact -
     pactCost -
+    coupCost -
     (buildPick.action?.type === 'setOwnership'
       ? content.balance.ownership.politicalCapitalCost
       : 0);
@@ -907,6 +931,69 @@ function buildOptions(state: GameState, nation: Nation, content: Content, rng: R
 
 /** PLACEHOLDER ownership choice: governments lean to their type's preferred state share, more at war. */
 /** Borrow when cash is thin and the rating allows it; repay when cash is comfortable. */
+/** PLACEHOLDER: how a nation answers a building coup plot (arrest, appease, sweep, or wait). */
+function coupOptions(
+  state: GameState,
+  nation: Nation,
+  content: Content,
+  rng: Rng,
+  pc: number,
+): Option[] {
+  const c = nation.conspiracy;
+  const revenue = Math.max(1, nation.lastTick.revenue);
+  const mil = nation.factions.find((f) => f.id === 'military');
+  const noise = (): Reason => ({
+    factor: 'noise',
+    contribution: (rng.next() - 0.5) * 2 * content.balance.ai.noise,
+  });
+  const options: Option[] = [
+    { choice: 'wait and watch', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
+  ];
+  const act = (measure: 'arrest' | 'appease' | 'sweep'): Action => ({
+    type: 'counterCoup',
+    nationId: nation.id,
+    measure,
+  });
+  if (!cannotCounter(state, nation, 'arrest', content) && pc >= counterCost('arrest', content)) {
+    options.push({
+      choice: `arrest ${c.plotter?.name ?? 'the plotters'}`,
+      reasons: [
+        { factor: 'a plot is known', contribution: 0.5 + 0.3 * c.stage },
+        { factor: 'cautious leader', contribution: 0.3 * nation.traits.cautious },
+        { factor: 'a strong military would resent it', contribution: -0.5 * (mil?.power ?? 0) },
+        noise(),
+      ],
+      action: act('arrest'),
+    });
+  }
+  if (
+    !cannotCounter(state, nation, 'appease', content) &&
+    nation.resources.treasury > 0.6 * revenue
+  ) {
+    options.push({
+      choice: 'pay and promote the officers',
+      reasons: [
+        { factor: 'a plot is brewing', contribution: 0.25 + 0.2 * c.stage },
+        { factor: 'officers are unhappy', contribution: 0.5 * (1 - (mil?.approval ?? 0.5)) },
+        noise(),
+      ],
+      action: act('appease'),
+    });
+  }
+  if (!cannotCounter(state, nation, 'sweep', content) && pc >= counterCost('sweep', content)) {
+    options.push({
+      choice: 'counter-intelligence sweep',
+      reasons: [
+        { factor: 'who is behind it?', contribution: c.revealed ? 0.2 : 0.55 },
+        { factor: 'a plot is brewing', contribution: 0.1 * c.stage },
+        noise(),
+      ],
+      action: act('sweep'),
+    });
+  }
+  return options;
+}
+
 function debtOptions(state: GameState, nation: Nation, content: Content, rng: Rng): Option[] {
   const a = content.balance.debt.ai;
   const revenue = Math.max(1, nation.lastTick.revenue);
