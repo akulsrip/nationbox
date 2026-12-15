@@ -4,3 +4,5 @@ coverage/
 runs/
 *.log
 .DS_Store
+/saves/
+server/saves/

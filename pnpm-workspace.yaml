@@ -3,6 +3,7 @@ packages:
   - cli
   - web
   - session
+  - server
 
 onlyBuiltDependencies:
   - esbuild
