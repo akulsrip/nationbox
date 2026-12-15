@@ -1,3 +1,4 @@
+import { monthsUntilEmpty, netPerYear } from '@nationbox/sim';
 import type { Snapshot } from '../protocol';
 import tips from './tips.json';
 
@@ -29,6 +30,12 @@ export function advisorNotes(snap: Snapshot, nationId: string): AdvisorNote[] {
   if (n.resources.stability < 0.35) out.push(note('stability'));
   const atWar = snap.wars.some((w) => w.attacker === n.id || w.defender === n.id);
   if (atWar && n.resources.warSupport < 0.25) out.push(note('warSupport'));
+  const net = netPerYear(n.cash);
+  if (net < -revenue * 0.02) out.push(note('deficit'));
+  const months = monthsUntilEmpty(n);
+  if (months !== null && months < 12) out.push(note('runningOut'));
+  if (n.cash.cut > 0.02) out.push(note('cut'));
+  if (n.cash.expense.imports > revenue * 0.25) out.push(note('imports'));
   if (n.conspiracy.stage >= 1) out.push(note('coup'));
   if (n.policy.budget.research < 0.03) out.push(note('research'));
   if (n.debt.principal > 0 && n.debt.missedYears > 0) out.push(note('debt'));

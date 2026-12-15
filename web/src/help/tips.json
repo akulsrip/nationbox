@@ -4,8 +4,9 @@
     "budget": {
       "title": "Budget and taxes",
       "body": [
-        "Tax rate sets how much of the economy becomes revenue; the four shares split what is left.",
-        "Try: keep a little in the treasury. A nation at zero cannot pay for anything."
+        "Tax rate sets how much of the economy becomes revenue. Each budget line is a share of that revenue and is spent in full.",
+        "Shares adding up to under 100% are saved; over 100% runs a deficit and drains the treasury. Spending never happens by itself, so saving is up to you.",
+        "Factories selling goods abroad are usually the best way to earn more; the construction map shows the payback of each building."
       ]
     },
     "cabinet": {
@@ -185,15 +186,52 @@
     "rebels": {
       "text": "Rebels are growing in one of our provinces. Choose a policy: tolerate, suppress or concede.",
       "panel": "military"
+    },
+    "deficit": {
+      "text": "We are spending more than we earn. Lower a budget line or raise taxes, or the treasury will keep shrinking.",
+      "panel": "budget"
+    },
+    "runningOut": {
+      "text": "At this rate the treasury runs dry within a year. Cut spending, raise taxes or build factories.",
+      "panel": "budget"
+    },
+    "cut": {
+      "text": "The treasury ran dry, so budget lines were cut or bonds were sold to pay them. Check the Budget panel.",
+      "panel": "budget"
+    },
+    "imports": {
+      "text": "Imports are eating a large share of our revenue. Build farms, mines or factories at home, or look for cheaper suppliers.",
+      "panel": "construction"
     }
   },
   "checklist": [
-    { "id": "layers", "text": "Look at two or more map layers (the Layer menu, top left)" },
-    { "id": "budget", "text": "Set your budget and taxes" },
-    { "id": "research", "text": "Choose research priorities" },
-    { "id": "cabinet", "text": "Look over your cabinet" },
-    { "id": "build", "text": "Start a construction project" },
-    { "id": "news", "text": "Read the newspaper (News tab)" },
-    { "id": "unpause", "text": "Start the clock" }
+    {
+      "id": "layers",
+      "text": "Look at two or more map layers (the Layer menu, top left)"
+    },
+    {
+      "id": "budget",
+      "text": "Set your budget and taxes"
+    },
+    {
+      "id": "research",
+      "text": "Choose research priorities"
+    },
+    {
+      "id": "cabinet",
+      "text": "Look over your cabinet"
+    },
+    {
+      "id": "build",
+      "text": "Start a construction project"
+    },
+    {
+      "id": "news",
+      "text": "Read the newspaper (News tab)"
+    },
+    {
+      "id": "unpause",
+      "text": "Start the clock"
+    }
   ]
 }

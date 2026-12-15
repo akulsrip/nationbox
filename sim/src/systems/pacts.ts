@@ -12,6 +12,7 @@ import type {
   TradedResource,
 } from '../state/types';
 import { TRADED } from '../state/types';
+import { earned, paid } from './cash';
 import { yearsPerTick } from './economy';
 import { annualDemand, productionOf } from './resources';
 import {
@@ -368,6 +369,8 @@ export function runContracts(state: GameState, content: Content): Delivery[] {
       buyer.stockpile[c.resource] += qty;
       seller.resources.treasury += value;
       buyer.resources.treasury -= value;
+      earned(seller, 'exports', value);
+      paid(buyer, 'imports', value);
       rel.trade += value;
       out.push({ seller: c.seller, buyer: c.buyer, resource: c.resource, qty, value });
     }

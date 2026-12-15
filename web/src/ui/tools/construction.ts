@@ -1,11 +1,4 @@
-import {
-  buildCost,
-  buildDays,
-  buildReturn,
-  buildSpeed,
-  cannotBuild,
-  defaultContent,
-} from '@nationbox/sim';
+import { buildQuote, buildReturn, buildSpeed, cannotBuild, defaultContent } from '@nationbox/sim';
 import type { Action, BuildingKind, GameState, Nation, WorldMap } from '@nationbox/sim';
 import type { Snapshot } from '../../protocol';
 import type { MapTool } from '../../map/tools';
@@ -94,16 +87,18 @@ export function constructionTool(
         ]);
         return rows;
       }
-      const cost = buildCost(gs, nation, id, kind, content);
-      rows.push(['Cost', money(cost)]);
-      rows.push(['Build time', `${Math.ceil(buildDays(gs, id, kind, content) / speed)} days`]);
-      rows.push([
-        'Upkeep',
-        `${money(cost * content.balance.resources.construction.upkeepShare)} a year`,
-      ]);
-      rows.push(['Effect', KIND_EFFECT[kind]]);
-      const r = buildReturn(gs, nation, id, kind, content);
-      if (r) rows.push(['Yearly return', pct(r.roi)]);
+      const q = buildQuote(gs, nation, id, kind, content);
+      if (q) {
+        rows.push(['Cost', money(q.cost)]);
+        rows.push(['Build time', `${Math.ceil(q.days)} days`]);
+        rows.push(['Upkeep', `${money(q.upkeep)} a year`]);
+        rows.push(['Effect', KIND_EFFECT[kind]]);
+        rows.push(['Estimated return', `${money(q.gain)} a year (net ${money(q.net)})`]);
+        rows.push([
+          'Pays back in',
+          q.payback === null ? 'never at current prices' : `${q.payback.toFixed(1)} years`,
+        ]);
+      }
       const w = why(id);
       rows.push(w ? ['Cannot build', w] : ['', 'Click to build']);
       return rows;

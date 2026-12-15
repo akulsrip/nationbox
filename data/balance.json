@@ -13,8 +13,10 @@
     "workforceShare": 0.5,
     "minLabourFactor": 0.5,
     "reserveYearsOfRevenue": 0.5,
-    "reserveDrawdown": 0.2,
-    "savingsShare": 0.1,
+    "startTreasuryYears": 1,
+    "startBudgetTotal": 0.8,
+    "maxBudgetTotal": 1.5,
+    "cashMemoryYears": 1,
     "welfareReferencePerMillion": 3,
     "populationGrowth": 0.01,
     "populationGrowthPerStability": 0.02,
@@ -132,7 +134,7 @@
       "costYears": {
         "farm": 0.06,
         "mine": 0.08,
-        "factory": 0.1
+        "factory": 0.2
       },
       "upkeepShare": 0.08,
       "farmBonus": 0.15,
@@ -490,6 +492,8 @@
   },
   "ai": {
     "budgetStep": 0.05,
+    "budgetLevelStep": 0.05,
+    "budgetMinTotal": 0.35,
     "taxStep": 0.02,
     "noise": 0.05,
     "recentDecisionsKept": 8

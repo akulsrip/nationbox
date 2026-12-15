@@ -181,8 +181,11 @@ describe('coup conspiracies', () => {
   it('a stage-1 rumour and a plot reach the world paper log', () => {
     let s = makeWorld(5);
     const content = hot();
-    for (let i = 0; i < 400; i++) s = stepWithAi(s, content).state;
-    const kinds = new Set(s.news.log.map((e) => e.kind));
+    const kinds = new Set<string>();
+    for (let i = 0; i < 1500; i++) {
+      s = stepWithAi(s, content).state;
+      for (const e of s.news.log) kinds.add(e.kind);
+    }
     expect(kinds.has('coupRumour')).toBe(true);
   }, 120000);
 });

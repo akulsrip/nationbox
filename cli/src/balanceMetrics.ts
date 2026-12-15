@@ -24,6 +24,8 @@ export interface BalanceMetrics {
   /** Annualised value of goods traded divided by total output, averaged over the run. */
   tradeShare: number;
   zeroTreasuryShare: number;
+  /** Median treasury at the end, in years of revenue. */
+  treasuryYears: number;
   /** Largest final-over-start output ratio of any nation. */
   maxGrowth: number;
   rejected: number;
@@ -62,6 +64,7 @@ export const TARGET_BANDS: Record<string, Band> = {
   techsFinal: { min: 15, max: 22 },
   tradeShare: { min: 0.04, max: 0.15 },
   zeroTreasuryShare: { max: 1 / 3 },
+  treasuryYears: { min: 0.3, max: 1.5 },
   maxGrowth: { max: 3 },
   rejected: { max: 0 },
   warsStarted: { max: 12 },
@@ -90,6 +93,10 @@ function reservesFraction(state: GameState): number {
 }
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+const median = (xs: number[]): number => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)] ?? 0;
+};
 
 export interface RunOptions {
   seed: number;
@@ -185,6 +192,9 @@ export function measure(opts: RunOptions): BalanceMetrics {
     techsFinal: mean(techs),
     researchShare: mean(researchShares),
     tradeShare: mean(tradeShares),
+    treasuryYears: median(
+      liveNations(state).map((n) => n.resources.treasury / Math.max(1, n.lastTick.revenue)),
+    ),
     zeroTreasuryShare:
       liveNations(state).filter((n) => n.resources.treasury <= 0.01 * n.lastTick.output).length /
       liveNations(state).length,

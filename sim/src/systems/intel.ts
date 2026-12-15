@@ -355,12 +355,9 @@ export function updateIntel(state: GameState, nation: Nation, content: Content):
   const intel = nation.intel;
   if (nation.aiControlled) intel.focus = rivalOf(state, nation);
 
-  const pay = Math.min(nation.resources.treasury, nation.lastTick.revenue * intel.share * dt);
-  nation.resources.treasury -= pay;
-  const funded =
-    nation.lastTick.revenue * intel.share * dt > 0
-      ? pay / (nation.lastTick.revenue * intel.share * dt)
-      : 0;
+  // The agency is paid with the other budget lines (systems/economy.ts); `intelFunded` is how
+  // much of it was paid.
+  const funded = intel.share > 0 ? nation.cash.intelFunded : 0;
 
   const others = liveNations(state).filter((n) => n.id !== nation.id);
   const focus =

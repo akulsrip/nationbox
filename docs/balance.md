@@ -18,6 +18,7 @@ outside its band. Options: `--seeds 1,2,3`, `--years 30`, `--nations 6`. The met
 | res.share | mean research share of the budget (information, no band)                | n/a           |
 | trade%    | annualised value traded as a share of total output                      | 5 to 15%      |
 | zero$%    | nations with an empty treasury at year 50                               | under 33%     |
+| cash-yrs  | median treasury in years of revenue at year 50                          | 0.3 to 1.5    |
 | growth    | biggest final-over-start output ratio of any nation                     | under 3       |
 | rej       | rejected actions                                                        | 0             |
 
@@ -140,3 +141,7 @@ goods, rare metals, timber and ore counts only the civilian and military tech ba
 nuclear techs add none), and the AI's tech-lag signal ignores them too. Price caps came back in
 2 of 8 seeds (about 12 to 14% of the time); the AI starts nuclear programmes rarely or never in
 the default worlds (it needs uranium on hand, so uranium-poor nations stay out). See `docs/nuclear.md`.
+
+## Money rebalance (2026-12-15)
+
+16 seeds x 50 years after the explicit budget: median cash-yrs 0.4 to 0.75 in 13 of 16 worlds (band 0.3 to 1.5), zero-treasury share 0 to 33% in most worlds (seed 7: 67%), trade 1 to 10% (three worlds under the 4% floor). Stability minimums and tech counts are still near their old misses. See docs/money.md.

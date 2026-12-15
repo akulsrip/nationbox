@@ -1,5 +1,6 @@
 import { applyAction } from './actions/apply';
 import { liveNations, updateIntegration } from './systems/annex';
+import { foldCash } from './systems/cash';
 import type { Action } from './actions/types';
 import type { DecisionRecord } from './ai/types';
 import { dateAtTick } from './core/calendar';
@@ -137,6 +138,7 @@ export function tick(
 
   updateOpposition(state, content);
   updateWars(state, content);
+  for (const nation of liveNations(state)) foldCash(state, nation, content);
 
   for (const decision of input.decisions ?? []) {
     const nation = state.nations.find((n) => n.id === decision.nationId);
