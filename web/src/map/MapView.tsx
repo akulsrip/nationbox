@@ -100,6 +100,7 @@ export function MapView({ map, geometry, snap, mode, selected, yours, onSelect, 
     let cleanup = (): void => {};
     void (async () => {
       await document.fonts?.load('700 20px "Lora Variable"').catch(() => []);
+      await document.fonts?.load('900 40px "Archivo Variable"').catch(() => []);
       await app.init({
         resizeTo: el,
         antialias: true,

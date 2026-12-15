@@ -138,7 +138,7 @@ void main() {
     col *= 1.0 - 0.05 * uRelief * e0 + clamp(shade, -0.25, 0.25) * (uRelief > 1.5 ? 0.8 : 0.3);
     // Hatch band just inside the nation border, strongest at the border, fading inward.
     float d = texture(uDist, uv).r * ${BORDER_RANGE}.0;
-    float stripe = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (5.0 * uDpr)));
+    float stripe = step(0.5, fract((gl_FragCoord.x - gl_FragCoord.y) / (5.0 * uDpr)));
     float hov = (owner > 0.5 && abs(owner - 1.0 - uHover) < 0.5) ? 1.0 : 0.0;
     float band = 1.0 - smoothstep(0.0, 5.0, d);
     col = mix(col, INK, stripe * mix(0.5 * band, 0.42, hov));
@@ -159,9 +159,7 @@ void main() {
         float vv = (sPos - c) / hh;
         if (abs(vv) <= 1.0) {
           float a = texture(uText, vec2(fb, 0.5 + 0.5 * vv)).a;
-          float sh = texture(uText, vec2(fb - 0.004, 0.5 + 0.5 * vv - 0.03)).a;
-          col = mix(col, vec3(0.04, 0.03, 0.02), sh * 0.45);
-          col = mix(col, vec3(0.96, 0.93, 0.85), a * 0.7);
+          col = mix(col, vec3(1.0), a * 0.5);
         }
       }
     }
@@ -385,7 +383,7 @@ function layoutName(
     a.map((v, i) => ((a[i - 1] ?? v) + 2 * v + (a[i + 1] ?? v)) / 4);
   centre = smooth(smooth(centre));
   half = smooth(smooth(half)).map((v) => v * 0.82);
-  // Keep the middle part of the shape that is thick enough to hold letters.
+  // Keep the middle part of the shape that is thick enough for letters.
   const peak = Math.max(...half);
   const centreBin = half.indexOf(peak);
   let a = centreBin;
@@ -393,34 +391,86 @@ function layoutName(
   while (a > 0 && (half[a - 1] as number) > peak * 0.6) a--;
   while (z < SPINE - 1 && (half[z + 1] as number) > peak * 0.6) z++;
   const binW = span / SPINE;
-  // Spread the spine samples over the chosen stretch.
   const t0 = tmin + a * binW + binW * 0.5;
   const t1 = tmin + (z + 1) * binW - binW * 0.5;
-  const pick = (arr: number[], f: number): number => {
-    const fi = a + f * (z - a);
-    const i0 = Math.floor(fi);
-    const i1 = Math.min(z, i0 + 1);
-    return (arr[i0] as number) * (1 - (fi - i0)) + (arr[i1] as number) * (fi - i0);
-  };
+  // One simple arc (a parabola) through the centre line, and letters of one even height.
+  const tMid = (t0 + t1) / 2;
+  const tHalf = Math.max(1e-6, (t1 - t0) / 2);
+  let n0 = 0;
+  let n1 = 0;
+  let n2 = 0;
+  let n3 = 0;
+  let n4 = 0;
+  let m0 = 0;
+  let m1 = 0;
+  let m2 = 0;
+  let minHalf = Infinity;
+  for (let b = a; b <= z; b++) {
+    const u = (tmin + (b + 0.5) * binW - tMid) / tHalf;
+    const c = centre[b] as number;
+    n0 += 1;
+    n1 += u;
+    n2 += u * u;
+    n3 += u ** 3;
+    n4 += u ** 4;
+    m0 += c;
+    m1 += c * u;
+    m2 += c * u * u;
+    minHalf = Math.min(minHalf, half[b] as number);
+  }
+  // Solve the 3x3 normal equations for c(u) = k0 + k1 u + k2 u^2 (Cramer's rule).
+  const det3 = (r: number[][]): number =>
+    (r[0] as number[])[0]! *
+      ((r[1] as number[])[1]! * (r[2] as number[])[2]! -
+        (r[1] as number[])[2]! * (r[2] as number[])[1]!) -
+    (r[0] as number[])[1]! *
+      ((r[1] as number[])[0]! * (r[2] as number[])[2]! -
+        (r[1] as number[])[2]! * (r[2] as number[])[0]!) +
+    (r[0] as number[])[2]! *
+      ((r[1] as number[])[0]! * (r[2] as number[])[1]! -
+        (r[1] as number[])[1]! * (r[2] as number[])[0]!);
+  const M = [
+    [n0, n1, n2],
+    [n1, n2, n3],
+    [n2, n3, n4],
+  ];
+  const D = det3(M);
+  let k0 = m0 / Math.max(1, n0);
+  let k1 = 0;
+  let k2 = 0;
+  if (Math.abs(D) > 1e-9) {
+    const col = (c: number): number =>
+      det3(M.map((row, r) => row.map((v, q) => (q === c ? [m0, m1, m2][r]! : v))));
+    k0 = col(0) / D;
+    k1 = col(1) / D;
+    k2 = col(2) / D;
+  }
   const cOut = new Float32Array(SPINE);
   const hOut = new Float32Array(SPINE);
   for (let k = 0; k < SPINE; k++) {
-    cOut[k] = pick(centre, k / (SPINE - 1));
-    hOut[k] = pick(half, k / (SPINE - 1));
+    const u = (k / (SPINE - 1)) * 2 - 1;
+    cOut[k] = k0 + k1 * u + k2 * u * u;
+    hOut[k] = Math.max(0.5, minHalf);
   }
   // The text bitmap, sized to its own proportions.
   const c2 = document.createElement('canvas');
   const ctx = c2.getContext('2d') as CanvasRenderingContext2D;
-  const font = (px: number): string => `italic 900 ${px}px "Inter Variable", Inter, sans-serif`;
+  // Heavy, extended grotesque (Archivo at full width), slanted by hand into an oblique.
+  const font = (px: number): string => `900 ${px}px "Archivo Variable", Arial, sans-serif`;
+  const slant = 0.2;
   ctx.font = font(100);
+  ctx.fontStretch = 'expanded';
   const w100 = Math.max(1, ctx.measureText(name).width);
-  const px = (1000 / w100) * 100;
+  const px = (960 / (w100 + 100 * slant * 0.75)) * 100;
   c2.width = 1024;
-  c2.height = Math.ceil(px * 1.2);
+  c2.height = Math.ceil(px * 1.1);
   ctx.font = font(px);
+  ctx.fontStretch = 'expanded';
   ctx.fillStyle = '#fff';
   ctx.textBaseline = 'middle';
-  ctx.fillText(name, 12, c2.height / 2);
+  ctx.translate(12 + px * slant * 0.4, c2.height / 2);
+  ctx.transform(1, 0, -slant, 1, 0, 0);
+  ctx.fillText(name, 0, 0);
   const aspect = c2.width / c2.height;
   const cap = ((t1 - t0) / aspect) * 0.5;
   return { ox: mx, oy: my, ax, ay, t0, t1, cap, centre: cOut, half: hOut, image: c2 };
