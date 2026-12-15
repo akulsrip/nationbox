@@ -29,6 +29,8 @@ export interface Multiplayer {
   lobby: Lobby | null;
   /** Set when the connection ended or the host refused us. */
   lost: string | null;
+  /** The host refused us (wrong room): reconnecting would not help. */
+  refused: boolean;
 }
 
 /**
@@ -38,7 +40,9 @@ export interface Multiplayer {
 export function useSim(join: JoinInfo | null = null, storage: SaveStorage = defaultStorage) {
   const worker = useRef<Transport | null>(null);
   const [multi, setMulti] = useState<Multiplayer | null>(
-    join ? { room: join.room.toUpperCase(), playerId: null, lobby: null, lost: null } : null,
+    join
+      ? { room: join.room.toUpperCase(), playerId: null, lobby: null, lost: null, refused: false }
+      : null,
   );
   const [world, setWorld] = useState<SimWorld | null>(null);
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -62,8 +66,9 @@ export function useSim(join: JoinInfo | null = null, storage: SaveStorage = defa
       else if (m.type === 'lobby') {
         setMulti((x) => x && { ...x, lobby: m.lobby });
         setSpeedState(m.lobby.speed);
-      } else if (m.type === 'rejected') setMulti((x) => x && { ...x, lost: m.reason });
-      else if (m.type === 'saveStatus') setSaveStatus(m.text);
+      } else if (m.type === 'rejected') {
+        setMulti((x) => x && { ...x, lost: m.reason, refused: true });
+      } else if (m.type === 'saveStatus') setSaveStatus(m.text);
       else if (m.type === 'world') {
         setLoadedPlayer(m.playerId);
         setPermanent(m.permanent);

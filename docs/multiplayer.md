@@ -68,6 +68,10 @@ JSON over the socket. Types in `session/src/protocol.ts`.
 - The host only applies actions whose `nationId` is the sender's nation; others come back as
   refused outcomes (`not your nation`). The sim validates the rest as usual.
 - Snapshots are serialised once per beat for everyone, with each player's view spliced in.
+  Messages that change the state trigger at most one extra snapshot per 100 ms, and a socket with
+  more than 2 MB still unsent skips snapshots until it catches up.
+- The host checks each message's field types (malformed ones are dropped), allows 40 messages a
+  second per socket and frames up to 1 MiB; a bad frame closes only that socket.
 
 ## Rules (decided by the owner)
 
@@ -78,16 +82,25 @@ JSON over the socket. Types in `session/src/protocol.ts`.
    connected players.
 3. **No auto-pause** in multiplayer. Major events only go to each player's own inbox. Single-player
    keeps its auto-pause settings.
-4. **Disconnects.** A disconnected player's nation runs untouched for 60 s, then the AI takes over
-   (`aiControlled = true`). When the player reconnects (same browser token) they get the seat and the
-   nation back. If everyone leaves, the clock pauses.
+4. **Disconnects.** A disconnected player's nation runs untouched for 60 s, then the AI covers
+   for them (`aiControlled` and `aiCover` set). While covered the AI decides, but the sim still treats
+   the leader as the player's: ageless, and a coup or assassination is that player's fall. When the
+   player reconnects (same browser token) they get the seat and the nation back. The host pings every
+   socket every 10 s and drops those that do not answer, so a sleeping laptop counts as away. If
+   everyone leaves, the clock pauses.
 5. **Overthrown.** A player whose rule ends in a coup or assassination becomes a spectator and may
    take over any nation that is AI-run and not held by another player (the lobby card opens).
    The game goes on for everyone. A player voted out leads the opposition of their nation as in
-   single-player and keeps their seat.
+   single-player and keeps their seat; while in opposition the host accepts only opposition actions
+   from them. Giving up a nation ("Give up") hands it to the AI and ends any opposition there. An
+   absent opposition leader who wins the election back gets the grace period and then the AI's cover.
 6. **Saves** are on the host: an autosave every in-game year and on every pause (`saves/ROOM-autosave.json`),
    and the Save button in the Save/Load panel. Multiplayer saves keep the seats (player ids, names,
-   nations); `--load` restores them and absent players get the usual grace period.
+   nations); `--load` restores them and absent players get the usual grace period. A seat saved
+   while the AI was covering gets its nation back on reconnect. Nations no seat holds (for example
+   when loading a single-player save on the host) go to the AI and can be claimed. Players can create
+   at most 20 save files on the host. A host save loaded in the browser gives the other seats'
+   nations to the AI.
 7. **Ironman (permanent mode) is off** in multiplayer.
 
 ## Known limitations
@@ -98,6 +111,10 @@ JSON over the socket. Types in `session/src/protocol.ts`.
   regeneration).
 - The host's CPU runs the sim for everyone; snapshots are about 300 KB of JSON before compression.
 - Mid-game joiners can take any free AI nation; there is no host approval.
+- Trade deals proposed by one player to another take effect without the other human agreeing (the
+  sim's existing behaviour for deals with any nation).
+- The WebSocket does not check the page's Origin, so any page the host's visitors open could talk to
+  it; fine on a trusted LAN.
 
 ## Follow-ups
 
@@ -105,3 +122,5 @@ JSON over the socket. Types in `session/src/protocol.ts`.
   and send changes instead of full snapshots. Needed before playing with strangers.
 - **M7: chat** (and diplomacy messages between human players).
 - In-lobby world settings, kicking players, several rooms per host.
+- Ask the human target before a trade deal (or other offer) from another player takes effect.
+- An Origin check on the WebSocket upgrade.

@@ -97,7 +97,8 @@ export function LobbyCard({ lobby, snap, candidate, onClaim, onRelease, onReady,
         </tbody>
       </table>
       <div className="buttons">
-        {!lobby.started && (
+        {/* Everyone connected (spectators too) must be ready before the clock runs again. */}
+        {lobby.speed === 0 && (
           <button
             className={me?.ready ? '' : 'primary'}
             onClick={() => onReady(!me?.ready)}

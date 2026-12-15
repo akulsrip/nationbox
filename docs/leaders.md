@@ -29,7 +29,8 @@ changes behaviour when the leader changes. Starting leaders have already ruled u
   propaganda and gather-intel all get a bonus "at war"), so no extra assassination modifier.
 - A coup or assassination of the **player** appends to `gameOvers` (per nation since schema v36:
   `gameOverOf(state, nationId)`), ends their opposition if they led one and hands the nation to the
-  AI. Other human players (multiplayer) are not affected: each stays open to coups, assassins and
+  AI. A nation the AI only covers for an absent multiplayer player (`aiCover`) counts as the
+  player's for this, and its leader stays ageless. Other human players (multiplayer) are not affected: each stays open to coups, assassins and
   elections. The web UI shows a game-over card (start a new world or watch on) and removes a
   permanent save.
 

@@ -268,14 +268,18 @@ function Game({ join }: { join: JoinInfo | null }) {
             <div className="card">
               <h2>Disconnected</h2>
               <p>{multi.lost}</p>
-              <p className="muted">
-                The host keeps your seat: reconnect within a minute and you keep your nation; after
-                that the AI runs it until you are back.
-              </p>
+              {!multi.refused && (
+                <p className="muted">
+                  The host keeps your seat: reconnect within a minute and you keep your nation;
+                  after that the AI runs it until you are back.
+                </p>
+              )}
               <div className="row">
-                <button className="primary" onClick={() => window.location.reload()}>
-                  Reconnect
-                </button>
+                {!multi.refused && (
+                  <button className="primary" onClick={() => window.location.reload()}>
+                    Reconnect
+                  </button>
+                )}
                 <a href="/">Play single-player</a>
               </div>
             </div>
