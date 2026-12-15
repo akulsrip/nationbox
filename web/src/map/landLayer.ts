@@ -418,32 +418,40 @@ function layoutName(
     m2 += c * u * u;
     minHalf = Math.min(minHalf, half[b] as number);
   }
-  // Solve the 3x3 normal equations for c(u) = k0 + k1 u + k2 u^2 (Cramer's rule).
-  const det3 = (r: number[][]): number =>
-    (r[0] as number[])[0]! *
-      ((r[1] as number[])[1]! * (r[2] as number[])[2]! -
-        (r[1] as number[])[2]! * (r[2] as number[])[1]!) -
-    (r[0] as number[])[1]! *
-      ((r[1] as number[])[0]! * (r[2] as number[])[2]! -
-        (r[1] as number[])[2]! * (r[2] as number[])[0]!) +
-    (r[0] as number[])[2]! *
-      ((r[1] as number[])[0]! * (r[2] as number[])[1]! -
-        (r[1] as number[])[1]! * (r[2] as number[])[0]!);
-  const M = [
-    [n0, n1, n2],
-    [n1, n2, n3],
-    [n2, n3, n4],
+  // Solve the 3x3 normal equations for c(u) = k0 + k1 u + k2 u^2 by elimination.
+  const sys = [
+    [n0, n1, n2, m0],
+    [n1, n2, n3, m1],
+    [n2, n3, n4, m2],
   ];
-  const D = det3(M);
   let k0 = m0 / Math.max(1, n0);
   let k1 = 0;
   let k2 = 0;
-  if (Math.abs(D) > 1e-9) {
-    const col = (c: number): number =>
-      det3(M.map((row, r) => row.map((v, q) => (q === c ? [m0, m1, m2][r]! : v))));
-    k0 = col(0) / D;
-    k1 = col(1) / D;
-    k2 = col(2) / D;
+  let solvable = true;
+  for (let c = 0; c < 3 && solvable; c++) {
+    let piv = c;
+    for (let r = c + 1; r < 3; r++) {
+      if (Math.abs(sys[r]?.[c] ?? 0) > Math.abs(sys[piv]?.[c] ?? 0)) piv = r;
+    }
+    const pr = sys[piv];
+    const cr = sys[c];
+    if (!pr || !cr || Math.abs(pr[c] ?? 0) < 1e-9) {
+      solvable = false;
+      break;
+    }
+    sys[piv] = cr;
+    sys[c] = pr;
+    for (let r = 0; r < 3; r++) {
+      const row = sys[r];
+      if (r === c || !row) continue;
+      const f = (row[c] ?? 0) / (pr[c] ?? 1);
+      for (let q = c; q < 4; q++) row[q] = (row[q] ?? 0) - f * (pr[q] ?? 0);
+    }
+  }
+  if (solvable) {
+    k0 = (sys[0]?.[3] ?? 0) / (sys[0]?.[0] ?? 1);
+    k1 = (sys[1]?.[3] ?? 0) / (sys[1]?.[1] ?? 1);
+    k2 = (sys[2]?.[3] ?? 0) / (sys[2]?.[2] ?? 1);
   }
   const cOut = new Float32Array(SPINE);
   const hOut = new Float32Array(SPINE);
