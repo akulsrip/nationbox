@@ -98,12 +98,12 @@ export interface Opposition {
 /** How the player's rule ended (the world keeps running). */
 export interface GameOver {
   nationId: NationId;
-  cause: 'coup' | 'assassination';
+  cause: 'coup' | 'assassination' | 'revolution';
   tick: number;
 }
 
 /** How a leader came to power. */
-export type LeaderCause = 'start' | 'election' | 'death' | 'coup' | 'assassination';
+export type LeaderCause = 'start' | 'election' | 'death' | 'coup' | 'assassination' | 'revolution';
 
 /** Government bonds (see systems/debt.ts). */
 export interface DebtState {
@@ -121,6 +121,28 @@ export interface DebtState {
 
 /** The shape of an authoritarian regime. */
 export type RegimeType = 'oneParty' | 'junta' | 'personal';
+
+/** Emergency powers: rule by decree for a limited time (see systems/powers.ts). */
+export interface Emergency {
+  since: number;
+  until: number;
+  extensions: number;
+  /** The executive law level to go back to when it ends. */
+  previousExecutive: number;
+}
+
+/** Protests, then a mass movement, then a revolution attempt (see systems/revolution.ts). */
+export interface Revolution {
+  stage: 0 | 1 | 2;
+  since: number;
+  cooldownUntil: number;
+  /** Tick of the last failed revolution, or -1. */
+  lastFailed: number;
+  /** Reforms lower the risk until this tick. */
+  reformUntil: number;
+  /** Tick of the last crackdown, or -1. */
+  crackdownAt: number;
+}
 
 /** A nation's leader. The nation's `traits` copy the leader's, so a new leader shifts the AI. */
 export interface Leader {
@@ -335,6 +357,14 @@ export interface Nation {
   lawEffects: LawEffects;
   /** How an authoritarian state is run; null in democracies and monarchies. */
   regime: RegimeType | null;
+  /** Tick the current regime began (free changes of regime within a year of it). */
+  regimeSince: number;
+  /** Tick of the last self-coup attempt, or -1. */
+  lastSelfCoup: number;
+  /** Emergency powers (democracies and monarchies), or null. */
+  emergency: Emergency | null;
+  /** The staged build-up to a revolution (authoritarian states). */
+  revolution: Revolution;
   parliament: ParliamentState;
   events: EventsState;
   /** Import tariff, 0..maxTariff: raises revenue but cuts imports and annoys exporters. */
@@ -721,6 +751,10 @@ export type NewsKind =
   | 'election'
   | 'electionsSuspended'
   | 'electionsRestored'
+  | 'emergency'
+  | 'selfCoup'
+  | 'protests'
+  | 'revolution'
   | 'event'
   | 'tech'
   | 'incident'

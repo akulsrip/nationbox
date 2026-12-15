@@ -86,6 +86,21 @@ export {
 } from './systems/laws';
 export { CONSTITUTION_LAWS, authoritarianism, authoritarianismTerms } from './systems/regime';
 export type { MeterTerm } from './systems/regime';
+export {
+  cannotDeclareEmergency,
+  cannotSelfCoup,
+  emergencyCost,
+  emergencyReason,
+  selfCoupChance,
+  selfCoupTerms,
+} from './systems/powers';
+export {
+  REVOLUTION_STAGE_LABEL,
+  cannotCounterRevolution,
+  revolutionChancePerYear,
+  revolutionCost,
+  revolutionRiskTerms,
+} from './systems/revolution';
 export { yearsPerTick } from './systems/economy';
 export { evaluateLaw, ticksPerYear } from './systems/parliament';
 export type { LawVote, VoteParty, VotePosition } from './systems/parliament';

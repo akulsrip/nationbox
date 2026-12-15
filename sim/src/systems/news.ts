@@ -135,11 +135,22 @@ export function recordNews(
       );
     }
     if (nation.government === 'authoritarian' && before.government === 'democracy') {
-      if (nation.leader.cause !== 'coup' || nation.leader.name === before.leader.name) {
+      if (nation.lastSelfCoup !== before.lastSelfCoup) {
+        add('selfCoup', [nation.id], nation.id, 'bad', null, 3);
+      } else if (nation.leader.cause !== 'coup' || nation.leader.name === before.leader.name) {
         add('electionsSuspended', [nation.id], nation.id, 'bad', null, 3);
       }
     } else if (nation.government === 'democracy' && before.government === 'authoritarian') {
       add('electionsRestored', [nation.id], nation.id, 'good', null, 3);
+    }
+    if (nation.emergency && !before.emergency) {
+      add('emergency', [nation.id], nation.id, 'bad', null, 2);
+    }
+    if (nation.revolution.stage === 1 && before.revolution.stage === 0) {
+      add('protests', [nation.id], nation.id, 'bad', null, 2);
+    }
+    if (nation.leader.cause === 'revolution' && nation.leader.name !== before.leader.name) {
+      add('revolution', [nation.id], nation.id, 'bad', null, 3);
     }
     const cs = nation.conspiracy;
     if (cs.stage === 1 && before.conspiracy.stage === 0)
@@ -368,6 +379,7 @@ function whenHolds(w: DomesticWhen, nation: Nation, state: GameState, content: C
   if (w.workersBelow !== undefined && workers >= w.workersBelow) return false;
   const cl = nation.pop.classes;
   if (w.coupStage !== undefined && nation.conspiracy.stage < w.coupStage) return false;
+  if (w.revolutionStage !== undefined && nation.revolution.stage < w.revolutionStage) return false;
   if (w.meterAbove !== undefined && authoritarianism(nation, content) < w.meterAbove) return false;
   if (w.recentEvent !== undefined) {
     const since = state.tick - 2 * issueTicks(state, content);

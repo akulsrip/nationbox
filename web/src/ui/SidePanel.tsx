@@ -36,6 +36,7 @@ const LEADER_CAUSE: Record<LeaderCause, string> = {
   death: 'succeeded a late leader',
   coup: 'took power in a coup',
   assassination: 'came to power after an assassination',
+  revolution: 'came to power in a revolution',
 };
 
 type Tab = 'province' | 'nation' | 'decisions' | 'news' | 'inbox' | 'advisor';

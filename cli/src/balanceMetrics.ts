@@ -34,6 +34,10 @@ export interface BalanceMetrics {
   /** Democracies that suspended elections (not by coup) and states that became democratic. */
   backslides: number;
   democratisations: number;
+  /** Emergencies declared, self-coups attempted and revolutions that took power. */
+  emergencies: number;
+  selfCoups: number;
+  revolutions: number;
 }
 
 export interface Band {
@@ -116,6 +120,9 @@ export function measure(opts: RunOptions): BalanceMetrics {
   let failedCoups = 0;
   let backslides = 0;
   let democratisations = 0;
+  let emergencies = 0;
+  let selfCoups = 0;
+  let revolutions = 0;
   for (let t = 0; t < ticks; t++) {
     const step = stepWithAi(state, content);
     const before = state;
@@ -130,6 +137,9 @@ export function measure(opts: RunOptions): BalanceMetrics {
         if (n.leader.cause !== 'coup' || n.leader.name === was.leader.name) backslides += 1;
       }
       if (was.government === 'authoritarian' && n.government === 'democracy') democratisations += 1;
+      if (n.emergency && !was.emergency) emergencies += 1;
+      if (n.lastSelfCoup !== was.lastSelfCoup) selfCoups += 1;
+      if (n.leader.cause === 'revolution' && n.leader.name !== was.leader.name) revolutions += 1;
     }
     for (const w of state.wars) seenWars.add(w.id);
     warYears += (state.wars.length * dpt) / 365;
@@ -177,6 +187,9 @@ export function measure(opts: RunOptions): BalanceMetrics {
     failedCoups,
     backslides,
     democratisations,
+    emergencies,
+    selfCoups,
+    revolutions,
     debtRatio: mean(state.nations.map((n) => n.debt.principal / Math.max(1, n.lastTick.revenue))),
   };
 }

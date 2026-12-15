@@ -1,3 +1,4 @@
+import { humanRuledNation } from './humanRuled';
 import { closeConstitution } from './regime';
 import { leaderIdeology } from './ideology';
 import type { Rng } from '../core/rng';
@@ -129,14 +130,14 @@ export function assassinate(state: GameState, nation: Nation, rng: Rng, content:
 
 /** A human leads this nation: playing it, or absent with the AI standing in (multiplayer). */
 export function humanRuled(nation: Nation): boolean {
-  return !nation.aiControlled || nation.aiCover;
+  return humanRuledNation(nation);
 }
 
 /**
  * A human ruler's game is over (coup or assassination): record it, end their opposition if they led
  * one, and hand the nation to the AI. Only this nation is affected; other human players go on.
  */
-function endRule(state: GameState, nation: Nation, cause: GameOver['cause']): void {
+export function endRule(state: GameState, nation: Nation, cause: GameOver['cause']): void {
   state.gameOvers.push({ nationId: nation.id, cause, tick: state.tick });
   state.oppositions = state.oppositions.filter((o) => o.nationId !== nation.id);
   nation.aiControlled = true;
@@ -156,6 +157,8 @@ export function carryOutCoup(state: GameState, nation: Nation, rng: Rng, content
   nation.resources.politicalCapital = 0;
   if (nation.government !== 'authoritarian') nation.government = 'authoritarian';
   nation.regime = 'junta';
+  nation.regimeSince = state.tick;
+  nation.emergency = null;
   closeConstitution(state, nation);
   for (const f of nation.factions) {
     if (f.id === 'military') {
@@ -210,6 +213,25 @@ export function updateLeaders(
   }
   if (age > b.deathFromAge && rng.next() < b.deathPerYear * (age - b.deathFromAge) * dt) {
     replaceLeader(state, nation, 'death', rng, content);
+    if (
+      nation.government === 'authoritarian' &&
+      nation.regime === 'personal' &&
+      rng.next() < content.balance.authoritarianism.personalSuccessionCrisis
+    ) {
+      // Nobody was ready to take over: the succession is contested.
+      const a = content.balance.authoritarianism;
+      nation.resources.stability = clamp01(
+        nation.resources.stability - a.personalSuccessionStability,
+      );
+      const c = nation.conspiracy;
+      if (c.stage < 2) {
+        c.stage = 2;
+        c.since = state.tick;
+        c.plotter = { kind: 'faction', generalId: null, name: 'rival claimants' };
+        c.revealed = false;
+        c.weakened = false;
+      }
+    }
     return notices;
   }
   if (elected && nation.government === 'democracy') {

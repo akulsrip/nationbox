@@ -71,6 +71,14 @@ export function inboxFor(
       items.push({ date, text, major: e.stage === 2 });
       if (e.stage === 2) pauseReason = pauseReason ?? 'A coup plot is forming.';
     }
+    if (e.type === 'revolutionWarning' && e.nationId === nationId) {
+      const text =
+        e.stage === 1
+          ? 'Protests have broken out. See the Regime card in the Laws panel: concede, crack down or reform.'
+          : 'Warning: the protests have become a mass movement and may try to take power. Act in the Laws panel.';
+      items.push({ date, text, major: e.stage === 2 });
+      if (e.stage === 2) pauseReason = pauseReason ?? 'A revolutionary movement is growing.';
+    }
     if (e.type === 'coupFailed' && e.nationId === nationId) {
       items.push({
         date,
@@ -128,7 +136,9 @@ export function inboxFor(
     const text =
       newFall.cause === 'coup'
         ? 'You have been overthrown in a coup. Your rule is over.'
-        : 'You have been assassinated. Your rule is over.';
+        : newFall.cause === 'revolution'
+          ? 'A revolution has toppled your government. Your rule is over.'
+          : 'You have been assassinated. Your rule is over.';
     items.push({ date, text, major: true });
     pauseReason = text;
   }

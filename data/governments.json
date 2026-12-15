@@ -17,7 +17,7 @@
       "id": "authoritarian",
       "name": "Authoritarian state",
       "politicalCapitalPerYear": {
-        "base": 8,
+        "base": 7,
         "perStability": 0,
         "perMandate": 0
       },

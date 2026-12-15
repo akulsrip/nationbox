@@ -33,6 +33,9 @@ import { recordNews } from './systems/news';
 import { updateIntel } from './systems/intel';
 import { updateLaws } from './systems/laws';
 import { updateRegime } from './systems/regime';
+import { updatePowers } from './systems/powers';
+import { updateRevolution } from './systems/revolution';
+import type { RevolutionNotice } from './systems/revolution';
 import { updateParliament } from './systems/parliament';
 import { updatePolitics } from './systems/politics';
 import type { GameState } from './state/types';
@@ -49,7 +52,8 @@ export type TickEvent =
   | { type: 'election'; nationId: string }
   | { type: 'eventPending'; notice: EventNotice }
   | { type: 'eventAuto'; notice: EventNotice }
-  | CoupNotice;
+  | CoupNotice
+  | RevolutionNotice;
 
 export interface TickResult {
   state: GameState;
@@ -117,6 +121,14 @@ export function tick(
     const elected = updateParliament(state, nation, electionRng, content);
     if (elected) events.push({ type: 'election', nationId: nation.id });
     for (const n of updateLeaders(state, nation, elected, content)) events.push(n);
+    updatePowers(state, nation);
+    for (const n of updateRevolution(
+      state,
+      nation,
+      Rng.fromSeed('revolution', state.seed, state.tick, nation.id),
+      content,
+    ))
+      events.push(n);
     updateGenerals(state, nation, content);
     updateNuclear(state, nation, content);
   }

@@ -1,7 +1,9 @@
 import type { Content, ConstitutionLawId, LawCategoryId } from '../content/types';
-import type { GameState, Nation } from '../state/types';
+import type { GameState, Nation, RegimeType } from '../state/types';
+import { clamp01 } from '../core/math';
 import { yearsPerTick } from './economy';
 import { ticksPerYear } from './parliament';
+import { humanRuledNation } from './humanRuled';
 
 /** The constitution laws, level 0 the most authoritarian. */
 export const CONSTITUTION_LAWS: readonly ConstitutionLawId[] = [
@@ -65,29 +67,69 @@ export function closeConstitution(state: GameState, nation: Nation): void {
 /** A government change the news can report (set by `updateRegime`). */
 export type RegimeChange = 'suspended' | 'restored';
 
+/** Hardline ideologies tend to build a one-party state rather than personal rule. */
+export function regimeForIdeology(ideology: string): RegimeType {
+  return ['communist', 'fascist'].includes(ideology) ? 'oneParty' : 'personal';
+}
+
+/** Sudden jumps cost trust with democracies; opening up earns a little goodwill. */
+export function foreignReaction(
+  state: GameState,
+  nation: Nation,
+  kind: 'closed' | 'opened',
+  content: Content,
+  scale = 1,
+): void {
+  const b = content.balance.authoritarianism;
+  const sign = kind === 'closed' ? -1 : 1;
+  for (const rel of state.relations) {
+    if (rel.a !== nation.id && rel.b !== nation.id) continue;
+    const other = state.nations.find((n) => n.id === (rel.a === nation.id ? rel.b : rel.a));
+    if (!other || other.government !== 'democracy') continue;
+    rel.opinion = clamp01(rel.opinion + sign * b.flipOpinion * scale);
+    rel.trust = clamp01(rel.trust + sign * b.flipTrust * scale);
+  }
+}
+
 /**
  * A democracy whose elections are suspended becomes an authoritarian state; an authoritarian state
- * that holds free elections becomes a democracy (monarchies keep their type). Returns the change.
+ * that holds free elections becomes a democracy (monarchies keep their type). Also lets an AI
+ * junta hand over to a civilian-looking regime after a while. Returns the change.
  */
 export function updateRegime(
   state: GameState,
   nation: Nation,
   content: Content,
 ): RegimeChange | null {
+  const b = content.balance.authoritarianism;
   const elections = nation.laws.elections.level;
   if (nation.government === 'democracy' && elections === 0) {
     nation.government = 'authoritarian';
-    nation.regime = 'personal';
+    nation.regime = humanRuledNation(nation) ? 'personal' : regimeForIdeology(nation.ideology);
+    nation.regimeSince = state.tick;
+    nation.emergency = null;
     nation.parliament.nextElection = null;
+    foreignReaction(state, nation, 'closed', content);
     return 'suspended';
   }
   if (nation.government === 'authoritarian' && elections === 2) {
-    const b = content.balance.authoritarianism;
     nation.government = 'democracy';
     nation.regime = null;
+    nation.regimeSince = state.tick;
+    nation.revolution.stage = 0;
     nation.resources.stability = Math.max(0, nation.resources.stability - b.democratisationShock);
     nation.parliament.nextElection = state.tick + b.firstElectionYears * ticksPerYear(state);
+    foreignReaction(state, nation, 'opened', content);
     return 'restored';
+  }
+  if (
+    nation.government === 'authoritarian' &&
+    nation.regime === 'junta' &&
+    !humanRuledNation(nation) &&
+    (state.tick - nation.regimeSince) * yearsPerTick(state) >= b.juntaYears
+  ) {
+    nation.regime = regimeForIdeology(nation.ideology);
+    nation.regimeSince = state.tick;
   }
   return null;
 }

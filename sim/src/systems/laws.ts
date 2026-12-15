@@ -37,6 +37,8 @@ const EFFECT_KEYS = [
   'coupRisk',
 ] as const;
 
+const b2 = (content: Content) => content.balance.authoritarianism;
+
 export function emptyLawEffects(): LawEffects {
   return {
     output: 0,
@@ -106,6 +108,11 @@ export function computeLawEffects(
     // Reforms hurt before they help: a transition shock to stability that fades as it phases in.
     out.stability -= b.transitionStability * Math.abs(law.level - law.from) * (1 - phase);
   }
+  if (nation.regime) {
+    const r = b2(content).regimes[nation.regime];
+    out.politicalCapital += r.politicalCapital;
+    out.coupRisk += r.coupRisk;
+  }
   const mod = modifierTotals(nation);
   out.output += mod.output;
   out.stability += mod.stability;
@@ -122,6 +129,9 @@ export function lawApprovalBonus(nation: Nation, faction: FactionId, content: Co
   let total = 0;
   for (const id of LAW_CATEGORY_IDS) {
     total += lawCategory(content, id).levels[nation.laws[id].level]?.stance[faction] ?? 0;
+  }
+  if (nation.regime) {
+    total += content.balance.authoritarianism.regimes[nation.regime].stance[faction] ?? 0;
   }
   return total * content.balance.laws.approvalPerStance;
 }

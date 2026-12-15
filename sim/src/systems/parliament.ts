@@ -140,7 +140,10 @@ export function evaluateLaw(
   const blockedBy: FactionId[] = [];
   let passes: boolean;
   let reason: string;
-  if (rule === 'vote' && def.group === 'constitution') {
+  if (rule === 'vote' && def.group === 'constitution' && nation.emergency) {
+    passes = true;
+    reason = 'Emergency powers: the constitution can be changed by decree, no vote needed.';
+  } else if (rule === 'vote' && def.group === 'constitution') {
     const cast = yes + no;
     const share = cast > 0 ? yes / cast : 0;
     passes = share >= b.constitutionMajority && yes >= b.minYesShare;

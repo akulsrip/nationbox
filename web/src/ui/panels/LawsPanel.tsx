@@ -12,6 +12,7 @@ import {
 import type { FactionId, LawCategoryId, LawEffectsDef } from '@nationbox/sim';
 import { pct } from '../format';
 import type { PanelProps } from './types';
+import { RegimeCard } from './RegimeCard';
 
 const EFFECT_LABELS: Record<keyof LawEffectsDef, string> = {
   output: 'output',
@@ -68,6 +69,7 @@ export function LawsPanel({ snap, nation, act }: PanelProps) {
         </span>
       </div>
       {LAW_CATEGORY_IDS.filter((id) => CONSTITUTION.has(id)).map(renderLaw)}
+      <RegimeCard snap={snap} nation={nation} act={act} />
     </>
   );
 
