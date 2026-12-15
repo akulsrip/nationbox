@@ -1,3 +1,4 @@
+import { closeConstitution } from './regime';
 import { leaderIdeology } from './ideology';
 import type { Rng } from '../core/rng';
 import { Rng as RngClass } from '../core/rng';
@@ -154,6 +155,8 @@ export function carryOutCoup(state: GameState, nation: Nation, rng: Rng, content
   nation.resources.stability = clamp01(nation.resources.stability - b.coupStability);
   nation.resources.politicalCapital = 0;
   if (nation.government !== 'authoritarian') nation.government = 'authoritarian';
+  nation.regime = 'junta';
+  closeConstitution(state, nation);
   for (const f of nation.factions) {
     if (f.id === 'military') {
       f.approval = clamp01(f.approval + b.coupMilitaryApproval);

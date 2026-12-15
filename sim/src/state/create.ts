@@ -196,6 +196,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       })),
       laws: startingLaws(government, content),
       lawEffects: emptyLawEffects(),
+      regime: government === 'authoritarian' ? 'personal' : null,
       events: emptyEvents(),
       tariff: 0,
       air: military * content.balance.war.air.perMilitaryIndustry,

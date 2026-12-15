@@ -39,6 +39,12 @@ export function OppositionPanel({ snap, nation, act }: PanelProps) {
         You lost office in {nation.name}. Its government is now run by the AI under{' '}
         {nation.leader.name}. Win the next election to take your place back.
       </p>
+      {nation.government !== 'democracy' && (
+        <p className="vote fail" data-testid="underground">
+          {nation.name} is no longer a democracy, so there are no elections to win. You are
+          underground and your support wears away. Only a revolution could bring you back.
+        </p>
+      )}
       <div className="grid2">
         <div>
           <dl>

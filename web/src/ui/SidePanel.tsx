@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { defaultContent, ideologyDef, yearOf } from '@nationbox/sim';
+import {
+  authoritarianism,
+  authoritarianismTerms,
+  defaultContent,
+  ideologyDef,
+  yearOf,
+} from '@nationbox/sim';
 import type { LeaderCause, WorldMap } from '@nationbox/sim';
 import type { InboxItem, Snapshot } from '../protocol';
 import { FINITE_LABELS, ownersOf } from '../map/palette';
@@ -9,7 +15,7 @@ import { markHelp, markNotesRead, useHelp } from '../help/store';
 import { useSettings } from '../settings';
 import { Flag } from './Flag';
 import { Tip } from './Tip';
-import { memoKind, money, num, pct } from './format';
+import { governmentLabel, memoKind, money, num, pct } from './format';
 import { fogNumber, knowledge, knowledgeLabel } from './fog';
 
 interface Props {
@@ -62,7 +68,7 @@ export function SidePanel({ map, snap, selected, yours, inbox, chief, onOpenPane
           <strong>
             <Flag id={nation.id} height={18} /> {nation.name}
           </strong>
-          <span className="chip">{nation.government}</span>
+          <span className="chip">{governmentLabel(nation)}</span>
           <span className="chip">{nation.provinces.length} provinces</span>
           <span className="chip">{num(nation.population)} M people</span>
           <span className="chip">{money(nation.lastTick.output)} output</span>
@@ -153,7 +159,15 @@ export function SidePanel({ map, snap, selected, yours, inbox, chief, onOpenPane
             <h2>{nation.name}</h2>
             <dl>
               <dt>Government</dt>
-              <dd>{nation.government}</dd>
+              <dd>{governmentLabel(nation)}</dd>
+              <dt>Authoritarianism</dt>
+              <dd
+                title={authoritarianismTerms(nation, defaultContent)
+                  .map((t) => `${t.label}: ${Math.round(t.value)}`)
+                  .join('\n')}
+              >
+                {Math.round(authoritarianism(nation, defaultContent))} / 100
+              </dd>
               <dt>Ideology</dt>
               <dd>{ideologyDef(defaultContent, nation.ideology).name}</dd>
               <dt>Leader</dt>

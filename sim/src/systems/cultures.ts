@@ -1,3 +1,4 @@
+import { repressionUnrest } from './regime';
 import { approach, clamp, clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
@@ -73,7 +74,8 @@ export function updateUnrest(state: GameState, nation: Nation, content: Content)
     weighted += ps.unrest * p.population;
     total += p.population;
   }
-  nation.lastTick.unrest = total > 0 ? weighted / total : 0;
+  // Heavy repression builds hidden dissent everywhere; the suppression it buys hides it again.
+  nation.lastTick.unrest = (total > 0 ? weighted / total : 0) + repressionUnrest(nation, content);
 }
 
 /** The part of the unrest the government cannot hide: what stability and factions feel. */

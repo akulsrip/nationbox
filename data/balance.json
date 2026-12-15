@@ -511,7 +511,8 @@
     "phaseInYears": 3,
     "minYearsBetweenChanges": 1,
     "approvalPerStance": 0.1,
-    "transitionStability": 0.03
+    "transitionStability": 0.03,
+    "constitutionMajority": 0.6
   },
   "events": {
     "_comment": "PLACEHOLDER (events). Yearly chance is multiplied by pressure = 1 + sizePressure * max(0, population / meanPopulation - 1) + repressionPressure * unrestSuppression + incumbencyPressure * yearsSinceStart/50. A pending event that is not resolved within autoResolveYears takes its default option. Scapegoat backlash and leaks come through effects.schedule.",
@@ -822,5 +823,22 @@
     "sweepMoney": 0.03,
     "sweepReveal": 0.5,
     "sweepRevealPerIntel": 0.4
+  },
+  "authoritarianism": {
+    "_comment": "PLACEHOLDER authoritarianism meter (systems/regime.ts): 0..100 from six laws, weights below. A democracy that suspends elections turns authoritarian; an authoritarian state that makes them free turns democratic. Managed elections lean the vote to the government. Different meters lower opinion between nations and build a little hidden unrest above 50. An opposition leader whose nation stops being a democracy goes underground and loses support.",
+    "weights": {
+      "elections": 0.3,
+      "executive": 0.2,
+      "courts": 0.15,
+      "security": 0.15,
+      "civilRights": 0.1,
+      "pressFreedom": 0.1
+    },
+    "opinionPerGap": 0.15,
+    "unrestPerMeter": 0.1,
+    "managedMandateBonus": 0.12,
+    "democratisationShock": 0.05,
+    "firstElectionYears": 1,
+    "undergroundDecayPerYear": 0.15
   }
 }

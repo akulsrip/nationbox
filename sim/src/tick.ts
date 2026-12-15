@@ -32,6 +32,7 @@ import type { EventNotice } from './systems/events';
 import { recordNews } from './systems/news';
 import { updateIntel } from './systems/intel';
 import { updateLaws } from './systems/laws';
+import { updateRegime } from './systems/regime';
 import { updateParliament } from './systems/parliament';
 import { updatePolitics } from './systems/politics';
 import type { GameState } from './state/types';
@@ -88,6 +89,7 @@ export function tick(
     for (const notice of updateEvents(state, nation, content)) {
       events.push({ type: notice.auto ? 'eventAuto' : 'eventPending', notice });
     }
+    updateRegime(state, nation, content);
     updateLaws(state, nation, content);
     produceResources(state, nation, content);
   }

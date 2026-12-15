@@ -1,4 +1,5 @@
 import { affinity } from './ideology';
+import { regimeOpinion } from './regime';
 import { approach, clamp01 } from '../core/math';
 import type { Content, FactionId, TreatyDef, TreatyKind } from '../content/types';
 import type { Bloc, GameState, Nation, NationId, Relation, War } from '../state/types';
@@ -287,6 +288,7 @@ export function updateDiplomacy(state: GameState, content: Content): void {
         (rel.deal ? d.opinionPerDeal : 0) +
         (a.culture === b.culture ? d.opinionPerKin : 0) +
         content.balance.ideology.opinionPerAffinity * affinity(content, a.ideology, b.ideology) +
+        regimeOpinion(a, b, content) +
         (rel.treaty ? d.opinionPerTreaty : 0) +
         (rel.embargo !== null ? d.opinionPerEmbargo : 0) +
         (d.opinionPerGrudge * (rel.grudge.a + rel.grudge.b)) / 2 +

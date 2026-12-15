@@ -575,6 +575,32 @@ function budgetOptions(
   return options;
 }
 
+/** PLACEHOLDER: why a ruler would tighten (towardControl) or loosen the constitution. */
+function constitutionReasons(state: GameState, nation: Nation, towardControl: boolean): Reason[] {
+  const military = nation.factions.find((f) => f.id === 'military')?.power ?? 0;
+  const bloc = nation.factions.find((f) => f.id === 'ideological')?.power ?? 0;
+  const hardline = ['nationalist', 'communist', 'fascist'].includes(nation.ideology);
+  const atWar = warsOf(state, nation.id).length > 0;
+  const unrest = Math.max(0, 0.5 - nation.resources.stability);
+  if (towardControl) {
+    return [
+      { factor: 'respect for the constitution', contribution: -0.6 },
+      { factor: 'aggressive leader', contribution: 0.5 * nation.traits.aggressive },
+      { factor: 'low caution', contribution: 0.3 * (1 - nation.traits.cautious) },
+      { factor: 'hardline ideology', contribution: hardline ? 0.4 : 0 },
+      { factor: 'unrest to contain', contribution: 2 * unrest },
+      { factor: 'war emergency', contribution: atWar ? 0.3 : 0 },
+      { factor: 'powerful military', contribution: military },
+    ];
+  }
+  return [
+    { factor: 'liberal ideology', contribution: nation.ideology === 'liberal' ? 0.4 : 0 },
+    { factor: 'strong ideological bloc', contribution: bloc },
+    { factor: 'stable enough to open up', contribution: nation.resources.stability - 0.5 },
+    { factor: 'inertia of the regime', contribution: -0.2 },
+  ];
+}
+
 /** PLACEHOLDER law decision: only reforms parliament would pass; faction power-weighted support drives it. */
 function lawOptions(
   state: GameState,
@@ -594,6 +620,8 @@ function lawOptions(
     if (!cur || yearsSinceLawChange(state, nation, id) < b.minYearsBetweenChanges) continue;
     def.levels.forEach((next, level) => {
       if (level === nation.laws[id].level || pc < next.cost) return;
+      // The constitution moves one step at a time.
+      if (def.group === 'constitution' && Math.abs(level - nation.laws[id].level) !== 1) return;
       const vote = evaluateLaw(nation, id, level, null, content);
       if (!vote.passes) return;
       let support = 0;
@@ -611,6 +639,9 @@ function lawOptions(
         { factor: 'political cost', contribution: -0.03 * next.cost },
         { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
       ];
+      if (def.group === 'constitution') {
+        reasons.push(...constitutionReasons(state, nation, level < nation.laws[id].level));
+      }
       options.push({
         choice: `${def.label}: ${next.label}`,
         reasons,

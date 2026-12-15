@@ -19,6 +19,10 @@ export const LAW_CATEGORY_IDS: readonly LawCategoryId[] = [
   'conscription',
   'welfare',
   'education',
+  'elections',
+  'executive',
+  'courts',
+  'security',
 ];
 
 const EFFECT_KEYS = [
@@ -29,6 +33,8 @@ const EFFECT_KEYS = [
   'research',
   'stability',
   'unrestSuppression',
+  'politicalCapital',
+  'coupRisk',
 ] as const;
 
 export function emptyLawEffects(): LawEffects {
@@ -40,6 +46,8 @@ export function emptyLawEffects(): LawEffects {
     research: 0,
     stability: 0,
     unrestSuppression: 0,
+    politicalCapital: 0,
+    coupRisk: 0,
   };
 }
 

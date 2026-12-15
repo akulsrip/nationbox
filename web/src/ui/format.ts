@@ -8,3 +8,18 @@ export const MEMO_CUTOFF_YEAR = 1985;
 export function memoKind(date: string): 'typed' | 'digital' {
   return Number.parseInt(date.slice(0, 4), 10) < MEMO_CUTOFF_YEAR ? 'typed' : 'digital';
 }
+
+const REGIME_LABEL = {
+  oneParty: 'one-party state',
+  junta: 'military junta',
+  personal: 'personal rule',
+};
+
+/** The government type with its sub-type, e.g. "Authoritarian, personal rule". */
+export function governmentLabel(nation: {
+  government: string;
+  regime: keyof typeof REGIME_LABEL | null;
+}): string {
+  const name = nation.government.charAt(0).toUpperCase() + nation.government.slice(1);
+  return nation.regime ? `${name}, ${REGIME_LABEL[nation.regime]}` : name;
+}

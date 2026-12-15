@@ -152,7 +152,8 @@ export function updatePoliticalCapital(state: GameState, nation: Nation, content
   const gain =
     (gov.base +
       gov.perStability * nation.resources.stability +
-      gov.perMandate * nation.parliament.mandate) *
+      gov.perMandate * nation.parliament.mandate +
+      nation.lawEffects.politicalCapital) *
     dt;
   const p = content.balance.politics;
   const held = nation.resources.politicalCapital;

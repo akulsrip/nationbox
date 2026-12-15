@@ -293,6 +293,8 @@ export interface DomesticWhen {
   workersBelow?: number;
   /** A coup conspiracy has reached at least this stage (1 grumbling, 2 plot). */
   coupStage?: number;
+  /** The authoritarianism meter is at least this (0..100). */
+  meterAbove?: number;
   /** This event template came up (or was resolved) within the last two issues. */
   recentEvent?: string;
 }
@@ -305,6 +307,8 @@ export interface NewspaperContent {
     | 'treatySigned'
     | 'treatyBroken'
     | 'election'
+    | 'electionsSuspended'
+    | 'electionsRestored'
     | 'tech'
     | 'incident'
     | 'resignation'
@@ -521,6 +525,27 @@ export interface Balance {
     minYearsBetweenChanges: number;
     approvalPerStance: number;
     transitionStability: number;
+    /** Share of the votes cast a democracy needs to change a constitution law. */
+    constitutionMajority: number;
+  };
+  authoritarianism: {
+    /** Weight of each law in the 0..100 meter (sums to 1). */
+    weights: Record<
+      'elections' | 'executive' | 'courts' | 'security' | 'civilRights' | 'pressFreedom',
+      number
+    >;
+    /** Opinion lost per 100 points of meter difference between two nations. */
+    opinionPerGap: number;
+    /** Extra hidden unrest at meter 100 (scaled from 0 at meter 50). */
+    unrestPerMeter: number;
+    /** Mandate bonus a democracy with managed elections enjoys. */
+    managedMandateBonus: number;
+    /** Stability shock when an authoritarian state turns democratic. */
+    democratisationShock: number;
+    /** Years until the first free election after democratisation. */
+    firstElectionYears: number;
+    /** Yearly share of support an opposition leader loses once their nation is no longer a democracy. */
+    undergroundDecayPerYear: number;
   };
   economy: {
     outputPerCivilianIndustry: number;
@@ -1109,7 +1134,20 @@ export interface Balance {
 }
 
 export type LawCategoryId =
-  'economy' | 'labour' | 'civilRights' | 'pressFreedom' | 'conscription' | 'welfare' | 'education';
+  | 'economy'
+  | 'labour'
+  | 'civilRights'
+  | 'pressFreedom'
+  | 'conscription'
+  | 'welfare'
+  | 'education'
+  | 'elections'
+  | 'executive'
+  | 'courts'
+  | 'security';
+
+/** The constitution laws: who may change the rules, and how the state treats its opponents. */
+export type ConstitutionLawId = 'elections' | 'executive' | 'courts' | 'security';
 
 /** What a law level does once fully phased in (fractions added to 1, or added directly). */
 export interface LawEffectsDef {
@@ -1120,6 +1158,10 @@ export interface LawEffectsDef {
   research?: number;
   stability?: number;
   unrestSuppression?: number;
+  /** Political capital per year (repression and rule by decree are cheap ways to govern). */
+  politicalCapital?: number;
+  /** Fraction added to the yearly coup risk (negative: harder to unseat the ruler). */
+  coupRisk?: number;
 }
 
 export interface LawLevelDef {
@@ -1135,6 +1177,8 @@ export interface LawLevelDef {
 export interface LawCategoryDef {
   id: LawCategoryId;
   label: string;
+  /** 'constitution' laws need a supermajority in a democracy and feed the authoritarianism meter. */
+  group?: 'constitution';
   /** Three levels, 0 to 2. */
   levels: readonly LawLevelDef[];
 }

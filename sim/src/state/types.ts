@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 38;
+export const SCHEMA_VERSION = 39;
 
 export type NationId = string;
 
@@ -118,6 +118,9 @@ export interface DebtState {
   /** The debt-crisis warning event has fired for the current spell of missed interest. */
   warned: boolean;
 }
+
+/** The shape of an authoritarian regime. */
+export type RegimeType = 'oneParty' | 'junta' | 'personal';
 
 /** A nation's leader. The nation's `traits` copy the leader's, so a new leader shifts the AI. */
 export interface Leader {
@@ -330,6 +333,8 @@ export interface Nation {
   laws: Record<LawCategoryId, LawState>;
   /** What the laws add up to right now (derived each tick, see systems/laws.ts). */
   lawEffects: LawEffects;
+  /** How an authoritarian state is run; null in democracies and monarchies. */
+  regime: RegimeType | null;
   parliament: ParliamentState;
   events: EventsState;
   /** Import tariff, 0..maxTariff: raises revenue but cuts imports and annoys exporters. */
@@ -436,6 +441,10 @@ export interface LawEffects {
   research: number;
   stability: number;
   unrestSuppression: number;
+  /** Political capital per year added by laws. */
+  politicalCapital: number;
+  /** Fraction added to the yearly coup risk. */
+  coupRisk: number;
 }
 
 export interface ParliamentState {
@@ -710,6 +719,8 @@ export type NewsKind =
   | 'treatySigned'
   | 'treatyBroken'
   | 'election'
+  | 'electionsSuspended'
+  | 'electionsRestored'
   | 'event'
   | 'tech'
   | 'incident'

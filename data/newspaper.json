@@ -138,6 +138,16 @@
       "body": "Troops moved on the capital but were stopped; the leadership holds on and arrests are reported.",
       "spin": "{a}: 'isolated incident' in the barracks",
       "spinBody": "The government says order was never in doubt."
+    },
+    "electionsSuspended": {
+      "headline": "{a} suspends elections",
+      "body": "The government says the vote must wait for calmer times. No new date has been named.",
+      "spin": "{a} puts stability before the ballot",
+      "spinBody": "Officials describe the pause as a temporary measure to protect the nation."
+    },
+    "electionsRestored": {
+      "headline": "{a} opens its elections",
+      "body": "Candidates from outside the old order may stand, and the count will be watched by independent observers."
     }
   },
   "events": {
@@ -628,6 +638,20 @@
       "state": {
         "headline": "Calm in the capital",
         "body": "Officials say there is nothing to fear and ask the public to go about their business."
+      }
+    },
+    {
+      "id": "heavyHand",
+      "when": {
+        "meterAbove": 70
+      },
+      "honest": {
+        "headline": "People lower their voices",
+        "body": "Neighbours say it is wiser not to talk politics in the street, and the names of those who were taken away are not spoken."
+      },
+      "state": {
+        "headline": "Order and calm prevail",
+        "body": "The ministry reports that the streets are quiet and the people united behind their leadership."
       }
     }
   ],

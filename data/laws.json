@@ -9,7 +9,10 @@
           "label": "Planned economy",
           "text": "The state directs the main industries and keeps their profits.",
           "cost": 8,
-          "effects": { "output": -0.03, "revenue": 0.1 },
+          "effects": {
+            "output": -0.03,
+            "revenue": 0.1
+          },
           "stance": {
             "military": 0.2,
             "business": -0.8,
@@ -23,13 +26,22 @@
           "text": "Private firms and state enterprises side by side.",
           "cost": 6,
           "effects": {},
-          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+          "stance": {
+            "military": 0,
+            "business": 0,
+            "workers": 0,
+            "ideological": 0,
+            "regional": 0
+          }
         },
         {
           "label": "Free market",
           "text": "Prices and investment are left to private business.",
           "cost": 8,
-          "effects": { "output": 0.05, "revenue": -0.03 },
+          "effects": {
+            "output": 0.05,
+            "revenue": -0.03
+          },
           "stance": {
             "military": -0.1,
             "business": 0.8,
@@ -48,7 +60,10 @@
           "label": "Weak protections",
           "text": "Few limits on employers; unions are tolerated at best.",
           "cost": 6,
-          "effects": { "output": 0.02, "stability": -0.02 },
+          "effects": {
+            "output": 0.02,
+            "stability": -0.02
+          },
           "stance": {
             "military": 0.1,
             "business": 0.7,
@@ -62,13 +77,22 @@
           "text": "Collective bargaining and a basic working week.",
           "cost": 5,
           "effects": {},
-          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+          "stance": {
+            "military": 0,
+            "business": 0,
+            "workers": 0,
+            "ideological": 0,
+            "regional": 0
+          }
         },
         {
           "label": "Strong unions",
           "text": "Powerful unions, short hours and strike rights.",
           "cost": 6,
-          "effects": { "output": -0.02, "stability": 0.02 },
+          "effects": {
+            "output": -0.02,
+            "stability": 0.02
+          },
           "stance": {
             "military": -0.2,
             "business": -0.7,
@@ -87,7 +111,10 @@
           "label": "Restricted",
           "text": "Assembly and dissent are limited; the police watch closely.",
           "cost": 6,
-          "effects": { "unrestSuppression": 0.15, "stability": 0.02 },
+          "effects": {
+            "unrestSuppression": 0.15,
+            "stability": 0.02
+          },
           "stance": {
             "military": 0.5,
             "business": 0.1,
@@ -101,13 +128,22 @@
           "text": "Rights exist but are bounded by security law.",
           "cost": 5,
           "effects": {},
-          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+          "stance": {
+            "military": 0,
+            "business": 0,
+            "workers": 0,
+            "ideological": 0,
+            "regional": 0
+          }
         },
         {
           "label": "Broad",
           "text": "Wide freedoms of speech, assembly and religion.",
           "cost": 6,
-          "effects": { "unrestSuppression": -0.1, "stability": 0.03 },
+          "effects": {
+            "unrestSuppression": -0.1,
+            "stability": 0.03
+          },
           "stance": {
             "military": -0.5,
             "business": 0,
@@ -126,7 +162,10 @@
           "label": "State controlled",
           "text": "The state owns and edits the press.",
           "cost": 5,
-          "effects": { "unrestSuppression": 0.1, "stability": 0.01 },
+          "effects": {
+            "unrestSuppression": 0.1,
+            "stability": 0.01
+          },
           "stance": {
             "military": 0.4,
             "business": -0.1,
@@ -140,13 +179,22 @@
           "text": "A private press under licensing and libel law.",
           "cost": 4,
           "effects": {},
-          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+          "stance": {
+            "military": 0,
+            "business": 0,
+            "workers": 0,
+            "ideological": 0,
+            "regional": 0
+          }
         },
         {
           "label": "Free press",
           "text": "No censorship; scandals and dissent reach print.",
           "cost": 5,
-          "effects": { "unrestSuppression": -0.05, "stability": -0.01 },
+          "effects": {
+            "unrestSuppression": -0.05,
+            "stability": -0.01
+          },
           "stance": {
             "military": -0.4,
             "business": 0.2,
@@ -165,7 +213,9 @@
           "label": "Volunteer army",
           "text": "Only volunteers serve; the pool of manpower is small.",
           "cost": 6,
-          "effects": { "manpower": -0.25 },
+          "effects": {
+            "manpower": -0.25
+          },
           "stance": {
             "military": -0.6,
             "business": 0.3,
@@ -179,13 +229,22 @@
           "text": "A short term of service for part of each age group.",
           "cost": 5,
           "effects": {},
-          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+          "stance": {
+            "military": 0,
+            "business": 0,
+            "workers": 0,
+            "ideological": 0,
+            "regional": 0
+          }
         },
         {
           "label": "Universal service",
           "text": "Every fit adult serves; the manpower pool is large.",
           "cost": 7,
-          "effects": { "manpower": 0.35, "output": -0.02 },
+          "effects": {
+            "manpower": 0.35,
+            "output": -0.02
+          },
           "stance": {
             "military": 0.8,
             "business": -0.3,
@@ -204,7 +263,10 @@
           "label": "Minimal",
           "text": "Charity and family support; the state does little.",
           "cost": 6,
-          "effects": { "welfare": -0.3, "stability": -0.01 },
+          "effects": {
+            "welfare": -0.3,
+            "stability": -0.01
+          },
           "stance": {
             "military": 0.1,
             "business": 0.6,
@@ -218,13 +280,22 @@
           "text": "Pensions and health cover for the main risks.",
           "cost": 5,
           "effects": {},
-          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+          "stance": {
+            "military": 0,
+            "business": 0,
+            "workers": 0,
+            "ideological": 0,
+            "regional": 0
+          }
         },
         {
           "label": "Generous",
           "text": "Broad, well-funded social insurance.",
           "cost": 7,
-          "effects": { "welfare": 0.3, "stability": 0.02 },
+          "effects": {
+            "welfare": 0.3,
+            "stability": 0.02
+          },
           "stance": {
             "military": -0.2,
             "business": -0.5,
@@ -243,7 +314,9 @@
           "label": "Basic schooling",
           "text": "A few years of schooling for most children.",
           "cost": 5,
-          "effects": { "research": -0.1 },
+          "effects": {
+            "research": -0.1
+          },
           "stance": {
             "military": 0.1,
             "business": 0.2,
@@ -257,13 +330,22 @@
           "text": "Compulsory schooling and some higher education.",
           "cost": 5,
           "effects": {},
-          "stance": { "military": 0, "business": 0, "workers": 0, "ideological": 0, "regional": 0 }
+          "stance": {
+            "military": 0,
+            "business": 0,
+            "workers": 0,
+            "ideological": 0,
+            "regional": 0
+          }
         },
         {
           "label": "Universal education",
           "text": "Schooling for all and public universities.",
           "cost": 7,
-          "effects": { "research": 0.15, "output": 0.03 },
+          "effects": {
+            "research": 0.15,
+            "output": 0.03
+          },
           "stance": {
             "military": 0,
             "business": 0.2,
@@ -273,11 +355,238 @@
           }
         }
       ]
+    },
+    {
+      "id": "elections",
+      "label": "Elections",
+      "group": "constitution",
+      "levels": [
+        {
+          "label": "Suspended",
+          "text": "No elections are held; the ruler governs until further notice.",
+          "cost": 12,
+          "effects": {
+            "politicalCapital": 2,
+            "unrestSuppression": 0.1
+          },
+          "stance": {
+            "military": 0.4,
+            "business": -0.1,
+            "workers": -0.4,
+            "ideological": -0.6,
+            "regional": -0.4
+          }
+        },
+        {
+          "label": "Managed",
+          "text": "Elections are held, but candidates and counting are steered by the government.",
+          "cost": 8,
+          "effects": {
+            "politicalCapital": 1,
+            "unrestSuppression": 0.05
+          },
+          "stance": {
+            "military": 0.2,
+            "business": 0,
+            "workers": -0.2,
+            "ideological": -0.2,
+            "regional": -0.1
+          }
+        },
+        {
+          "label": "Free and fair",
+          "text": "Open candidacy, independent counting, real chances of losing.",
+          "cost": 10,
+          "effects": {},
+          "stance": {
+            "military": -0.3,
+            "business": 0.2,
+            "workers": 0.3,
+            "ideological": 0.4,
+            "regional": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "executive",
+      "label": "Executive power",
+      "group": "constitution",
+      "levels": [
+        {
+          "label": "Rule by decree",
+          "text": "The head of government makes law by decree; parliament only advises.",
+          "cost": 10,
+          "effects": {
+            "politicalCapital": 2
+          },
+          "stance": {
+            "military": 0.3,
+            "business": -0.2,
+            "workers": -0.2,
+            "ideological": -0.4,
+            "regional": -0.3
+          }
+        },
+        {
+          "label": "Strong executive",
+          "text": "The head of government can act without waiting for parliament in most matters.",
+          "cost": 7,
+          "effects": {
+            "politicalCapital": 1
+          },
+          "stance": {
+            "military": 0.15,
+            "business": -0.05,
+            "workers": -0.1,
+            "ideological": -0.2,
+            "regional": -0.1
+          }
+        },
+        {
+          "label": "Checks and balances",
+          "text": "Parliament and the courts can stop the head of government.",
+          "cost": 8,
+          "effects": {},
+          "stance": {
+            "military": -0.2,
+            "business": 0.1,
+            "workers": 0.2,
+            "ideological": 0.3,
+            "regional": 0.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "courts",
+      "label": "Courts",
+      "group": "constitution",
+      "levels": [
+        {
+          "label": "Pliant courts",
+          "text": "Judges are appointed and dismissed by the government.",
+          "cost": 8,
+          "effects": {
+            "unrestSuppression": 0.05
+          },
+          "stance": {
+            "military": 0.2,
+            "business": -0.3,
+            "workers": -0.2,
+            "ideological": -0.4,
+            "regional": -0.1
+          }
+        },
+        {
+          "label": "Deferential courts",
+          "text": "Judges are formally independent but rarely rule against the state.",
+          "cost": 6,
+          "effects": {
+            "unrestSuppression": 0.02
+          },
+          "stance": {
+            "military": 0.1,
+            "business": -0.1,
+            "workers": -0.1,
+            "ideological": -0.2,
+            "regional": 0
+          }
+        },
+        {
+          "label": "Independent courts",
+          "text": "Judges answer to the law, whoever is in power.",
+          "cost": 6,
+          "effects": {},
+          "stance": {
+            "military": -0.1,
+            "business": 0.2,
+            "workers": 0.2,
+            "ideological": 0.3,
+            "regional": 0.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "label": "Security services",
+      "group": "constitution",
+      "levels": [
+        {
+          "label": "Secret police",
+          "text": "A political police watches, detains and silences opponents.",
+          "cost": 10,
+          "effects": {
+            "unrestSuppression": 0.15,
+            "coupRisk": -0.3
+          },
+          "stance": {
+            "military": 0.4,
+            "business": -0.1,
+            "workers": -0.4,
+            "ideological": -0.5,
+            "regional": -0.4
+          }
+        },
+        {
+          "label": "Broad powers",
+          "text": "The security services may watch and detain on suspicion.",
+          "cost": 7,
+          "effects": {
+            "unrestSuppression": 0.07,
+            "coupRisk": -0.15
+          },
+          "stance": {
+            "military": 0.2,
+            "business": 0,
+            "workers": -0.2,
+            "ideological": -0.2,
+            "regional": -0.2
+          }
+        },
+        {
+          "label": "Limited powers",
+          "text": "Warrants and courts bind the security services.",
+          "cost": 6,
+          "effects": {},
+          "stance": {
+            "military": -0.2,
+            "business": 0.1,
+            "workers": 0.2,
+            "ideological": 0.3,
+            "regional": 0.2
+          }
+        }
+      ]
     }
   ],
   "startLevels": {
-    "authoritarian": { "civilRights": 0, "pressFreedom": 0, "conscription": 2, "economy": 0 },
-    "monarchy": { "pressFreedom": 0, "civilRights": 1 },
-    "democracy": { "civilRights": 2, "pressFreedom": 2 }
+    "authoritarian": {
+      "civilRights": 0,
+      "pressFreedom": 0,
+      "conscription": 2,
+      "economy": 0,
+      "elections": 0,
+      "executive": 0,
+      "courts": 0,
+      "security": 0
+    },
+    "monarchy": {
+      "pressFreedom": 0,
+      "civilRights": 1,
+      "elections": 1,
+      "executive": 1,
+      "courts": 1,
+      "security": 1
+    },
+    "democracy": {
+      "civilRights": 2,
+      "pressFreedom": 2,
+      "elections": 2,
+      "executive": 2,
+      "courts": 2,
+      "security": 2
+    }
   }
 }
