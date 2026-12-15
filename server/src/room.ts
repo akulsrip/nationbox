@@ -1,4 +1,5 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto';
+import { readdirSync } from 'node:fs';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { WebSocket } from 'ws';
@@ -96,6 +97,10 @@ export class Room {
   private readonly sockets = new Map<string, WebSocket>();
   private readonly savesDir: string | null;
   private readonly log: (line: string) => void;
+  private retry: NodeJS.Timeout | null = null;
+  /** Save writes per file, in order, so overlapping saves never interleave. */
+  private readonly writes = new Map<string, Promise<void>>();
+  private tmpCounter = 0;
 
   constructor(opts: RoomOptions) {
     this.code = opts.code;
@@ -116,12 +121,42 @@ export class Room {
         for (const { playerId, view } of views) {
           const ws = this.sockets.get(playerId);
           // A client that cannot keep up skips snapshots instead of piling them up on the host.
-          if (ws && ws.bufferedAmount > MAX_BUFFERED) continue;
+          if (ws && ws.bufferedAmount > MAX_BUFFERED) {
+            this.scheduleRetry();
+            continue;
+          }
           this.sendText(playerId, `${head}${JSON.stringify(view)}}}`);
         }
       },
-      ...(this.savesDir ? { writeSave: (id, text, h) => this.writeSave(id, text, h) } : {}),
+      ...(this.savesDir
+        ? {
+            writeSave: (id, text, h) => this.writeSave(id, text, h),
+            existingSaveIds: this.existingSaveIds(),
+          }
+        : {}),
     });
+  }
+
+  /** Manual saves of this room already in the saves folder (they count toward the limit). */
+  private existingSaveIds(): string[] {
+    const prefix = `${this.code}-`;
+    try {
+      return readdirSync(this.savesDir as string)
+        .filter((f) => f.startsWith(prefix) && f.endsWith('.json'))
+        .map((f) => f.slice(prefix.length, -'.json'.length))
+        .filter((id) => id !== 'autosave');
+    } catch {
+      return [];
+    }
+  }
+
+  /** A snapshot was skipped for a slow client: try again shortly (also while paused). */
+  private scheduleRetry(): void {
+    if (this.retry) return;
+    this.retry = setTimeout(() => {
+      this.retry = null;
+      this.session.refresh();
+    }, 500);
   }
 
   /** Number of players with an open socket. */
@@ -144,9 +179,7 @@ export class Room {
         ? hello.token
         : randomUUID();
     const playerId = playerIdOf(token);
-    const name = String(hello.name ?? '')
-      .trim()
-      .slice(0, 24);
+    const name = typeof hello.name === 'string' ? hello.name.trim().slice(0, 24) : '';
     const old = this.sockets.get(playerId);
     if (old && old !== ws) {
       this.sockets.delete(playerId);
@@ -158,14 +191,26 @@ export class Room {
     this.log(`${name || playerId} joined room ${this.code}`);
     let windowStart = Date.now();
     let count = 0;
+    let lastComplaint = 0;
+    // Tell the player why a message was dropped, at most once a second.
+    const complain = (message: string): void => {
+      const now = Date.now();
+      if (now - lastComplaint < 1000) return;
+      lastComplaint = now;
+      send(ws, { type: 'error', message });
+    };
     ws.on('message', (data) => {
       const now = Date.now();
       if (now - windowStart >= 1000) {
         windowStart = now;
         count = 0;
       }
-      if (++count > MAX_MESSAGES_PER_SECOND) return;
-      this.receive(playerId, ws, data.toString());
+      if (++count > MAX_MESSAGES_PER_SECOND) {
+        complain('Too many messages: some were ignored.');
+        return;
+      }
+      if (!this.receive(playerId, ws, data.toString()))
+        complain('The host ignored a malformed message.');
     });
     ws.on('close', () => {
       if (this.sockets.get(playerId) !== ws) return;
@@ -176,16 +221,18 @@ export class Room {
     return playerId;
   }
 
-  private receive(playerId: string, ws: WebSocket, text: string): void {
-    if (this.sockets.get(playerId) !== ws) return;
+  /** Hand a message to the session. Returns false when it was malformed. */
+  private receive(playerId: string, ws: WebSocket, text: string): boolean {
+    if (this.sockets.get(playerId) !== ws) return true;
     let raw: unknown;
     try {
       raw = JSON.parse(text);
     } catch {
-      return;
+      return false;
     }
     const m = parseMessage(raw);
     if (m) this.session.handle(playerId, m);
+    return m !== null;
   }
 
   private sendText(playerId: string, text: string): void {
@@ -197,21 +244,28 @@ export class Room {
     const dir = this.savesDir as string;
     const safe = id.replace(/[^\w-]+/g, '_').slice(0, 60) || 'save';
     const file = join(dir, `${this.code}-${safe}.json`);
-    // Write a temporary file and rename it, so a crash never leaves half a save.
-    const tmp = `${file}.tmp`;
-    mkdir(dir, { recursive: true })
+    // Write a uniquely named temporary file and rename it, so a crash never leaves half a save;
+    // writes of the same file queue up so the newest one lands last.
+    const tmp = `${file}.${process.pid}-${this.tmpCounter++}.tmp`;
+    const write = (this.writes.get(file) ?? Promise.resolve())
+      .then(() => mkdir(dir, { recursive: true }))
       .then(() => writeFile(tmp, text))
       .then(() => rename(tmp, file))
       .then(() => {
         if (header.kind === 'manual') this.log(`saved ${file}`);
       })
       .catch((e: unknown) => this.log(`saving ${file} failed: ${String(e)}`));
+    this.writes.set(file, write);
+    void write.then(() => {
+      if (this.writes.get(file) === write) this.writes.delete(file);
+    });
   }
 
   /** Close every socket and stop the session's timers. */
   close(): void {
     for (const ws of this.sockets.values()) ws.close(1001, 'host shutting down');
     this.sockets.clear();
+    if (this.retry) clearTimeout(this.retry);
     this.session.dispose();
   }
 }

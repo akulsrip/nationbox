@@ -138,7 +138,9 @@ describe('LAN host', () => {
     const good = await joinRoom(host.port, 'Good', undefined);
     // Wrong field types are dropped: "yes" is not a Ready.
     bad.c.send({ type: 'ready', ready: 'yes' } as never);
+    const complaint = bad.c.wait((m) => m.type === 'error');
     bad.c.send({ type: 'claim', nationId: 42 } as never);
+    expect(((await complaint) as { message: string }).message).toMatch(/malformed/);
     // More than the 1 MiB limit: the host drops this socket, nothing else.
     const closed = new Promise((done) => bad.c.ws.once('close', done));
     bad.c.ws.send('x'.repeat(1_100_000));

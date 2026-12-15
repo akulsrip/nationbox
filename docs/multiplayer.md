@@ -71,7 +71,8 @@ JSON over the socket. Types in `session/src/protocol.ts`.
   Messages that change the state trigger at most one extra snapshot per 100 ms, and a socket with
   more than 2 MB still unsent skips snapshots until it catches up.
 - The host checks each message's field types (malformed ones are dropped), allows 40 messages a
-  second per socket and frames up to 1 MiB; a bad frame closes only that socket.
+  second per socket and frames up to 1 MiB; a bad frame closes only that socket. Dropped or
+  malformed messages get an `error` reply (at most one a second).
 
 ## Rules (decided by the owner)
 
@@ -99,7 +100,7 @@ JSON over the socket. Types in `session/src/protocol.ts`.
    nations); `--load` restores them and absent players get the usual grace period. A seat saved
    while the AI was covering gets its nation back on reconnect. Nations no seat holds (for example
    when loading a single-player save on the host) go to the AI and can be claimed. Players can create
-   at most 20 save files on the host. A host save loaded in the browser gives the other seats'
+   at most 20 save files per room on the host (files already in the saves folder count). A host save loaded in the browser gives the other seats'
    nations to the AI.
 7. **Ironman (permanent mode) is off** in multiplayer.
 
@@ -113,6 +114,8 @@ JSON over the socket. Types in `session/src/protocol.ts`.
 - Mid-game joiners can take any free AI nation; there is no host approval.
 - Trade deals proposed by one player to another take effect without the other human agreeing (the
   sim's existing behaviour for deals with any nation).
+- The heartbeat runs on the host's event loop: if the host stalls for longer than a ping round
+  (10 to 20 s), live players can be dropped and must reconnect (their seat is kept).
 - The WebSocket does not check the page's Origin, so any page the host's visitors open could talk to
   it; fine on a trusted LAN.
 
