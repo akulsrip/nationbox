@@ -1,3 +1,4 @@
+import { playerRules } from './control';
 import {
   applyActions,
   createWorld,
@@ -102,7 +103,10 @@ function run(): void {
       const prev = state;
       state = result.state;
       const date = formatDate(state.date);
+      // In opposition the AI runs the old nation: no "you decide" notices for it.
+      const ruling = playerRules(state, playerId);
       for (const e of result.events) {
+        if (!ruling) break;
         if (e.type === 'eventPending' && e.notice.nationId === playerId) {
           const tpl = eventTemplate(defaultContent, e.notice.template);
           inbox.push({ date, text: `Event: ${tpl.title}. ${tpl.text}`, major: e.notice.major });
@@ -173,7 +177,7 @@ function run(): void {
         inbox.push({ date, text, major: true });
         pauseReason = text;
       }
-      if (incidentKey(state) !== incidentsBefore) {
+      if (ruling && incidentKey(state) !== incidentsBefore) {
         const list = state.nations.find((n) => n.id === playerId)?.intel.incidents ?? [];
         const last = list[list.length - 1];
         if (last) {
@@ -184,7 +188,9 @@ function run(): void {
           });
         }
       }
-      for (const o of state.nations.find((n) => n.id === playerId)?.diplomacy.offers ?? []) {
+      for (const o of ruling
+        ? (state.nations.find((n) => n.id === playerId)?.diplomacy.offers ?? [])
+        : []) {
         if (offersBefore.has(o.uid)) continue;
         inbox.push({
           date,
@@ -195,7 +201,7 @@ function run(): void {
       for (const war of state.wars) {
         if (before.has(war.id)) continue;
         const text = `${nameOf(war.attacker)} declared war on ${nameOf(war.defender)}.`;
-        const yours = war.attacker === playerId || war.defender === playerId;
+        const yours = ruling && (war.attacker === playerId || war.defender === playerId);
         inbox.push({ date, text, major: true });
         pauseReason = yours && war.defender === playerId ? `${text} You are being attacked.` : text;
       }

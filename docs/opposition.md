@@ -12,7 +12,7 @@ authoritarian states cannot vote the player out; a coup or assassination still e
 - Each tick `updateOpposition` regrows capital and moves support toward the government's disapproval
   (1 - mandate) by 50% of the gap a year, and applies backlashes that come due.
 - At each election in that nation the player wins with chance
-  `clamp(0.5 + 2 x (support - mandate) + 0.05 x deals, 0.03, 0.95)`. A win puts the player's saved leader back in office
+  `clamp(0.35 + 2 x (support - (1 - mandate)) - 1.0 x max(0, mandate - 0.5) + 0.05 x deals, 0.03, 0.95)`: support settles at 1 - mandate, so an idle opposition has about the base chance and a popular government keeps an incumbency edge. A lost election now cuts support by 10%. A win puts the player's saved leader back in office
   and returns control. A defeat costs 20% of support, clears the deals and keeps the player in opposition (no game over).
 - A coup against the shadowed democracy ends the game (the new regime has no place for an opposition).
 
@@ -24,7 +24,7 @@ authoritarian states cannot vote the player out; a coup or assassination still e
 | `exposeScandal`      | 6 if a pending event from `scandalTemplates` exists, else 10 | real: support up, every government faction's approval -0.05; false: 50% backfire (support -0.08 now and again after a year), else a small gain. Cooldown 1 year |
 | `opposeLaw`          | 4                                                            | only for a law the government changed within 2 years, once per change: support up, factions that lost by the change -0.05 approval                              |
 | `strikeDeal`         | 6                                                            | a faction's seats help at the next election: +0.05 chance each, max 3, used up at the election                                                                  |
-| `callConfidenceVote` | 10                                                           | democracy only, cooldown 2 years; success chance `0.5 + 2 x (support - mandate)`: success calls an election now, failure costs 0.08 support                     |
+| `callConfidenceVote` | 10                                                           | democracy only, cooldown 2 years; success chance is the same formula (limited to 5% to 90%): success calls an election now, failure costs 0.08 support          |
 
 ## Deviation from the plan
 

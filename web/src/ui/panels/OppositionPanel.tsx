@@ -1,4 +1,10 @@
-import { defaultContent, realScandal, ticksPerYear, yearsPerTick } from '@nationbox/sim';
+import {
+  defaultContent,
+  oppositionWinChanceFor,
+  realScandal,
+  ticksPerYear,
+  yearsPerTick,
+} from '@nationbox/sim';
 import type { FactionId, LawCategoryId } from '@nationbox/sim';
 import { pct } from '../format';
 import { Tip } from '../Tip';
@@ -14,10 +20,7 @@ export function OppositionPanel({ snap, nation, act }: PanelProps) {
   const dt = yearsPerTick(snap);
   const tpy = ticksPerYear(snap);
   const mandate = nation.parliament.mandate;
-  const win = Math.min(
-    b.winMax,
-    Math.max(b.winMin, 0.5 + b.winSlope * (o.support - mandate) + b.dealBonus * o.deals.length),
-  );
+  const win = oppositionWinChanceFor(o.support, mandate, o.deals.length, defaultContent);
   const left =
     nation.parliament.nextElection === null
       ? null

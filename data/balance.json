@@ -641,7 +641,7 @@
     "propagandaIdeological": 0.02
   },
   "opposition": {
-    "_comment": "PLACEHOLDER (opposition). A democratic player voted out becomes the opposition leader of the AI-run nation. Support (0..1) drifts toward the government's disapproval (1 - mandate) by driftPerYear; actions cost the opposition's own political capital (startCapital, +capitalPerYear up to capitalCap). Campaign adds campaignGain x (1 - support). Exposing a real scandal (a pending event from scandalTemplates) adds exposeGainReal and cuts every government faction's approval; without one it costs more and may backfire. Opposing a law changed within opposeWindowYears adds opposeGain and angers the factions that lost. Deals each add dealBonus to the next election. A no-confidence vote forces an early election. Election win chance = clamp(0.5 + winSlope x (support - mandate) + dealBonus x deals).",
+    "_comment": "PLACEHOLDER (opposition). A democratic player voted out becomes the opposition leader of the AI-run nation. Support (0..1) drifts toward the government's disapproval (1 - mandate) by driftPerYear; actions cost the opposition's own political capital (startCapital, +capitalPerYear up to capitalCap). Campaign adds campaignGain x (1 - support). Exposing a real scandal (a pending event from scandalTemplates) adds exposeGainReal and cuts every government faction's approval; without one it costs more and may backfire. Opposing a law changed within opposeWindowYears adds opposeGain and angers the factions that lost. Deals each add dealBonus to the next election. A no-confidence vote forces an early election. Election win chance = clamp(baseChance + winSlope x (support - (1 - mandate)) - incumbentEdge x max(0, mandate - 0.5) + dealBonus x deals): support settles at 1 - mandate, so that is the fair baseline, and a popular government keeps an incumbency edge.",
     "startSupport": 0.45,
     "startCapital": 20,
     "capitalPerYear": 8,
@@ -672,7 +672,9 @@
     "winSlope": 2,
     "winMin": 0.03,
     "winMax": 0.95,
-    "defeatLoss": 0.2
+    "defeatLoss": 0.1,
+    "incumbentEdge": 1.0,
+    "baseChance": 0.35
   },
   "generals": {
     "_comment": "PLACEHOLDER (generals). Each nation keeps an officer corps of `count` generals; each side of a war has one commander. Skill moves the side's attack and defence by up to skillEffect around 0.5; traits shift attack/defence by traitEffect, a logistician improves supply by logisticianEffect. A winning round (loss ratio over winRatio) adds victoryPopularity, a heavy defeat cuts defeatPopularity and can kill or sack the commander. Coup risk = popularity x ambition x (1 - loyalty), x commandRiskFactor when commanding; it adds coupPerRisk x risk to the yearly coup chance and the top-risk general (>= coupLeaderMinRisk) becomes leader after a coup. Firing costs fireCost political capital and fireApproval of military approval. AI score = skill - aiRiskWeight x risk; it avoids generals above aiRiskThreshold.",
