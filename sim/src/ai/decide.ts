@@ -41,8 +41,8 @@ import { evaluateTreaty, joinOptions, ratifies, treatyDef } from '../systems/dip
 import { eventTemplate } from '../systems/events';
 import { evaluateLaw } from '../systems/parliament';
 import { conscriptionShare, yearsPerTick } from '../systems/economy';
-import { annualDemand, factoryFactor } from '../systems/resources';
-import { buildCost, cannotBuild } from '../systems/construction';
+import { annualDemand } from '../systems/resources';
+import { buildCost, buildReturn, cannotBuild } from '../systems/construction';
 import { LEVELS, cannotSetOwnership, stepPrice } from '../systems/ownership';
 import { debtOf, proximity } from '../systems/market';
 import { airShare, partisanLoad } from '../systems/fleets';
@@ -866,49 +866,19 @@ function buildOptions(state: GameState, nation: Nation, content: Content, rng: R
   const treasury = nation.resources.treasury;
   // Budget discipline: build only with a reserve in hand and no debt to service.
   if (treasury < c.aiReserveYears * revenue || debtOf(state, nation.id) > 0) return options;
-  const sat = nation.lastTick.resources.satisfaction;
-  const price = state.market.price;
-  const n = nation.provinces.length;
-  const popTotal = nation.provinces.reduce(
-    (a, id) => a + (state.map.provinces[id]?.population ?? 0),
-    0,
-  );
-  const baseGoods =
-    nation.lastTick.resources.goodsProduction / factoryFactor(state, nation, content);
   const candidates: { kind: BuildingKind; province: number; roi: number; need: number }[] = [];
   for (const id of nation.provinces) {
-    const map = state.map.provinces[id];
     const ps = state.provinceState[id];
-    if (!map || !ps || ps.occupier || ps.rebels >= content.balance.rebels.holdAt) continue;
-    const farmGain =
-      (map.resources.food * ps.health.food * price.food +
-        map.resources.timber * ps.health.timber * price.timber) *
-      c.farmBonus;
-    let mineGain = 0;
-    let mineNeed = 0;
-    for (const r of ['ore', 'fuel', 'uranium', 'rareMetals'] as const) {
-      const out = Math.min(
-        ps.reserves[r],
-        (map.resources[r] + ps.found[r]) * x.depletionRatePerYear,
-      );
-      mineGain += out * price[r] * c.mineBonus;
-      mineNeed = Math.max(mineNeed, out > 0 ? 1 - sat[r] : 0);
-    }
-    const share = popTotal > 0 ? (map.population / popTotal) * n : 0;
-    const factoryGain = baseGoods * c.factoryBonus * share * price.goods;
-    const gains: [BuildingKind, number, number][] = [
-      ['farm', farmGain, 1 - sat.food],
-      ['mine', mineGain, mineNeed],
-      ['factory', factoryGain, 1 - sat.goods],
-    ];
-    for (const [kind, gain, need] of gains) {
+    if (!ps || ps.occupier || ps.rebels >= content.balance.rebels.holdAt) continue;
+    for (const kind of ['farm', 'mine', 'factory'] as const) {
       if (cannotBuild(state, nation, id, kind, content)) continue;
       const cost = buildCost(state, nation, id, kind, content);
       if (cost > c.aiSpendShare * treasury) continue;
-      const roi = gain / cost;
+      const r = buildReturn(state, nation, id, kind, content);
+      if (!r) continue;
       // A level must pay for its upkeep unless it eases a real shortage.
-      if (roi < c.upkeepShare && need < 0.1) continue;
-      candidates.push({ kind, province: id, roi, need });
+      if (r.roi < c.upkeepShare && r.need < 0.1) continue;
+      candidates.push({ kind, province: id, roi: r.roi, need: r.need });
     }
   }
   candidates.sort((a, b) => b.roi + b.need - (a.roi + a.need) || a.province - b.province);

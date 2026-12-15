@@ -36,6 +36,7 @@ export type Action =
   | SetOccupationPolicyAction
   | SetRebelPolicyAction
   | BuildAction
+  | CancelBuildAction
   | SetOwnershipAction
   | AnswerOfferAction
   | ProposePactAction
@@ -351,12 +352,19 @@ export interface SetAirMissionAction {
   mission: AirMission;
 }
 
-/** Raise one level of a building (farm, mine or factory) in one of your provinces. */
+/** Start raising one level of a building (farm, mine or factory) in one of your provinces: paid now, done after its build time. */
 export interface BuildAction {
   type: 'build';
   nationId: NationId;
   province: number;
   kind: BuildingKind;
+}
+
+/** Stop the project in a province; half of the price comes back. */
+export interface CancelBuildAction {
+  type: 'cancelBuild';
+  nationId: NationId;
+  province: number;
 }
 
 /** Answer a pact, contract or ultimatum offer from an AI nation. */

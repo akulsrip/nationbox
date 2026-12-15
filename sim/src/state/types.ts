@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 36;
+export const SCHEMA_VERSION = 37;
 
 export type NationId = string;
 
@@ -226,6 +226,17 @@ export type Stockpile = Record<StockId, number>;
 export const BUILDINGS = ['farm', 'mine', 'factory'] as const;
 export type BuildingKind = (typeof BUILDINGS)[number];
 
+/** A building level under construction (see systems/construction.ts). */
+export interface ConstructionProject {
+  province: number;
+  kind: BuildingKind;
+  /** Days of work done, and days it takes in total. */
+  progress: number;
+  total: number;
+  /** What was paid up front (half comes back if cancelled). */
+  paid: number;
+}
+
 /** Agreements beyond treaties: free trade (no tariffs, full trade share) and intel sharing. */
 export type PactKind = 'freeTrade' | 'intelSharing';
 
@@ -334,6 +345,8 @@ export interface Nation {
   fatigueRelief: number;
   /** A building plot against the leader, or none (see systems/coups.ts). */
   conspiracy: Conspiracy;
+  /** Building levels being raised, at most one per province (see systems/construction.ts). */
+  construction: ConstructionProject[];
   /** The last province to break away from this nation, or null. */
   lastSecession: { tick: number; to: NationId } | null;
   /** The nation this one is a puppet (client state) of, or null. */

@@ -25,11 +25,30 @@ export function ConstructionPanel({ snap, map, nation, act }: PanelProps) {
   return (
     <>
       <p className="muted">
-        Buy a level of a building in a province: it is paid from the treasury at once and costs
-        yearly upkeep ({money(buildingUpkeep(gs, nation, defaultContent))} a year now). Farms lift
-        food and timber, mines lift finite output, factories lift goods (more in populous
-        provinces). Treasury {money(nation.resources.treasury)}.
+        Order a level of a building in a province: it is paid from the treasury now, takes some
+        months to build (one project per province, a few at once), then costs yearly upkeep (
+        {money(buildingUpkeep(gs, nation, defaultContent))} a year now). Farms lift food and timber,
+        mines lift finite output, factories lift goods (more in populous provinces). Treasury{' '}
+        {money(nation.resources.treasury)}.
       </p>
+      {nation.construction.length > 0 && (
+        <ul className="plain" data-testid="panel-queue">
+          {nation.construction.map((p) => (
+            <li key={p.province}>
+              {map.provinces[p.province]?.name}: {p.kind} {Math.round((p.progress / p.total) * 100)}
+              %{' '}
+              <button
+                type="button"
+                onClick={() =>
+                  act({ type: 'cancelBuild', nationId: nation.id, province: p.province })
+                }
+              >
+                Cancel
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <p data-testid="goods-line">
         Goods: making {num(goods)} a year, people want {num(demand.goods)}.
       </p>

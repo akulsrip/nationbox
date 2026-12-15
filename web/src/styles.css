@@ -952,3 +952,33 @@ button.danger {
   padding-top: 6px;
   border-top: 1px solid var(--line, #33404f);
 }
+
+.toolbar {
+  align-items: center;
+  gap: 16px;
+}
+.toolbar .toolstats {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+}
+.toolbar .toolqueue {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+.toolbar .queueitem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--line, #33404f);
+  border-radius: 4px;
+}
+.toolbar .queueitem button {
+  padding: 0 5px;
+  line-height: 1.2;
+}

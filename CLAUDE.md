@@ -13,11 +13,11 @@ The game is split into two connected layers: **nation management** and **war man
 
 ## Reference games (what to take, what to leave)
 
-| Game | Take | Leave |
-|---|---|---|
-| Polytopia | Turn-based flow, readable combat, small clear maps | Thin "unlock" tech tree |
-| Suzerain | Decisions through people (ministers, factions, rival leaders); delayed consequences | Linear authored story |
-| HOI4 | War tied to economy and logistics | Micromanagement, war-only focus, complexity |
+| Game      | Take                                                                                | Leave                                       |
+| --------- | ----------------------------------------------------------------------------------- | ------------------------------------------- |
+| Polytopia | Turn-based flow, readable combat, small clear maps                                  | Thin "unlock" tech tree                     |
+| Suzerain  | Decisions through people (ministers, factions, rival leaders); delayed consequences | Linear authored story                       |
+| HOI4      | War tied to economy and logistics                                                   | Micromanagement, war-only focus, complexity |
 
 Other worth studying: Twilight Struggle (card-driven geopolitics), Democracy 4
 (policies rippling through voter groups), Diplomacy board game (negotiation core).
@@ -57,6 +57,7 @@ Avoid two disconnected games sharing a screen.
 ## Resource model (agreed in principle; numbers and details open)
 
 ### Core national resources
+
 - **Treasury:** money; pays for armies, policies, bribes, everything.
 - **Industry:** production capacity, split civilian/military (more equipment = weaker economy).
   Depends on raw resources (below).
@@ -69,6 +70,7 @@ Avoid two disconnected games sharing a screen.
   regional groups), each with its own approval and power.
 
 ### War <-> politics links
+
 - Casualties -> lower war support -> lower stability -> restless factions.
 - War empowers the military faction; a popular general with low loyalty = coup risk
   (Suzerain-style character drama inside wars).
@@ -78,11 +80,13 @@ Avoid two disconnected games sharing a screen.
 - Fronts need supply, which runs on industry and infrastructure.
 
 ### Government type changes the rules
+
 - Democracies: political capital from elections/mandate; war support matters a lot.
 - Authoritarian: political capital via repression; repression hides dissent rather than
   removing it, so pressure builds and erupts suddenly.
 
 ### Raw resources (decided)
+
 - Industry and other systems depend on raw resources located on the map.
 - They regenerate naturally (forests, farmland, fisheries) or are finite and deplete (mines,
   fuel deposits), or are obtained via international trade.
@@ -94,6 +98,7 @@ Avoid two disconnected games sharing a screen.
   import dependence = diplomatic leverage.
 
 ### Ownership: nationalisation / privatisation (decided)
+
 - Sectors/enterprises can be state-owned, private, or mixed, and the player can nationalise
   or privatise them.
 - Nationalisation : direct control of output, profits to treasury, easy
@@ -208,6 +213,7 @@ Avoid two disconnected games sharing a screen.
   disasters, event chains).
 
 ### Losing power (decided)
+
 - **Voted out:** optionally continue as the **opposition leader**; the rest of the world is
   simulated meanwhile, likely at a faster pace, until the player can return to power.
   (Opposition gameplay needs its own design: campaigning, parliamentary votes, coalitions,
@@ -244,6 +250,7 @@ Avoid two disconnected games sharing a screen.
   **Most extreme outcome: full annexation**, followed by dealing with leftover resistance.
 
 ### Nuclear weapons (decided: full deterrence AND possible use)
+
 - Owning nukes changes how others treat you (deterrence); using them is possible.
 - Developing them is a long, expensive programme needing tech and resources
   (e.g. uranium); others may detect it through intelligence.
@@ -270,6 +277,7 @@ Avoid two disconnected games sharing a screen.
 - Desktop-first: mouse, keyboard, hotkeys.
 
 ### Newspaper
+
 - Lives in its **own tab** (side), with a **world / domestic switch**. No headline ticker.
 - **World paper:** one page, issued regularly, with a few stories from a couple of countries.
 - **Domestic paper:** same format, about the player's own country (citizen perspective).
@@ -277,6 +285,7 @@ Avoid two disconnected games sharing a screen.
   Both papers keep a **typewritten look** throughout the game.
 
 ### Visual style
+
 - **Map has a "paper" feel** (cartographic, printed-map look).
 - **Memos, pamphlets and notes from characters** change with the era: hand- or typewritten
   early on, switching to computer messages around the 1980s-90s.
@@ -304,6 +313,7 @@ Avoid two disconnected games sharing a screen.
 ## World generation (decided pipeline)
 
 Each step feeds the next; all seeded and deterministic.
+
 1. **Terrain:** heightmap (noise, optionally plate-tectonics-like), continents/islands; settings
    for world size, land ratio, continent count.
 2. **Climate:** temperature from latitude and elevation, rainfall, rivers flowing downhill.
@@ -319,13 +329,16 @@ Each step feeds the next; all seeded and deterministic.
 9. **Backstory simulation:** a few simplified decades run before the start, generating grudges,
    claims, alliances, and borders that don't match cultures.
 10. **Era setup:** tech level, government types and ideologies fitting the chosen start year.
+
 - Settings: seed, map size, number of nations, start year; maybe world tension/chaos level.
 
 ### New-game flow (decided)
+
 1. **Generate the world**, and regenerate until the player likes it.
 2. **Pick a spot on the map** for the player's country.
 3. **Customise the country** (name, government type, political titles, flag, etc.), with
    **auto-generate options** for each item.
+
 - **Picking a spot = taking over a whole generated nation** (decided). Starting size and power
   (great power vs small state) follow from the choice and act as a second difficulty lever.
 - Possible much-later expansion: starting as a breakaway/separated region of an existing nation.
@@ -389,6 +402,7 @@ testable from the command line, with no reliance on a visual editor.
 Target complexity: well below HOI4, but still deep (not a casual game).
 
 Stack:
+
 1. **TypeScript, web** (CHOSEN): sim core in plain TS; map in PixiJS (2D) or Three.js;
    UI panels in React or similar. Strong for UI-heavy strategy games, runs anywhere, can be
    packaged as a desktop app later (Tauri/Electron). Performance plan: simulation in a Web Worker;
@@ -396,7 +410,7 @@ Stack:
    port hot spots (AI, pathfinding) to Rust→WASM only if profiling demands it.
    Map rendering: province-ID texture + shader (Paradox-style) for borders, owners, fronts.
    Claude Code can screenshot the browser (Playwright) to check its own visual work.
-Rejected alternatives:
+   Rejected alternatives:
 2. **Godot 4 with C#**: only worth it if the game later wants a rich 3D world (terrain, lighting,
    animated units). With a front-based war layer, war visuals are map overlays, so little gain;
    weaker for dense UI, harder for Claude Code to visually check.
@@ -454,7 +468,7 @@ Rejected alternatives:
   Vitest, ESLint purity rules. Headless sim core: seeded xoshiro128** RNG, serialisable GameState,
   day/week tick (default day, start 1946-01-01), placeholder economy/factions/trade/tension, utility
   AI with logged reasons, canonical-JSON save/load and state hashing, CLI (`pnpm sim -- --seed 42
-  --nations 8 --years 50`). All numbers are placeholders in data/*.json. Details in docs/sim-core.md.
+--nations 8 --years 50`). All numbers are placeholders in data/*.json. Details in docs/sim-core.md.
 - 2026-12-13: Map representation decided: province graph (Luka). Default 6 nations, about 75
   provinces. World generation stages 1-6 built (terrain, climate, biomes, raw resources, cities,
   provinces) with validation and an SVG preview (`pnpm world -- --seed 42`); see docs/worldgen.md.
@@ -518,3 +532,4 @@ Rejected alternatives:
 - 2026-12-15: Monthly pulse built (placeholder numbers): 17 small minor events in data/events.json (11 everyday, 6 minister proposals per ministry, free to decline) add roughly one thing to read or decide per nation per month; the domestic paper reacts to recent events (`recentEvent`), varies its order and adds an ordinary-life filler. No save schema change. See docs/events.md, docs/newspaper.md.
 - 2026-12-15: Coup rework built (placeholder numbers; Luka asked that coups stop coming out of nowhere and confirmed a failed attempt is survivable): the yearly risk (stability, unhappy military, tenure, fatigue, generals, interior minister) now starts a visible conspiracy that grumbles (rumours in the domestic paper) for at least 3 months, then plots (inbox warning, naming the plotter if the interior minister or intelligence chief is good enough) for at least 3 more, and only then attempts. A failed attempt is survived at a stability and military-approval cost; a successful one still ends the game for the player. Counter-measures `counterCoup`: arrest, appease, sweep. Risk meter with hover breakdown in the Cabinet and Military panels. AI nations use the same model with newspaper build-up. Save schema v36. See docs/coups.md.
 - 2026-12-15: Map look part A built (web only, no sim change): the land is drawn by a WebGL2 shader (rugged crisp outlines, hairline province borders dashed when occupied, flag-filled nations on the Political layer, hatched border band, relief and grain, hover = full hatch, darker band and a big italic nation name). City dot sizes and the capital star, province names in the hover card, sharp text at any zoom, sea names and waves, legends and rivers follow in part B. See docs/web.md.
+- 2026-12-15: Construction takes time and gets a map tool (placeholder numbers; Luka approved the plan): building a farm, mine or factory level is paid up front and then takes time depending on the level (about 1 month, half a year, a year for levels 1 to 3), one project per province and a few at once (slots grow with civilian industry), a little faster with infrastructure spending; projects pause under occupation or rebels, can be cancelled for half the price, and the AI uses the same queue. The bottom bar's Construction button opens a map tool: provinces shaded by expected return, progress rings, hover-card cost and build time, click to build, a tool bar with the queue; the old table is one click away. Save schema v37. See docs/economy-depth.md.

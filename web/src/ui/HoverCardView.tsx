@@ -11,6 +11,8 @@ interface Props {
   mode: MapMode;
   province: number;
   yours: number | null;
+  /** Lines from the active map tool, shown below the province lines. */
+  extra?: [string, string][] | null;
   /** Pointer position inside the map area, in CSS px. */
   x: number;
   y: number;
@@ -20,7 +22,7 @@ interface Props {
 const DELAY_MS = 300;
 
 /** The small info card near the cursor: nation, the hovered layer's numbers, and the province. */
-export function HoverCardView({ snap, map, mode, province, yours, x, y }: Props) {
+export function HoverCardView({ snap, map, mode, province, yours, extra = null, x, y }: Props) {
   const [shown, setShown] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -64,6 +66,16 @@ export function HoverCardView({ snap, map, mode, province, yours, x, y }: Props)
         <div className="hc-rows hc-foot">
           {card.footer.map(([k, v]) => (
             <div key={k}>
+              <span className="k">{k}</span>
+              <span className="v">{v}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {extra && extra.length > 0 && (
+        <div className="hc-rows hc-foot" data-testid="hover-extra">
+          {extra.map(([k, v]) => (
+            <div key={`${k}-${v}`}>
               <span className="k">{k}</span>
               <span className="v">{v}</span>
             </div>

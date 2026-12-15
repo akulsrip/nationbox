@@ -153,7 +153,15 @@ export {
   economyStateShare,
   LEVELS as OWNERSHIP_LEVELS,
 } from './systems/ownership';
-export { buildCost, cannotBuild, buildingUpkeep } from './systems/construction';
+export {
+  buildCost,
+  buildDays,
+  buildReturn,
+  buildSlots,
+  buildSpeed,
+  cannotBuild,
+  buildingUpkeep,
+} from './systems/construction';
 export { BUILDINGS, SECTORS, CLASSES } from './state/types';
 export { affinity, ideologyDef, pickIdeology } from './systems/ideology';
 export { provinceLiving, classTargets } from './systems/population';

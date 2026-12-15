@@ -29,7 +29,7 @@ import {
 import { cannotRun, runOperation, setIntel } from '../systems/intel';
 import { cannotIssue, issueDecree } from '../systems/decrees';
 import { issueBonds, optionBlocked, repayBonds } from '../systems/debt';
-import { build } from '../systems/construction';
+import { build, cancelBuild } from '../systems/construction';
 import { setOwnership } from '../systems/ownership';
 import { answerPactOffer } from '../systems/offers';
 import { applyOppositionAction } from '../systems/opposition';
@@ -243,6 +243,8 @@ export function applyAction(state: GameState, action: Action, content: Content):
     }
     case 'build':
       return build(state, nation, action.province, action.kind, content);
+    case 'cancelBuild':
+      return cancelBuild(nation, action.province, content);
     case 'answerOffer':
       return answerPactOffer(state, nation, action.uid, action.accept, content);
     case 'setOwnership':
