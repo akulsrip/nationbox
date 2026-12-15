@@ -53,7 +53,7 @@ Balance: 8 seeds, 50 years, 0 rejected actions, same misses as before (zero-trea
 
 `build` no longer adds the level at once. The price is paid up front and a project joins `nation.construction` (`province`, `kind`, `progress`, `total` in days, `paid`). Rules (`systems/construction.ts`, numbers in `balance.resources.construction`, all PLACEHOLDERS):
 
-- Build time is `buildDays[kind] x (level + 1)` days (farm 180, mine 270, factory 365 for the first level).
+- Build time depends on the level being built, not the kind: about a month for level 1, half a year for level 2, a year for level 3 (`buildDays` first/middle/last; other `maxLevel` values interpolate).
 - One project per province; at most `1 + floor(civilian industry / slotPerIndustry)` at once (`buildSlots`).
 - The infrastructure budget share speeds work up to +25% (`buildSpeed`).
 - Projects pause while the province is occupied or held by rebels, vanish if it is lost, and add the level (and its upkeep) when done.

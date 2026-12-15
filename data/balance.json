@@ -141,9 +141,9 @@
       "aiSpendShare": 0.15,
       "aiReserveYears": 0.6,
       "buildDays": {
-        "farm": 180,
-        "mine": 270,
-        "factory": 365
+        "first": 30,
+        "middle": 180,
+        "last": 365
       },
       "slotPerIndustry": 15,
       "infraSpeedFull": 0.4,

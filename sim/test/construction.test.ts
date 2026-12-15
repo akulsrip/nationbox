@@ -137,10 +137,10 @@ describe('construction takes time', () => {
   it('finishes after its build time and starts upkeep only then', () => {
     const { s, n, id } = start();
     let state = send(s, n, id, 'farm').state;
-    expect(nationOf(state, n.id).construction[0]?.total).toBe(c.buildDays.farm);
-    for (let i = 0; i < 100; i++) state = tick(state).state;
+    expect(nationOf(state, n.id).construction[0]?.total).toBe(c.buildDays.first);
+    for (let i = 0; i < 10; i++) state = tick(state).state;
     expect(state.provinceState[id]?.build.farm).toBe(0);
-    for (let i = 0; i < c.buildDays.farm; i++) state = tick(state).state;
+    for (let i = 0; i < c.buildDays.first; i++) state = tick(state).state;
     expect(state.provinceState[id]?.build.farm).toBe(1);
     expect(nationOf(state, n.id).construction).toHaveLength(0);
   });

@@ -71,8 +71,15 @@ export function buildDays(
   kind: BuildingKind,
   content: Content,
 ): number {
+  const c = content.balance.resources.construction;
   const level = state.provinceState[province]?.build[kind] ?? 0;
-  return content.balance.resources.construction.buildDays[kind] * (level + 1);
+  // Time depends on the level being built, not the kind: lowest ~a month, middle ~half a year,
+  // top ~a year. Other maxLevel values interpolate along the same three points.
+  const f = c.maxLevel > 1 ? Math.min(1, level / (c.maxLevel - 1)) : 0;
+  const { first, middle, last } = c.buildDays;
+  const days =
+    f <= 0.5 ? first + (middle - first) * (f / 0.5) : middle + (last - middle) * ((f - 0.5) / 0.5);
+  return Math.round(days);
 }
 
 /** Work speed: infrastructure spending speeds building up to a limit. */
