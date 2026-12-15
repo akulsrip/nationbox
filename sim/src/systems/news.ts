@@ -336,7 +336,7 @@ export interface DomesticPaper {
   stories: DomesticStory[];
 }
 
-function whenHolds(w: DomesticWhen, nation: Nation, state: GameState): boolean {
+function whenHolds(w: DomesticWhen, nation: Nation, state: GameState, content: Content): boolean {
   const food = nation.lastTick.resources.satisfaction.food;
   const workers = nation.factions.find((f) => f.id === 'workers')?.approval ?? 0.5;
   const atWar = state.wars.some((x) => x.attacker === nation.id || x.defender === nation.id);
@@ -352,6 +352,14 @@ function whenHolds(w: DomesticWhen, nation: Nation, state: GameState): boolean {
   if (w.taxAbove !== undefined && nation.policy.taxRate <= w.taxAbove) return false;
   if (w.workersBelow !== undefined && workers >= w.workersBelow) return false;
   const cl = nation.pop.classes;
+  if (w.recentEvent !== undefined) {
+    const since = state.tick - 2 * issueTicks(state, content);
+    const ev = nation.events;
+    const seen =
+      ev.pending.some((p) => p.template === w.recentEvent && p.since >= since) ||
+      ev.history.some((h) => h.template === w.recentEvent && h.tick >= since);
+    if (!seen) return false;
+  }
   if (w.workersLivingBelow !== undefined && cl.workers.living >= w.workersLivingBelow) return false;
   if (w.farmersLivingBelow !== undefined && cl.farmers.living >= w.farmersLivingBelow) return false;
   if (w.middleLivingBelow !== undefined && cl.middle.living >= w.middleLivingBelow) return false;
@@ -375,13 +383,22 @@ export function domesticPaper(
   const level = propagandaRunning(nation) ? 0 : Math.min(2, Math.max(0, pressLevel(nation)));
   const press = level === 2 ? 'free' : level === 1 ? 'licensed' : 'state';
   const stories: DomesticStory[] = [];
-  const matching = content.newspaper.domestic.filter((d) => whenHolds(d.when, nation, state));
-  // Specific stories first; the "ordinary week" filler (no conditions) only if nothing else fits.
-  const specific = matching.filter((d) => Object.keys(d.when).length > 0);
-  const chosen = specific.length > 0 ? specific : matching;
+  const matching = content.newspaper.domestic.filter((d) =>
+    whenHolds(d.when, nation, state, content),
+  );
+  // Specific stories first, in a varying order; one ordinary-life filler (no conditions) rounds
+  // the page off when there is room, and carries it alone when nothing else fits.
+  const specific = shuffled(
+    matching.filter((d) => Object.keys(d.when).length > 0),
+    rng,
+  );
+  const filler = matching.filter((d) => Object.keys(d.when).length === 0);
   const pamphlets = leaks(nation, level, rng, content);
   const room = Math.max(1, b.domesticMax - pamphlets.length);
-  for (const d of chosen.slice(0, room)) {
+  const chosen = specific.slice(0, room);
+  if (filler.length > 0 && (chosen.length === 0 || (chosen.length < room && rng.next() < 0.6)))
+    chosen.push(rng.pick(filler));
+  for (const d of chosen) {
     const useState = level === 0 || (level === 1 && rng.next() < b.licensedStateChance);
     const text: StoryText = useState ? d.state : d.honest;
     stories.push({
@@ -392,6 +409,15 @@ export function domesticPaper(
   }
   stories.push(...pamphlets);
   return { issue, press, stories };
+}
+
+function shuffled<T>(items: readonly T[], rng: Rng): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [out[i], out[j]] = [out[j] as T, out[i] as T];
+  }
+  return out;
 }
 
 function leaks(nation: Nation, level: number, rng: Rng, content: Content): DomesticStory[] {

@@ -742,6 +742,659 @@
           }
         }
       ]
+    },
+    {
+      "id": "tradeFair",
+      "title": "Trade fair",
+      "text": "Merchants ask the government to host a trade fair in the capital.",
+      "severity": "minor",
+      "chancePerYear": 0.9,
+      "cooldownYears": 0.5,
+      "when": {
+        "stabilityAbove": 0.35
+      },
+      "options": [
+        {
+          "id": "host",
+          "label": "Host it in style",
+          "text": "A grand fair draws buyers and goodwill.",
+          "cost": 1,
+          "effects": {
+            "treasuryYears": -0.007,
+            "approval": {
+              "business": 0.05
+            },
+            "stability": 0.01
+          }
+        },
+        {
+          "id": "modest",
+          "label": "Keep it modest",
+          "text": "A small fair at little cost.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "business": 0.02
+            }
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "mayorsDispute",
+      "title": "Mayors quarrel over funds",
+      "text": "The mayors of two big cities each claim the same grant.",
+      "severity": "minor",
+      "chancePerYear": 0.9,
+      "cooldownYears": 0.5,
+      "when": {},
+      "options": [
+        {
+          "id": "capital",
+          "label": "Back the capital",
+          "text": "The capital gets the money.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "regional": -0.04,
+              "business": 0.02
+            }
+          }
+        },
+        {
+          "id": "provinces",
+          "label": "Back the provinces",
+          "text": "The provinces get the money.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "regional": 0.04,
+              "business": -0.02
+            }
+          }
+        },
+        {
+          "id": "split",
+          "label": "Split it",
+          "text": "Nobody is happy, nobody is furious.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.007
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "hostileEditorial",
+      "title": "Hostile editorial",
+      "text": "A widely read paper attacks the government's record.",
+      "severity": "minor",
+      "chancePerYear": 0.9,
+      "cooldownYears": 0.5,
+      "when": {
+        "stabilityBelow": 0.65
+      },
+      "options": [
+        {
+          "id": "answer",
+          "label": "Answer in print",
+          "text": "A public reply wins back some readers.",
+          "cost": 1,
+          "effects": {
+            "approval": {
+              "all": 0.01
+            }
+          }
+        },
+        {
+          "id": "ignore",
+          "label": "Ignore it",
+          "text": "Editorials fade.",
+          "cost": 0,
+          "effects": {
+            "stability": -0.005
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "unionDrive",
+      "title": "Union drive",
+      "text": "Factory workers organise and ask the government to recognise their union.",
+      "severity": "minor",
+      "chancePerYear": 0.8,
+      "cooldownYears": 0.75,
+      "when": {
+        "workersApprovalBelow": 0.7
+      },
+      "options": [
+        {
+          "id": "recognise",
+          "label": "Recognise the union",
+          "text": "Workers cheer, owners grumble.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "workers": 0.05,
+              "business": -0.03
+            }
+          }
+        },
+        {
+          "id": "stall",
+          "label": "Stall for time",
+          "text": "Promise a study, do nothing.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "workers": -0.02
+            }
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "bridgeOpening",
+      "title": "New bridge opens",
+      "text": "A long-awaited bridge is ready to open.",
+      "severity": "minor",
+      "chancePerYear": 0.8,
+      "cooldownYears": 0.75,
+      "when": {
+        "stabilityAbove": 0.3
+      },
+      "options": [
+        {
+          "id": "ceremony",
+          "label": "Hold a ceremony",
+          "text": "Ribbons, speeches and a crowd.",
+          "cost": 1,
+          "effects": {
+            "stability": 0.02
+          }
+        },
+        {
+          "id": "quiet",
+          "label": "Open it quietly",
+          "text": "Let people simply use it.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": 0.01
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "universityPetition",
+      "title": "Universities ask for funds",
+      "text": "Rectors petition for money for laboratories and libraries.",
+      "severity": "minor",
+      "chancePerYear": 0.8,
+      "cooldownYears": 0.75,
+      "when": {},
+      "options": [
+        {
+          "id": "fund",
+          "label": "Fund them",
+          "text": "A modest grant for science.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.0105,
+            "approval": {
+              "ideological": 0.03
+            }
+          }
+        },
+        {
+          "id": "refuse",
+          "label": "Politely refuse",
+          "text": "Not this year.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "ideological": -0.02
+            }
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "ruralPetition",
+      "title": "Villages petition for roads",
+      "text": "Delegations from the countryside ask for roads and schools.",
+      "severity": "minor",
+      "chancePerYear": 0.8,
+      "cooldownYears": 0.75,
+      "when": {},
+      "options": [
+        {
+          "id": "build",
+          "label": "Promise roads",
+          "text": "A visible gesture toward the provinces.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.0105,
+            "approval": {
+              "regional": 0.05
+            }
+          }
+        },
+        {
+          "id": "later",
+          "label": "Promise a study",
+          "text": "Nothing happens for now.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "regional": -0.02
+            }
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "borderIncident",
+      "title": "Border incident",
+      "text": "A patrol exchanges shots with a neighbour's guards; nobody is hurt.",
+      "severity": "minor",
+      "chancePerYear": 0.8,
+      "cooldownYears": 0.75,
+      "when": {
+        "atWar": false
+      },
+      "options": [
+        {
+          "id": "protest",
+          "label": "Send a protest note",
+          "text": "Stern words from the capital.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "military": 0.02
+            }
+          },
+          "default": true
+        },
+        {
+          "id": "reinforce",
+          "label": "Reinforce the border",
+          "text": "Troops move up.",
+          "cost": 1,
+          "effects": {
+            "treasuryYears": -0.007,
+            "approval": {
+              "military": 0.04
+            }
+          }
+        },
+        {
+          "id": "hush",
+          "label": "Hush it up",
+          "text": "Nothing happened.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "military": -0.03
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "anniversaryParade",
+      "title": "Anniversary parade",
+      "text": "The army proposes a parade for the national anniversary.",
+      "severity": "minor",
+      "chancePerYear": 0.8,
+      "cooldownYears": 1.0,
+      "when": {},
+      "options": [
+        {
+          "id": "parade",
+          "label": "Hold the parade",
+          "text": "Flags, bands and marching boots.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.007,
+            "approval": {
+              "military": 0.04
+            },
+            "stability": 0.01
+          }
+        },
+        {
+          "id": "skip",
+          "label": "Skip it",
+          "text": "Save the money.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "military": -0.02
+            }
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "charityDrive",
+      "title": "Charity drive",
+      "text": "Churches and clubs start a collection for the poor.",
+      "severity": "minor",
+      "chancePerYear": 0.8,
+      "cooldownYears": 0.75,
+      "when": {},
+      "options": [
+        {
+          "id": "join",
+          "label": "Lend your name",
+          "text": "The government joins the drive.",
+          "cost": 0,
+          "effects": {
+            "stability": 0.01,
+            "approval": {
+              "ideological": 0.02
+            }
+          }
+        },
+        {
+          "id": "watch",
+          "label": "Stay out of it",
+          "text": "Not the state's business.",
+          "cost": 0,
+          "effects": {},
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "factoryFire",
+      "title": "Factory fire",
+      "text": "A fire in a large factory kills several workers.",
+      "severity": "minor",
+      "chancePerYear": 0.6,
+      "cooldownYears": 1.0,
+      "when": {},
+      "options": [
+        {
+          "id": "inquiry",
+          "label": "Open an inquiry",
+          "text": "Inspectors are sent in.",
+          "cost": 1,
+          "effects": {
+            "treasuryYears": -0.007,
+            "approval": {
+              "workers": 0.04,
+              "business": -0.03
+            }
+          }
+        },
+        {
+          "id": "minor",
+          "label": "Call it an accident",
+          "text": "Blame the owners' bad luck.",
+          "cost": 0,
+          "effects": {
+            "approval": {
+              "workers": -0.03
+            },
+            "modifier": {
+              "label": "Factory fire",
+              "years": 0.25,
+              "output": -0.01
+            }
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "coldWinter",
+      "title": "Hard winter",
+      "text": "A bitter cold snap strains fuel and food supplies.",
+      "severity": "minor",
+      "chancePerYear": 0.6,
+      "cooldownYears": 1.0,
+      "when": {},
+      "options": [
+        {
+          "id": "relief",
+          "label": "Open relief stores",
+          "text": "Spend to see people through.",
+          "cost": 0,
+          "effects": {
+            "treasuryYears": -0.014,
+            "stability": 0.01
+          }
+        },
+        {
+          "id": "endure",
+          "label": "Let people cope",
+          "text": "Prices climb, tempers shorten.",
+          "cost": 0,
+          "effects": {
+            "modifier": {
+              "label": "Hard winter",
+              "years": 0.25,
+              "output": -0.01,
+              "stability": -0.01
+            }
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "proposalFinance",
+      "title": "Finance minister's proposal",
+      "text": "The finance minister proposes a tax-collection reform to close loopholes.",
+      "severity": "minor",
+      "chancePerYear": 1.0,
+      "cooldownYears": 0.75,
+      "when": {},
+      "options": [
+        {
+          "id": "accept",
+          "label": "Approve it",
+          "text": "Collection improves, business grumbles.",
+          "cost": 1,
+          "effects": {
+            "treasuryYears": 0.04,
+            "approval": {
+              "business": -0.03
+            }
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Decline",
+          "text": "Not now.",
+          "cost": 0,
+          "effects": {},
+          "default": true
+        }
+      ],
+      "target": {
+        "ministry": "finance"
+      }
+    },
+    {
+      "id": "proposalInterior",
+      "title": "Interior minister's proposal",
+      "text": "The interior minister wants more police on city streets.",
+      "severity": "minor",
+      "chancePerYear": 1.0,
+      "cooldownYears": 0.75,
+      "when": {},
+      "options": [
+        {
+          "id": "accept",
+          "label": "Approve it",
+          "text": "Crime falls and people feel watched.",
+          "cost": 1,
+          "effects": {
+            "stability": 0.015,
+            "approval": {
+              "workers": -0.02
+            }
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Decline",
+          "text": "Not now.",
+          "cost": 0,
+          "effects": {},
+          "default": true
+        }
+      ],
+      "target": {
+        "ministry": "interior"
+      }
+    },
+    {
+      "id": "proposalForeign",
+      "title": "Foreign minister's proposal",
+      "text": "The foreign minister proposes a goodwill tour of neighbouring capitals.",
+      "severity": "minor",
+      "chancePerYear": 1.0,
+      "cooldownYears": 0.75,
+      "when": {},
+      "options": [
+        {
+          "id": "accept",
+          "label": "Approve it",
+          "text": "A round of visits and toasts.",
+          "cost": 1,
+          "effects": {
+            "treasuryYears": -0.0035,
+            "approval": {
+              "ideological": 0.03
+            }
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Decline",
+          "text": "Not now.",
+          "cost": 0,
+          "effects": {},
+          "default": true
+        }
+      ],
+      "target": {
+        "ministry": "foreign"
+      }
+    },
+    {
+      "id": "proposalDefence",
+      "title": "Defence minister's proposal",
+      "text": "The defence minister asks for a round of exercises and new barracks.",
+      "severity": "minor",
+      "chancePerYear": 1.0,
+      "cooldownYears": 0.75,
+      "when": {},
+      "options": [
+        {
+          "id": "accept",
+          "label": "Approve it",
+          "text": "The officers are pleased.",
+          "cost": 1,
+          "effects": {
+            "treasuryYears": -0.0105,
+            "approval": {
+              "military": 0.05
+            }
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Decline",
+          "text": "Not now.",
+          "cost": 0,
+          "effects": {},
+          "default": true
+        }
+      ],
+      "target": {
+        "ministry": "defence"
+      }
+    },
+    {
+      "id": "proposalIndustry",
+      "title": "Industry minister's proposal",
+      "text": "The industry minister proposes tax breaks for new factories.",
+      "severity": "minor",
+      "chancePerYear": 1.0,
+      "cooldownYears": 0.75,
+      "when": {},
+      "options": [
+        {
+          "id": "accept",
+          "label": "Approve it",
+          "text": "Investment follows, revenue dips.",
+          "cost": 1,
+          "effects": {
+            "treasuryYears": -0.007,
+            "civilianIndustry": 0.01,
+            "approval": {
+              "business": 0.04
+            }
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Decline",
+          "text": "Not now.",
+          "cost": 0,
+          "effects": {},
+          "default": true
+        }
+      ],
+      "target": {
+        "ministry": "industry"
+      }
+    },
+    {
+      "id": "proposalIntelligence",
+      "title": "Intelligence chief's memo",
+      "text": "The intelligence chief asks for a quiet bonus for informants.",
+      "severity": "minor",
+      "chancePerYear": 0.8,
+      "cooldownYears": 0.75,
+      "when": {},
+      "options": [
+        {
+          "id": "accept",
+          "label": "Approve it",
+          "text": "Money buys whispers.",
+          "cost": 1,
+          "effects": {
+            "treasuryYears": -0.0035,
+            "approval": {
+              "military": 0.02
+            }
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Decline",
+          "text": "Not now.",
+          "cost": 0,
+          "effects": {},
+          "default": true
+        }
+      ],
+      "target": {
+        "ministry": "intelligence"
+      }
     }
   ]
 }

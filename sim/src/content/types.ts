@@ -291,6 +291,8 @@ export interface DomesticWhen {
   atWar?: boolean;
   taxAbove?: number;
   workersBelow?: number;
+  /** This event template came up (or was resolved) within the last two issues. */
+  recentEvent?: string;
 }
 
 /** Story templates (data/newspaper.json). */

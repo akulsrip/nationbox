@@ -165,6 +165,27 @@ describe('domestic paper', () => {
     expect(censored.stories.some((s) => s.headline === 'Harvest plan on track')).toBe(true);
   });
 
+  it('a recent event shows up in the domestic paper, and the pages vary by issue', () => {
+    const state = makeWorld(3);
+    const n = state.nations[0]!;
+    n.laws.pressFreedom.level = 2;
+    n.events.history.push({
+      template: 'coldWinter',
+      tick: state.tick,
+      option: 'relief',
+      auto: false,
+      ministerName: null,
+    });
+    const paper = domesticPaper(state, n, 5, defaultContent);
+    expect(paper.stories.some((s) => s.headline.startsWith('A cold winter'))).toBe(true);
+    n.events.history = [];
+    const headlines = new Set<string>();
+    for (let issue = 0; issue < 30; issue++)
+      for (const s of domesticPaper(state, n, issue, defaultContent).stories)
+        headlines.add(s.headline);
+    expect(headlines.size).toBeGreaterThan(4);
+  });
+
   it('under censorship angry factions leak pamphlets; a free press has none', () => {
     const state = makeWorld(3);
     const n = state.nations[0]!;

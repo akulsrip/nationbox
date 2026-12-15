@@ -11,9 +11,13 @@ All numbers are placeholders (`data/events.json`, `balance.events` in `data/bala
 - **Scandals:** firing a scandalous minister costs 1 political capital instead of the normal 8. Blaming a minister for a disaster is free of the scandal discount and carries the delayed risk.
 - Active modifiers are folded into the law-effects total (`lawEffects.output`, `lawEffects.stability`) until they expire.
 
-## Starter set (12)
+## Starter set (12, plus the monthly pulse below)
 
 strike, flood, earthquake, famine, minister scandal, minister affair, corruption leak, scapegoat backlash, student protests, bumper harvest, officers grumble, regional rallies.
+
+## Monthly pulse (placeholder numbers)
+
+So that something happens every in-game month, 17 small minor events were added: 11 everyday ones (trade fair, mayors' dispute, hostile editorial, union drive, bridge opening, university and rural petitions, border incident, anniversary parade, charity drive, factory fire, hard winter) and 6 **minister proposals** (`proposalFinance`, `...Interior`, `...Foreign`, `...Defence`, `...Industry`, `...Intelligence`, each targeting that ministry's minister). All wait in the inbox without pausing, cost 0 to 1 political capital, and have small effects (about 1 to 5 points of faction approval, up to 4% of a year's revenue); the default (decline or do the cheap thing) is free. Across a nation the new templates add roughly one event a month. The domestic paper reacts too: `recentEvent` story conditions (an event came up or was resolved within two issues), shuffled order, and one ordinary-life filler story per page when there is room (see docs/newspaper.md).
 
 ## Web
 
