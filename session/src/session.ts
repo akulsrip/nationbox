@@ -1,6 +1,7 @@
 import {
   applyActions,
   createWorld,
+  gameOverOf,
   defaultContent,
   formatDate,
   stepWithAi,
@@ -555,8 +556,7 @@ export class GameSession {
   /** The player's rule ended. Single-player keeps the seat (the page shows game over); multiplayer frees it. */
   private fall(p: Player): boolean {
     if (!this.state || !p.nationId) return false;
-    const over = this.state.gameOver;
-    p.fallen = over && over.nationId === p.nationId ? over : null;
+    p.fallen = gameOverOf(this.state, p.nationId);
     if (this.mode === 'single') return false;
     const n = this.state.nations.find((x) => x.id === p.nationId);
     if (n && !n.aiControlled) this.state = withAi(this.state, p.nationId, true);

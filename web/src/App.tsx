@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatDate } from '@nationbox/sim';
+import { formatDate, gameOverOf, oppositionOf } from '@nationbox/sim';
 import { MapView } from './map/MapView';
 import { ownersOf } from './map/palette';
 import type { MapMode } from './map/palette';
@@ -100,7 +100,8 @@ export function App() {
   }, []);
 
   // Voted out: the world runs fast until the next election (the clock still stops at the big moments).
-  const inOpposition = (snap?.opposition ?? null) !== null;
+  const yourId = snap && yours !== null ? (snap.nations[yours]?.id ?? null) : null;
+  const inOpposition = !!snap && !!yourId && oppositionOf(snap, yourId) !== null;
   const wasOpposition = useRef(false);
   useEffect(() => {
     if (inOpposition && !wasOpposition.current) sim.setSpeed(4);
@@ -127,6 +128,7 @@ export function App() {
       : -1;
   const candidate = snap && owner >= 0 ? (snap.nations[owner] ?? null) : null;
   const nation = snap && yours !== null ? (snap.nations[yours] ?? null) : null;
+  const fall = snap && nation ? gameOverOf(snap, nation.id) : null;
 
   return (
     <div className="app">
@@ -189,12 +191,12 @@ export function App() {
           </div>
         )}
         {sim.error && <div className="notice error">{sim.error}</div>}
-        {snap?.gameOver && nation && snap.gameOver.nationId === nation.id && !watching && (
+        {fall && nation && !watching && (
           <div className="gameover" data-testid="gameover">
             <div className="card">
-              <h2>{snap.gameOver.cause === 'coup' ? 'Overthrown' : 'Assassinated'}</h2>
+              <h2>{fall.cause === 'coup' ? 'Overthrown' : 'Assassinated'}</h2>
               <p>
-                {snap.gameOver.cause === 'coup'
+                {fall.cause === 'coup'
                   ? `The army has seized power in ${nation.name}. Your rule is over.`
                   : `You were killed in an attack. Your rule over ${nation.name} is over.`}
               </p>
@@ -219,7 +221,7 @@ export function App() {
       </main>
       {nation && (
         <BottomBar
-          opposition={(snap?.opposition ?? null) !== null}
+          opposition={inOpposition}
           open={panel}
           setOpen={setPanel}
           pendingEvents={nation.events.pending.length}

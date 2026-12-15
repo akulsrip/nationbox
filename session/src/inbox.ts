@@ -1,4 +1,4 @@
-import { defaultContent, eventTemplate, formatDate } from '@nationbox/sim';
+import { defaultContent, eventTemplate, formatDate, oppositionOf } from '@nationbox/sim';
 import type { Content, GameState, TickEvent } from '@nationbox/sim';
 import type { InboxItem } from './protocol';
 
@@ -57,16 +57,21 @@ export function inboxFor(
     }
   }
 
+  // A fall recorded this tick for this nation (game over for its human ruler).
+  const newFall = nationId
+    ? (next.gameOvers.slice(prev.gameOvers.length).find((g) => g.nationId === nationId) ?? null)
+    : null;
+
   if (nationId) {
     // Opposition play: losing or winning an election, and scandals in the government.
-    const oppNow = next.opposition?.nationId === nationId ? next.opposition : null;
-    const oppBefore = prev.opposition?.nationId === nationId ? prev.opposition : null;
+    const oppNow = oppositionOf(next, nationId);
+    const oppBefore = oppositionOf(prev, nationId);
     const place = nameOf(nationId);
     if (!oppBefore && oppNow) {
       const text = `You lost the election. You now lead the opposition in ${place}: build support and win the next one.`;
       items.push({ date, text, major: true });
       pauseReason = text;
-    } else if (oppBefore && !oppNow && !next.gameOver) {
+    } else if (oppBefore && !oppNow && !newFall) {
       const text = `You won the election and are back in office in ${place}.`;
       items.push({ date, text, major: true });
       pauseReason = text;
@@ -91,11 +96,10 @@ export function inboxFor(
     }
   }
 
-  let fell = false;
-  if (nationId && next.gameOver && !prev.gameOver && next.gameOver.nationId === nationId) {
-    fell = true;
+  const fell = newFall !== null;
+  if (newFall) {
     const text =
-      next.gameOver.cause === 'coup'
+      newFall.cause === 'coup'
         ? 'You have been overthrown in a coup. Your rule is over.'
         : 'You have been assassinated. Your rule is over.';
     items.push({ date, text, major: true });

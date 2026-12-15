@@ -13,7 +13,10 @@ export function loadState(text: string): GameState {
   if (typeof data !== 'object' || data === null) throw new Error('Save is not an object');
   const version = (data as { schemaVersion?: unknown }).schemaVersion;
   if (version !== SCHEMA_VERSION) {
-    throw new Error(`Unsupported save version ${String(version)} (expected ${SCHEMA_VERSION})`);
+    throw new Error(
+      `Unsupported save version ${String(version)} (expected ${SCHEMA_VERSION}). ` +
+        'Saves from other versions of the game cannot be loaded; start a new game.',
+    );
   }
   return data as GameState;
 }

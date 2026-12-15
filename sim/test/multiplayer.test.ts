@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import {
+  Rng,
+  applyActions,
+  cloneData,
+  defaultContent,
+  gameOverOf,
+  loadState,
+  oppositionOf,
+  saveState,
+  takeControl,
+  tick,
+} from '../src';
+import type { Content, GameState } from '../src';
+import { updateLeaders } from '../src/systems/leaders';
+import { voteOut } from '../src/systems/opposition';
+import { makeWorld } from './helpers';
+
+/** Two human players: n001 and n002 (multiplayer). */
+function twoHumans(seed = 5): GameState {
+  return cloneData(takeControl(takeControl(makeWorld(seed), 'n001'), 'n002'));
+}
+
+const get = (s: GameState, id: string) => s.nations.find((n) => n.id === id)!;
+
+function withLeaders(patch: Partial<Content['balance']['leaders']>): Content {
+  const c = cloneData(defaultContent);
+  Object.assign(c.balance.leaders, patch);
+  return c;
+}
+
+describe('several human players (per-nation game over and opposition)', () => {
+  it('a coup on one player leaves the other player open to a coup', () => {
+    const s = twoHumans();
+    const coups = withLeaders({ coupBase: 1000, assassinBase: 0 });
+    s.tick += 1;
+    updateLeaders(s, get(s, 'n001'), false, coups);
+    expect(gameOverOf(s, 'n001')).toMatchObject({ cause: 'coup' });
+    expect(get(s, 'n001').aiControlled).toBe(true);
+    expect(gameOverOf(s, 'n002')).toBeNull();
+    s.tick += 1;
+    updateLeaders(s, get(s, 'n002'), false, coups);
+    expect(gameOverOf(s, 'n002')).toMatchObject({ cause: 'coup' });
+    expect(s.gameOvers.map((g) => g.nationId)).toEqual(['n001', 'n002']);
+  });
+
+  it('both players can fall in the same tick', () => {
+    const after = tick(twoHumans(), { actions: [] }, withLeaders({ coupBase: 1000 })).state;
+    expect(gameOverOf(after, 'n001')).not.toBeNull();
+    expect(gameOverOf(after, 'n002')).not.toBeNull();
+  });
+
+  it('after one player falls, the other can still be voted out', () => {
+    const s = twoHumans();
+    s.tick += 1;
+    updateLeaders(s, get(s, 'n001'), false, withLeaders({ coupBase: 1000, assassinBase: 0 }));
+    const b = get(s, 'n002');
+    b.government = 'democracy';
+    b.parliament.mandate = 0;
+    const calm = withLeaders({ coupBase: 0, assassinBase: 0, coupPerLowStability: 0 });
+    calm.balance.generals.coupPerRisk = 0;
+    calm.balance.leaders.coupPerMilitary = 0;
+    calm.balance.leaders.coupPerTenureYear = 0;
+    calm.balance.rebels.coupPerFatigue = 0;
+    for (let i = 0; i < 40 && !oppositionOf(s, 'n002'); i++) {
+      s.tick += 1;
+      updateLeaders(s, b, true, calm);
+    }
+    expect(oppositionOf(s, 'n002')).not.toBeNull();
+    expect(b.aiControlled).toBe(true);
+  });
+
+  it('each voted-out player leads their own opposition', () => {
+    const s = twoHumans();
+    for (const id of ['n001', 'n002']) {
+      get(s, id).government = 'democracy';
+      voteOut(s, get(s, id), Rng.fromSeed('t', 1), defaultContent);
+    }
+    expect(s.oppositions.map((o) => o.nationId)).toEqual(['n001', 'n002']);
+    const before = oppositionOf(s, 'n002')!.politicalCapital;
+    const out = applyActions(s, [{ type: 'campaign', nationId: 'n001' }]);
+    expect(out.outcomes[0]!.ok).toBe(true);
+    expect(oppositionOf(out.state, 'n001')!.politicalCapital).toBeLessThan(before);
+    expect(oppositionOf(out.state, 'n002')!.politicalCapital).toBe(before);
+    expect(oppositionOf(out.state, 'n001')!.support).toBeGreaterThan(
+      oppositionOf(out.state, 'n002')!.support,
+    );
+    // A coup in one shadowed nation ends only that opposition.
+    out.state.tick += 1;
+    updateLeaders(
+      out.state,
+      get(out.state, 'n001'),
+      false,
+      withLeaders({ coupBase: 1000, assassinBase: 0 }),
+    );
+    expect(oppositionOf(out.state, 'n001')).toBeNull();
+    expect(gameOverOf(out.state, 'n001')).toMatchObject({ cause: 'coup' });
+    expect(oppositionOf(out.state, 'n002')).not.toBeNull();
+  });
+
+  it('rejects saves from before per-nation game over (schema 35)', () => {
+    const old = JSON.parse(saveState(makeWorld(5))) as Record<string, unknown>;
+    old.schemaVersion = 35;
+    expect(() => loadState(JSON.stringify(old))).toThrow(/Unsupported save version 35/);
+  });
+});

@@ -320,8 +320,8 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     loans: [],
     contracts: [],
     nextContractId: 1,
-    gameOver: null,
-    opposition: null,
+    gameOvers: [],
+    oppositions: [],
   };
 }
 

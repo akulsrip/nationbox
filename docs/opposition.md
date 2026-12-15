@@ -7,7 +7,8 @@ authoritarian states cannot vote the player out; a coup or assassination still e
 ## What happens
 
 - `voteOut` (systems/opposition.ts): the nation goes back to AI control with a new leader, and
-  `GameState.opposition` records the player's own leader, **support** (0..1, starts at 0.45), the opposition's own
+  an entry in `GameState.oppositions` (one per nation since schema v36, so several players can be in opposition at
+  once in multiplayer; `oppositionOf(state, nationId)`) records the player's own leader, **support** (0..1, starts at 0.45), the opposition's own
   **political capital** (starts at 20, +8 a year, cap 40), deals, cooldowns and delayed backlashes. Save schema v31.
 - Each tick `updateOpposition` regrows capital and moves support toward the government's disapproval
   (1 - mandate) by 50% of the gap a year, and applies backlashes that come due.

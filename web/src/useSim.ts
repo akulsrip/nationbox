@@ -56,7 +56,8 @@ export function useSim(storage: SaveStorage = defaultStorage) {
         setFeedback(null);
       } else if (m.type === 'snapshot') {
         setSnap(m.snapshot);
-        if (m.snapshot.gameOver && permanentRef.current) {
+        // Only the player is human in a single-player game, so any fall is theirs.
+        if (m.snapshot.gameOvers.length > 0 && permanentRef.current) {
           permanentRef.current = false;
           storageRef.current
             .remove(PERMANENT_ID)

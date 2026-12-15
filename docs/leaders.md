@@ -27,8 +27,11 @@ changes behaviour when the leader changes. Starting leaders have already ruled u
   The AI considers it only at war, with a large diplomatic-risk penalty.
 - The wartime rise in spy operations comes from the existing AI weighting (sabotage, rebels,
   propaganda and gather-intel all get a bonus "at war"), so no extra assassination modifier.
-- A coup or assassination of the **player** sets `gameOver`. The web UI shows a game-over card
-  (start a new world or watch on) and removes a permanent save.
+- A coup or assassination of the **player** appends to `gameOvers` (per nation since schema v36:
+  `gameOverOf(state, nationId)`), ends their opposition if they led one and hands the nation to the
+  AI. Other human players (multiplayer) are not affected: each stays open to coups, assassins and
+  elections. The web UI shows a game-over card (start a new world or watch on) and removes a
+  permanent save.
 
 ## News
 

@@ -1,4 +1,10 @@
-import { defaultContent, realScandal, ticksPerYear, yearsPerTick } from '@nationbox/sim';
+import {
+  defaultContent,
+  oppositionOf,
+  realScandal,
+  ticksPerYear,
+  yearsPerTick,
+} from '@nationbox/sim';
 import type { FactionId, LawCategoryId } from '@nationbox/sim';
 import { pct } from '../format';
 import { Tip } from '../Tip';
@@ -8,7 +14,7 @@ const b = defaultContent.balance.opposition;
 
 /** Opposition play: the player was voted out and works to win the next election. */
 export function OppositionPanel({ snap, nation, act }: PanelProps) {
-  const o = snap.opposition;
+  const o = oppositionOf(snap, nation.id);
   if (!o) return <p className="muted">You are not in opposition.</p>;
   const id = nation.id;
   const dt = yearsPerTick(snap);

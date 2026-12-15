@@ -12,6 +12,9 @@ import {
 import { Rng } from '../src';
 import { makeWorld } from './helpers';
 
+const opp = (s: GameState) => s.oppositions[0] ?? null;
+const over = (s: GameState) => s.gameOvers[0] ?? null;
+
 const content = defaultContent;
 const get = (s: GameState, id: string) => s.nations.find((n) => n.id === id)!;
 
@@ -33,8 +36,8 @@ describe('opposition play', () => {
     voteOut(state, nation, Rng.fromSeed('t', 1), content);
     expect(nation.aiControlled).toBe(true);
     expect(nation.leader.name).not.toBe(name);
-    expect(state.opposition?.leader.name).toBe(name);
-    expect(state.opposition?.support).toBe(content.balance.opposition.startSupport);
+    expect(opp(state)?.leader.name).toBe(name);
+    expect(opp(state)?.support).toBe(content.balance.opposition.startSupport);
   });
 
   it('a player democracy can lose an election; other governments cannot be voted out', () => {
@@ -43,11 +46,11 @@ describe('opposition play', () => {
       const nation = get(state, 'n001');
       nation.government = government;
       nation.parliament.mandate = 0;
-      for (let i = 0; i < 40 && !state.opposition; i++) {
+      for (let i = 0; i < 40 && !opp(state); i++) {
         state.tick += 1;
         updateLeaders(state, nation, true, content);
       }
-      return state.opposition !== null;
+      return opp(state) !== null;
     };
     expect(lose('democracy')).toBe(true);
     expect(lose('authoritarian')).toBe(false);
@@ -56,15 +59,15 @@ describe('opposition play', () => {
   it('winning an election returns the player to office with their own leader', () => {
     const { state, id } = voted();
     const nation = get(state, id);
-    const name = state.opposition!.leader.name;
-    state.opposition!.support = 1;
+    const name = opp(state)!.leader.name;
+    opp(state)!.support = 1;
     nation.parliament.mandate = 0;
     expect(winChance(state, nation, content)).toBeCloseTo(content.balance.opposition.winMax);
-    for (let i = 0; i < 60 && state.opposition; i++) {
+    for (let i = 0; i < 60 && opp(state); i++) {
       state.tick += 1;
       resolveElection(state, nation, Rng.fromSeed('e', state.tick), content);
     }
-    expect(state.opposition).toBeNull();
+    expect(opp(state)).toBeNull();
     expect(nation.aiControlled).toBe(false);
     expect(nation.leader.name).toBe(name);
   });
@@ -72,18 +75,18 @@ describe('opposition play', () => {
   it('losing an election costs support and clears deals but keeps the player in opposition', () => {
     const { state, id } = voted();
     const nation = get(state, id);
-    state.opposition!.support = 0;
-    state.opposition!.deals = ['business'];
+    opp(state)!.support = 0;
+    opp(state)!.deals = ['business'];
     nation.parliament.mandate = 1;
     const won = resolveElection(state, nation, Rng.fromSeed('e', 1), content);
     expect(won).toBe(false);
-    expect(state.opposition?.lost).toBe(1);
-    expect(state.opposition?.deals).toEqual([]);
+    expect(opp(state)?.lost).toBe(1);
+    expect(opp(state)?.deals).toEqual([]);
   });
 
   it('campaigning raises support for political capital and fails without it', () => {
     const { state, id } = voted();
-    const o = state.opposition!;
+    const o = opp(state)!;
     const before = o.support;
     const pc = o.politicalCapital;
     expect(applyOppositionAction(state, { type: 'campaign', nationId: id }, content).ok).toBe(true);
@@ -111,9 +114,9 @@ describe('opposition play', () => {
     const fake = applyOppositionAction(b.state, { type: 'exposeScandal', nationId: b.id }, content);
     expect(real.ok && fake.ok).toBe(true);
     const o = content.balance.opposition;
-    expect(a.state.opposition!.politicalCapital).toBe(o.startCapital - o.exposeCostReal);
-    expect(b.state.opposition!.politicalCapital).toBe(o.startCapital - o.exposeCostFalse);
-    expect(a.state.opposition!.support).toBeGreaterThan(o.startSupport);
+    expect(opp(a.state)!.politicalCapital).toBe(o.startCapital - o.exposeCostReal);
+    expect(opp(b.state)!.politicalCapital).toBe(o.startCapital - o.exposeCostFalse);
+    expect(opp(a.state)!.support).toBeGreaterThan(o.startSupport);
     // Not again within the cooldown.
     expect(
       applyOppositionAction(a.state, { type: 'exposeScandal', nationId: a.id }, content).ok,
@@ -150,7 +153,7 @@ describe('opposition play', () => {
 
   it('deals are limited and a no-confidence vote can force an early election', () => {
     const { state, id } = voted();
-    const o = state.opposition!;
+    const o = opp(state)!;
     o.politicalCapital = 40;
     for (const faction of ['military', 'business', 'workers'] as const) {
       expect(
@@ -183,7 +186,7 @@ describe('opposition play', () => {
 
   it("support drifts toward the government's disapproval and capital regrows", () => {
     const { state, id } = voted();
-    const o = state.opposition!;
+    const o = opp(state)!;
     get(state, id).parliament.mandate = 0.2;
     o.politicalCapital = 0;
     for (let i = 0; i < 400; i++) updateOpposition(state, content);
@@ -195,9 +198,9 @@ describe('opposition play', () => {
     const { state, id } = voted();
     let s: GameState = state;
     get(s, id).resources.stability = 0;
-    for (let i = 0; i < 365 * 3 && !s.gameOver && s.opposition; i++) s = stepWithAi(s).state;
+    for (let i = 0; i < 365 * 3 && !over(s) && opp(s); i++) s = stepWithAi(s).state;
     // Either the game ran on in opposition, or a coup ended it and cleared the opposition.
-    if (s.gameOver) expect(s.opposition).toBeNull();
-    else expect(s.opposition).not.toBeNull();
+    if (over(s)) expect(opp(s)).toBeNull();
+    else expect(opp(s)).not.toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { formatDate } from '@nationbox/sim';
+import { formatDate, oppositionOf } from '@nationbox/sim';
 import type { Nation } from '@nationbox/sim';
 import type { Snapshot } from '../protocol';
 import { MAP_MODES } from '../map/palette';
@@ -27,6 +27,7 @@ const SPEEDS = [
 
 export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) {
   const t = nation?.lastTick;
+  const opposition = nation ? oppositionOf(snap, nation.id) : null;
   const weightedApproval = nation
     ? nation.factions.reduce((a, f) => a + f.approval * f.power, 0)
     : 0;
@@ -49,17 +50,17 @@ export function TopBar({ snap, nation, speed, setSpeed, mode, setMode }: Props) 
           ))}
         </select>
       </label>
-      {snap.opposition && nation ? (
+      {opposition && nation ? (
         <div className="stats" data-testid="stats">
           <span className="stat violet">
             <Icon name="crown" />
             <span className="stat-label">Opposition capital</span>
-            <b>{num(snap.opposition.politicalCapital)}</b>
+            <b>{num(opposition.politicalCapital)}</b>
           </span>
           <span className="stat teal">
             <Icon name="shield" />
             <span className="stat-label">Your support</span>
-            <b>{pct(snap.opposition.support)}</b>
+            <b>{pct(opposition.support)}</b>
           </span>
           <span className="stat red">
             <Icon name="flag" />
