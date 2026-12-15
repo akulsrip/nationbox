@@ -155,12 +155,18 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
         : warPick.action?.type === 'setOccupationPolicy'
           ? content.balance.war.occupation.policyChangeCost
           : 0;
-  const pcStart = warPick.saving ? 0 : nation.resources.politicalCapital - warCost;
+  // A hard-line leader in a crisis saves up for emergency powers instead of spending on routine things.
+  const crisisSaving = savingForEmergency(state, nation, content);
+  const pcStart = warPick.saving || crisisSaving ? 0 : nation.resources.politicalCapital - warCost;
+  // The budget is only reconsidered every third month (staggered by nation).
+  const monthsPerTurn = Math.max(1, Math.round(30 / (state.config.tickLength === 'week' ? 7 : 1)));
+  const nationIndex = state.nations.findIndex((n) => n.id === nation.id);
+  const budgetTurn = Math.floor((state.tick + nationIndex) / monthsPerTurn) % 3 === 0;
   const budgetPick = pick(
     state,
     nation,
     'budget',
-    budgetOptions(state, nation, content, rng, pcStart),
+    budgetOptions(state, nation, content, rng, budgetTurn ? pcStart : 0),
     content,
   );
   // Political capital left for the tax decision after any budget change this turn.
@@ -210,6 +216,7 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
       rng,
       // A minister change this turn shifts faction approval first, so the projected vote would be stale.
       cabinetPick.action ? 0 : pcAfterCabinet - researchCost,
+      crisisSaving ? nation.resources.politicalCapital - warCost : undefined,
     ),
     content,
   );
@@ -228,7 +235,13 @@ export function decide(state: GameState, nationId: NationId, content: Content): 
   const lawCost =
     lawPick.action && lawPick.action.type === 'proposeLaw'
       ? (lawCategory(content, lawPick.action.category).levels[lawPick.action.level]?.cost ?? 0)
-      : 0;
+      : lawPick.action?.type === 'declareEmergency'
+        ? emergencyCost(nation, content)
+        : lawPick.action?.type === 'selfCoup'
+          ? content.balance.powers.selfCoupCost
+          : lawPick.action?.type === 'counterRevolution'
+            ? revolutionCost(lawPick.action.measure, content)
+            : 0;
   const diplomacyPick = pick(
     state,
     nation,
@@ -431,7 +444,7 @@ function pick(
 }
 
 function round(n: number): number {
-  return Math.round(n * 1000) / 1000;
+  return Math.round(n * 1000) / 1000 + 0; // + 0 turns -0 into 0 so saves round-trip
 }
 
 function power(nation: Nation, id: string): number {
@@ -616,6 +629,8 @@ function lawOptions(
   content: Content,
   rng: Rng,
   pc: number,
+  /** What the powers may spend: the savings a crisis nation kept back from routine spending. */
+  pcPower?: number,
 ): Option[] {
   const options: Option[] = [
     { choice: 'hold the laws', reasons: [{ factor: 'inertia', contribution: HOLD_BIAS }] },
@@ -657,8 +672,19 @@ function lawOptions(
       });
     });
   }
-  options.push(...powerOptions(state, nation, content, rng, pc));
+  options.push(...powerOptions(state, nation, content, rng, pcPower ?? pc));
   return options;
+}
+
+/**
+ * A democracy or monarchy led by an aggressive hand in a crisis keeps its political capital for
+ * emergency powers (until it can afford them) instead of spending it on routine adjustments.
+ */
+function savingForEmergency(state: GameState, nation: Nation, content: Content): boolean {
+  if (nation.government === 'authoritarian') return false;
+  if (nation.traits.aggressive < 0.5) return false;
+  if (cannotDeclareEmergency(state, nation, content)) return false;
+  return nation.resources.politicalCapital < emergencyCost(nation, content) + 2;
 }
 
 /** PLACEHOLDER: emergency powers, a self-coup and answers to a revolutionary movement. */
