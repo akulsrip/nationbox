@@ -519,12 +519,14 @@
     "constitutionMajority": 0.6
   },
   "events": {
-    "_comment": "PLACEHOLDER (events). Yearly chance is multiplied by pressure = 1 + sizePressure * max(0, population / meanPopulation - 1) + repressionPressure * unrestSuppression + incumbencyPressure * yearsSinceStart/50. A pending event that is not resolved within autoResolveYears takes its default option. Scapegoat backlash and leaks come through effects.schedule.",
+    "_comment": "PLACEHOLDER (events). Yearly chance is multiplied by pressure = 1 + sizePressure * max(0, population / meanPopulation - 1) + repressionPressure * unrestSuppression + incumbencyPressure * yearsSinceStart/50. A pending event that is not resolved within autoResolveYears takes its default option. New events arrive at 1 / (1 + calmSlope x max(0, pending - calmAfter)) of the normal rate. Scapegoat backlash and leaks come through effects.schedule.",
     "sizePressure": 0.5,
     "repressionPressure": 0.5,
     "incumbencyPressure": 0.5,
     "autoResolveYears": 1,
-    "historyKept": 20
+    "historyKept": 20,
+    "calmAfter": 5,
+    "calmSlope": 0.5
   },
   "pacts": {
     "_comment": "PLACEHOLDER (diplomacy extras). Free trade and intel sharing are accepted when opinionWeight x (opinion - 0.5) + trustWeight x (trust - betrayal - 0.5) reaches the score. Contracts: a seller offers at most contractMaxShare of its yearly stock-rate; broken after contractMissedLimitYears of missed delivery or payment. Sanctions cut the share of trade between the target and the sanctioner's treaty partners by sanctionPartnerShare. Ultimatums succeed when the issuer's army is at least the ratio times the target's. A puppet pays puppetTributeShare of its revenue.",

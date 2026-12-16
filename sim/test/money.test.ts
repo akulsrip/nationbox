@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildQuote, cloneData, defaultContent, netPerYear, tick } from '../src';
+import { eventCalm, buildQuote, cloneData, defaultContent, netPerYear, tick } from '../src';
 import type { GameState, Nation } from '../src';
 import { makeWorld } from './helpers';
 
@@ -67,5 +67,15 @@ describe('money', () => {
       expect(q.days).toBeGreaterThan(0);
       expect(q.net).toBeCloseTo(q.gain - q.upkeep, 6);
     }
+  });
+});
+
+describe('event backlog', () => {
+  it('keeps the normal rate up to five waiting events, then slows down', () => {
+    expect(eventCalm(0, defaultContent)).toBe(1);
+    expect(eventCalm(5, defaultContent)).toBe(1);
+    expect(eventCalm(10, defaultContent)).toBeLessThan(0.5);
+    expect(eventCalm(20, defaultContent)).toBeLessThan(eventCalm(10, defaultContent));
+    expect(eventCalm(20, defaultContent)).toBeGreaterThan(0);
   });
 });

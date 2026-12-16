@@ -558,6 +558,8 @@ export interface Balance {
     incumbencyPressure: number;
     autoResolveYears: number;
     historyKept: number;
+    calmAfter: number;
+    calmSlope: number;
   };
   laws: {
     electionYears: number;

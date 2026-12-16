@@ -80,6 +80,12 @@ export function conditionsHold(
 }
 
 /** Events come more often for big, repressive nations that have ruled a long time. */
+/** Share of the normal event rate left when `waiting` events are unanswered. */
+export function eventCalm(waiting: number, content: Content): number {
+  const backlog = Math.max(0, waiting - content.balance.events.calmAfter);
+  return 1 / (1 + content.balance.events.calmSlope * backlog);
+}
+
 export function eventPressure(state: GameState, nation: Nation, content: Content): number {
   const b = content.balance.events;
   const mean = liveNations(state).reduce((a, n) => a + n.population, 0) / liveNations(state).length;
@@ -186,7 +192,9 @@ export function updateEvents(state: GameState, nation: Nation, content: Content)
   }
 
   // New events from world state.
-  const pressure = eventPressure(state, nation, content);
+  // The more events wait unanswered, the rarer new ones become (normal rate up to calmAfter).
+  const calm = eventCalm(ev.pending.length, content);
+  const pressure = eventPressure(state, nation, content) * calm;
   for (const tpl of content.events.templates) {
     if (tpl.chancePerYear <= 0) continue;
     if (ev.pending.some((p) => p.template === tpl.id)) continue;

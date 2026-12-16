@@ -26,3 +26,7 @@ Events panel (pending decisions with option effects, active effects, history). A
 ## Not built
 
 Assassination and coup events (they need leaders as characters), province-specific disasters, newspaper stories, events for AI-AI diplomacy, event chains longer than two steps.
+
+## Backlog calming
+
+New events arrive at the normal rate while up to `calmAfter` (5) events wait unanswered, then at `1 / (1 + calmSlope x (waiting - 5))` of it (`eventCalm`, data/balance.json `events`): 10 waiting is under half the rate, 20 is about a tenth. Answering events brings the rate back. No save schema change.
