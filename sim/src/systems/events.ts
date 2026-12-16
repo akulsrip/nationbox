@@ -194,7 +194,7 @@ export function updateEvents(state: GameState, nation: Nation, content: Content)
   // New events from world state.
   // The more events wait unanswered, the rarer new ones become (normal rate up to calmAfter).
   const calm = eventCalm(ev.pending.length, content);
-  const pressure = eventPressure(state, nation, content) * calm;
+  const pressure = eventPressure(state, nation, content) * calm * content.balance.events.rateScale;
   for (const tpl of content.events.templates) {
     if (tpl.chancePerYear <= 0) continue;
     if (ev.pending.some((p) => p.template === tpl.id)) continue;

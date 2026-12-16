@@ -71,10 +71,10 @@ describe('money', () => {
 });
 
 describe('event backlog', () => {
-  it('keeps the normal rate up to five waiting events, then slows down', () => {
+  it('keeps the normal rate up to three waiting events, then slows down', () => {
     expect(eventCalm(0, defaultContent)).toBe(1);
-    expect(eventCalm(5, defaultContent)).toBe(1);
-    expect(eventCalm(10, defaultContent)).toBeLessThan(0.5);
+    expect(eventCalm(3, defaultContent)).toBe(1);
+    expect(eventCalm(10, defaultContent)).toBeLessThan(0.2);
     expect(eventCalm(20, defaultContent)).toBeLessThan(eventCalm(10, defaultContent));
     expect(eventCalm(20, defaultContent)).toBeGreaterThan(0);
   });

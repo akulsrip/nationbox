@@ -29,4 +29,4 @@ Assassination and coup events (they need leaders as characters), province-specif
 
 ## Backlog calming
 
-New events arrive at the normal rate while up to `calmAfter` (5) events wait unanswered, then at `1 / (1 + calmSlope x (waiting - 5))` of it (`eventCalm`, data/balance.json `events`): 10 waiting is under half the rate, 20 is about a tenth. Answering events brings the rate back. No save schema change.
+Every yearly chance is first scaled by `rateScale` (0.7). New events then arrive at the full scaled rate while up to `calmAfter` (3) events wait unanswered, and at `1 / (1 + calmSlope x (waiting - 3))` of it beyond that (`eventCalm`, data/balance.json `events`): 5 waiting is a third, 10 waiting about an eighth. Answering events brings the rate back. No save schema change.

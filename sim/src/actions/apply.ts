@@ -559,7 +559,7 @@ function setBudget(nation: Nation, budget: BudgetShares, content: Content): Acti
     total += v;
   }
   const max = content.balance.economy.maxBudgetTotal;
-  if (total > max + 1e-6) {
+  if (total > max + 0.01) {
     return { ok: false, reason: `budget lines add up to ${total}, more than ${max} of revenue` };
   }
   const paid = spendPoliticalCapital(nation, content.balance.politics.budgetChangeCost);

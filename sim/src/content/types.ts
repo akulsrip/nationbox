@@ -560,6 +560,7 @@ export interface Balance {
     historyKept: number;
     calmAfter: number;
     calmSlope: number;
+    rateScale: number;
   };
   laws: {
     electionYears: number;
