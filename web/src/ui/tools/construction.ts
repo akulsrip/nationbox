@@ -10,12 +10,6 @@ export const KIND_LABEL: Record<BuildingKind, string> = {
   factory: 'Factory',
 };
 
-const KIND_EFFECT: Record<BuildingKind, string> = {
-  farm: 'more food and timber here',
-  mine: 'more ore, fuel, uranium and rare metals here',
-  factory: 'more goods, most in populous provinces',
-};
-
 /** Reasons that depend on the nation's cash or queue, not on the province: they do not grey it out. */
 const GLOBAL_REASONS = new Set(['not enough money', 'all construction slots are busy']);
 
@@ -64,6 +58,14 @@ export function constructionTool(
   return {
     id: `construction-${kind}`,
     tint,
+    exclusive: true,
+    hoverTitle: (id) => map.provinces[id]?.name ?? '',
+    marks: nation.provinces.map((id) => ({
+      province: id,
+      kind,
+      level: snap.provinceState[id]?.build[kind] ?? 0,
+      max: content.balance.resources.construction.maxLevel,
+    })),
     rings: nation.construction.map((p) => {
       const ps = snap.provinceState[p.province];
       const paused =
@@ -92,7 +94,6 @@ export function constructionTool(
         rows.push(['Cost', money(q.cost)]);
         rows.push(['Build time', `${Math.ceil(q.days)} days`]);
         rows.push(['Upkeep', `${money(q.upkeep)} a year`]);
-        rows.push(['Effect', KIND_EFFECT[kind]]);
         rows.push(['Estimated return', `${money(q.gain)} a year (net ${money(q.net)})`]);
         rows.push([
           'Pays back in',

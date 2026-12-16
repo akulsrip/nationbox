@@ -9,3 +9,7 @@ Placeholder numbers (data/balance.json `economy`, `ai`, `resources.construction`
 - **Buildings** show cost, build time, yearly upkeep, estimated yearly return and payback before building (`buildQuote`; construction tool hover and table tooltip). Factory cost was raised so payback is about 3 years.
 - **AI** moves budget totals in 5% steps (`budgetLevelStep`): aims for a small surplus in peace, accepts deficits at war, borrows when cash is thin.
 - Balance: `pnpm balance` has a new `cash-yrs` column (median treasury in years of revenue, band 0.3 to 1.5). Save schema v41.
+
+## Construction map (web)
+
+With a building kind chosen, every province of yours shows that kind's icon (barn, mine, factory) with its level as x/3. The hover card is exclusive to the tool: province name, current level, cost, build time, upkeep, estimated return and payback (or the work in progress, or why it cannot be built). It appears instantly instead of after the usual delay.
