@@ -15,6 +15,7 @@ const COLUMNS: {
   { key: 'techsFinal', label: 'techs', get: (m) => m.techsFinal, digits: 1 },
   { key: 'researchShare', label: 'res.share', get: (m) => m.researchShare, digits: 3 },
   { key: 'tradeShare', label: 'trade%', get: (m) => m.tradeShare * 100, digits: 1 },
+  { key: 'treasuryYears', label: 'cash-yrs', get: (m) => m.treasuryYears, digits: 2 },
   { key: 'zeroTreasuryShare', label: 'zero$%', get: (m) => m.zeroTreasuryShare * 100, digits: 0 },
   { key: 'maxGrowth', label: 'growth', get: (m) => m.maxGrowth, digits: 2 },
   { key: 'rejected', label: 'rej', get: (m) => m.rejected, digits: 0 },

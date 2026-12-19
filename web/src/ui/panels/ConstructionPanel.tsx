@@ -1,13 +1,14 @@
 import {
   BUILDINGS,
   buildCost,
+  buildQuote,
   buildingUpkeep,
   cannotBuild,
   defaultContent,
   productionOf,
   annualDemand,
 } from '@nationbox/sim';
-import type { BuildingKind, GameState } from '@nationbox/sim';
+import type { BuildingKind, GameState, Nation } from '@nationbox/sim';
 import { money, num } from '../format';
 import type { PanelProps } from './types';
 
@@ -77,7 +78,7 @@ export function ConstructionPanel({ snap, map, nation, act }: PanelProps) {
                       <button
                         type="button"
                         disabled={why !== null}
-                        title={why ?? `Cost ${money(buildCost(gs, nation, id, k, defaultContent))}`}
+                        title={why ?? quoteText(gs, nation, id, k)}
                         onClick={() =>
                           act({ type: 'build', nationId: nation.id, province: id, kind: k })
                         }
@@ -98,4 +99,11 @@ export function ConstructionPanel({ snap, map, nation, act }: PanelProps) {
       </table>
     </>
   );
+}
+
+function quoteText(gs: GameState, nation: Nation, id: number, k: BuildingKind): string {
+  const q = buildQuote(gs, nation, id, k, defaultContent);
+  if (!q) return 'Cannot be built';
+  const back = q.payback === null ? 'no payback' : `pays back in ${q.payback.toFixed(1)} years`;
+  return `Cost ${money(q.cost)}, ${Math.ceil(q.days)} days, upkeep ${money(q.upkeep)} a year, return ${money(q.gain)} a year, ${back}`;
 }

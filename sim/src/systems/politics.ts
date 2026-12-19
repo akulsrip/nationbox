@@ -13,9 +13,11 @@ import { classOpinion } from './population';
 /** Current values of every input a faction approval formula may use (see data/factions.json). */
 export function approvalDrivers(nation: Nation, content: Content): Record<ApprovalDriver, number> {
   return {
-    militaryShare: nation.policy.budget.military,
-    welfareShare: nation.policy.budget.welfare,
-    infrastructureShare: nation.policy.budget.infrastructure,
+    // Faction formulas were tuned on shares of the whole budget; the opening budget is the reference.
+    militaryShare: nation.policy.budget.military / content.balance.economy.startBudgetTotal,
+    welfareShare: nation.policy.budget.welfare / content.balance.economy.startBudgetTotal,
+    infrastructureShare:
+      nation.policy.budget.infrastructure / content.balance.economy.startBudgetTotal,
     taxRate: nation.policy.taxRate,
     welfareEffect: nation.lastTick.welfareEffect,
     tension: nation.lastTick.maxTension,

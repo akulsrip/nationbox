@@ -2,6 +2,7 @@ import type { Content } from '../content/types';
 import { DAYS_PER_TICK } from '../core/calendar';
 import type { BuildingKind, GameState, Nation } from '../state/types';
 import { BUILDINGS } from '../state/types';
+import { paid } from './cash';
 import { factoryFactor } from './resources';
 
 /**
@@ -88,18 +89,14 @@ export function buildSpeed(nation: Nation, content: Content): number {
   return 1 + c.infraSpeedMax * Math.min(1, nation.policy.budget.infrastructure / c.infraSpeedFull);
 }
 
-/**
- * Expected yearly gain (money at world prices) of one more level of `kind` in a province, as a
- * share of its cost, and how much of a shortage it would ease (0..1). Used by the AI and the map
- * tint; null when the building cannot be built there at all (top level, no yield).
- */
-export function buildReturn(
+/** Yearly gain (money at world prices) of one more level of `kind` in a province, and the shortage it eases. */
+function buildGain(
   state: GameState,
   nation: Nation,
   province: number,
   kind: BuildingKind,
   content: Content,
-): { roi: number; need: number } | null {
+): { gain: number; need: number } | null {
   const x = content.balance.resources;
   const c = x.construction;
   const map = state.map.provinces[province];
@@ -135,8 +132,67 @@ export function buildReturn(
     gain = baseGoods * c.factoryBonus * share * price.goods;
     need = 1 - sat.goods;
   }
+  return { gain, need };
+}
+
+/**
+ * Expected yearly gain (money at world prices) of one more level of `kind` in a province, as a
+ * share of its cost, and how much of a shortage it would ease (0..1). Used by the AI and the map
+ * tint; null when the building cannot be built there at all (top level, no yield).
+ */
+export function buildReturn(
+  state: GameState,
+  nation: Nation,
+  province: number,
+  kind: BuildingKind,
+  content: Content,
+): { roi: number; need: number } | null {
+  const g = buildGain(state, nation, province, kind, content);
+  if (!g) return null;
+  return { roi: g.gain / buildCost(state, nation, province, kind, content), need: g.need };
+}
+
+/** Everything the player should see before building: price, time, upkeep, return and payback. */
+export interface BuildQuote {
+  cost: number;
+  /** Days until it is done, with the nation's current build speed. */
+  days: number;
+  /** Extra upkeep per year once built. */
+  upkeep: number;
+  /** Extra output per year, valued at world prices (exports earned or imports avoided). */
+  gain: number;
+  /** gain minus upkeep. */
+  net: number;
+  /** Years until the net return repays the price, or null when it never does. */
+  payback: number | null;
+}
+
+export function buildQuote(
+  state: GameState,
+  nation: Nation,
+  province: number,
+  kind: BuildingKind,
+  content: Content,
+): BuildQuote | null {
+  const g = buildGain(state, nation, province, kind, content);
+  if (!g) return null;
+  const c = content.balance.resources.construction;
+  const level = state.provinceState[province]?.build[kind] ?? 0;
   const cost = buildCost(state, nation, province, kind, content);
-  return { roi: gain / cost, need };
+  const upkeep =
+    c.costYears[kind] *
+    (level + 1) *
+    c.upkeepShare *
+    Math.max(MIN_REVENUE, nation.lastTick.revenue);
+  const net = g.gain - upkeep;
+  return {
+    cost,
+    days: Math.round(buildDays(state, province, kind, content) / buildSpeed(nation, content)),
+    upkeep,
+    gain: g.gain,
+    net,
+    payback: net > 1e-9 ? cost / net : null,
+  };
 }
 
 /** Pay for a level and put it in the queue. */
@@ -151,6 +207,7 @@ export function build(
   if (reason) return { ok: false, reason };
   const cost = buildCost(state, nation, province, kind, content);
   nation.resources.treasury -= cost;
+  paid(nation, 'construction', cost);
   nation.construction.push({
     province,
     kind,

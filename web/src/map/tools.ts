@@ -10,6 +10,12 @@ export interface MapTool {
   tint: number[];
   /** Progress rings drawn at province centres. */
   rings: { province: number; fraction: number; paused: boolean }[];
+  /** Building icons with a level count (x/max) drawn at province centres. */
+  marks?: { province: number; kind: 'farm' | 'mine' | 'factory'; level: number; max: number }[];
+  /** True: the hover card shows only the tool's own lines, with no delay. */
+  exclusive?: boolean;
+  /** Title for the exclusive hover card (the province name). */
+  hoverTitle?: (province: number) => string;
   /** Extra lines for the hover card, or null for none. */
   hoverRows: (province: number) => Row[] | null;
   onClick: (province: number) => void;

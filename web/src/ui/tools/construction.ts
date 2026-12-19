@@ -1,11 +1,4 @@
-import {
-  buildCost,
-  buildDays,
-  buildReturn,
-  buildSpeed,
-  cannotBuild,
-  defaultContent,
-} from '@nationbox/sim';
+import { buildQuote, buildReturn, buildSpeed, cannotBuild, defaultContent } from '@nationbox/sim';
 import type { Action, BuildingKind, GameState, Nation, WorldMap } from '@nationbox/sim';
 import type { Snapshot } from '../../protocol';
 import type { MapTool } from '../../map/tools';
@@ -15,12 +8,6 @@ export const KIND_LABEL: Record<BuildingKind, string> = {
   farm: 'Farm',
   mine: 'Mine',
   factory: 'Factory',
-};
-
-const KIND_EFFECT: Record<BuildingKind, string> = {
-  farm: 'more food and timber here',
-  mine: 'more ore, fuel, uranium and rare metals here',
-  factory: 'more goods, most in populous provinces',
 };
 
 /** Reasons that depend on the nation's cash or queue, not on the province: they do not grey it out. */
@@ -71,6 +58,14 @@ export function constructionTool(
   return {
     id: `construction-${kind}`,
     tint,
+    exclusive: true,
+    hoverTitle: (id) => map.provinces[id]?.name ?? '',
+    marks: nation.provinces.map((id) => ({
+      province: id,
+      kind,
+      level: snap.provinceState[id]?.build[kind] ?? 0,
+      max: content.balance.resources.construction.maxLevel,
+    })),
     rings: nation.construction.map((p) => {
       const ps = snap.provinceState[p.province];
       const paused =
@@ -94,16 +89,17 @@ export function constructionTool(
         ]);
         return rows;
       }
-      const cost = buildCost(gs, nation, id, kind, content);
-      rows.push(['Cost', money(cost)]);
-      rows.push(['Build time', `${Math.ceil(buildDays(gs, id, kind, content) / speed)} days`]);
-      rows.push([
-        'Upkeep',
-        `${money(cost * content.balance.resources.construction.upkeepShare)} a year`,
-      ]);
-      rows.push(['Effect', KIND_EFFECT[kind]]);
-      const r = buildReturn(gs, nation, id, kind, content);
-      if (r) rows.push(['Yearly return', pct(r.roi)]);
+      const q = buildQuote(gs, nation, id, kind, content);
+      if (q) {
+        rows.push(['Cost', money(q.cost)]);
+        rows.push(['Build time', `${Math.ceil(q.days)} days`]);
+        rows.push(['Upkeep', `${money(q.upkeep)} a year`]);
+        rows.push(['Estimated return', `${money(q.gain)} a year (net ${money(q.net)})`]);
+        rows.push([
+          'Pays back in',
+          q.payback === null ? 'never at current prices' : `${q.payback.toFixed(1)} years`,
+        ]);
+      }
       const w = why(id);
       rows.push(w ? ['Cannot build', w] : ['', 'Click to build']);
       return rows;

@@ -1,5 +1,6 @@
 import { clamp } from '../core/math';
 import { liveNations } from './annex';
+import { earned, paid } from './cash';
 import type { Content } from '../content/types';
 import type {
   GameState,
@@ -216,6 +217,9 @@ export function updateMarket(state: GameState, content: Content): void {
       seller.resources.treasury += sellerCash;
       buyer.resources.treasury -= cashPaid;
       buyer.resources.treasury += qty * price * tariff;
+      earned(seller, 'exports', sellerCash);
+      paid(buyer, 'imports', cashPaid);
+      earned(buyer, 'tariffs', qty * price * tariff);
       if (via !== null) {
         (nations[via] as Nation).resources.treasury += qty * price * cut;
       }

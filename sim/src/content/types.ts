@@ -558,6 +558,9 @@ export interface Balance {
     incumbencyPressure: number;
     autoResolveYears: number;
     historyKept: number;
+    calmAfter: number;
+    calmSlope: number;
+    rateScale: number;
   };
   laws: {
     electionYears: number;
@@ -683,8 +686,14 @@ export interface Balance {
     workforceShare: number;
     minLabourFactor: number;
     reserveYearsOfRevenue: number;
-    reserveDrawdown: number;
-    savingsShare: number;
+    /** Opening treasury, in years of revenue. */
+    startTreasuryYears: number;
+    /** Opening budget lines add up to this share of revenue (explicit budget: spent exactly). */
+    startBudgetTotal: number;
+    /** The four budget lines may add up to at most this share of revenue. */
+    maxBudgetTotal: number;
+    /** Memory (years) of the smoothed cash-flow figures. */
+    cashMemoryYears: number;
     welfareReferencePerMillion: number;
     populationGrowth: number;
     populationGrowthPerStability: number;
@@ -1250,6 +1259,9 @@ export interface Balance {
   war: WarBalance;
   ai: {
     budgetStep: number;
+    /** The AI moves its total spending (share of revenue) in steps of this, never below budgetMinTotal. */
+    budgetLevelStep: number;
+    budgetMinTotal: number;
     taxStep: number;
     noise: number;
     recentDecisionsKept: number;

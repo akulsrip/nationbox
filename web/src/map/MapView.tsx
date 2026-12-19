@@ -1,4 +1,4 @@
-import { Application, Container, Graphics, TilingSprite, Texture } from 'pixi.js';
+import { Application, Container, Graphics, Text, TilingSprite, Texture } from 'pixi.js';
 import { useEffect, useRef, useState } from 'react';
 import type { Stance, WorldMap } from '@nationbox/sim';
 import type { MapGeometry, Snapshot } from '../protocol';
@@ -27,6 +27,7 @@ interface Scene {
   borders: Graphics;
   overlay: Graphics;
   rings: Graphics;
+  buildMarks: Container;
   arrows: Graphics;
   /** The arrow being dragged, if any. */
   preview: Graphics;
@@ -41,7 +42,14 @@ interface Scene {
   /** True once the user has panned or zoomed, so a resize no longer refits the map. */
   touched: boolean;
   /** What was last drawn, so unchanged layers are not redrawn on every snapshot. */
-  drawn: { fills: string; borders: string; overlay: string; arrows: string; rings: string };
+  drawn: {
+    fills: string;
+    borders: string;
+    overlay: string;
+    arrows: string;
+    rings: string;
+    marks: string;
+  };
 }
 
 interface Props {
@@ -151,11 +159,13 @@ export function MapView({
       const overlay = new Graphics();
       const rings = new Graphics();
       const arrows = new Graphics();
+      const buildMarks = new Container();
+      buildMarks.eventMode = 'none';
       const preview = new Graphics();
       const hover = new Graphics();
       const riverGfx = new Graphics();
       riverGfx.eventMode = 'none';
-      world.addChild(borders, overlay, riverGfx, hover, rings, arrows, preview);
+      world.addChild(borders, overlay, riverGfx, hover, rings, buildMarks, arrows, preview);
       const mapPx = map.width * SCALE;
       {
         const segs = rivers(map);
@@ -222,6 +232,7 @@ export function MapView({
         borders,
         overlay,
         rings,
+        buildMarks,
         arrows,
         preview,
         hover,
@@ -233,7 +244,7 @@ export function MapView({
         fit,
         zoom: 1,
         touched: false,
-        drawn: { fills: '', borders: '', overlay: '', arrows: '', rings: '' },
+        drawn: { fills: '', borders: '', overlay: '', arrows: '', rings: '', marks: '' },
       };
       scene.current = s;
       const syncView = (): void => {
@@ -365,6 +376,7 @@ export function MapView({
         const mk = markScale(s.zoom);
         for (const c of s.cityLayer.children) c.scale.set(mk);
         for (const c of s.capitals.children) c.scale.set(mk);
+        for (const c of s.buildMarks.children) c.scale.set(mk);
       };
       canvas.addEventListener('pointerdown', down);
       canvas.addEventListener('pointermove', move);
@@ -505,6 +517,38 @@ export function MapView({
         }
       }
     }
+    const markSig = tool?.marks
+      ? tool.marks.map((m) => `${m.province}:${m.kind}:${m.level}`).join('|')
+      : '';
+    if (markSig !== s.drawn.marks) {
+      s.drawn.marks = markSig;
+      s.buildMarks.removeChildren().forEach((c) => c.destroy({ children: true }));
+      for (const m of tool?.marks ?? []) {
+        const p = map.provinces[m.province];
+        if (!p) continue;
+        const g = new Container();
+        g.addChild(buildIcon(m.kind, s.unit));
+        const t = new Text({
+          text: `${m.level}/${m.max}`,
+          style: {
+            fontFamily: 'Archivo Variable, sans-serif',
+            fontWeight: '800',
+            fontSize: s.unit * 5.5,
+            fill: m.level >= m.max ? 0x2e7d32 : m.level > 0 ? INK : 0x6b5f4a,
+            stroke: { color: PARCHMENT, width: s.unit * 1.4 },
+          },
+        });
+        t.anchor.set(0, 0.5);
+        t.position.set(s.unit * 4.2, 0);
+        g.addChild(t);
+        g.position.set(
+          (p.city.x + 0.5) * SCALE - s.unit * 5,
+          (p.city.y + 0.5) * SCALE + s.unit * 9,
+        );
+        g.scale.set(markScale(s.zoom));
+        s.buildMarks.addChild(g);
+      }
+    }
     s.marks.selected = selected ?? -1;
     s.marks.yours = yours ?? -1;
     s.land.setMarks(s.marks.selected, s.marks.hovered, s.marks.yours);
@@ -541,12 +585,48 @@ export function MapView({
           province={hoverAt.province}
           yours={yours}
           extra={tool?.hoverRows(hoverAt.province) ?? null}
+          exclusive={tool?.exclusive ?? false}
+          title={tool?.hoverTitle?.(hoverAt.province)}
           x={hoverAt.x}
           y={hoverAt.y}
         />
       )}
     </div>
   );
+}
+
+/** A small building icon (farm, mine, factory), about 8 units wide, centred on the origin. */
+function buildIcon(kind: 'farm' | 'mine' | 'factory', u: number): Graphics {
+  const g = new Graphics();
+  const stroke = { width: Math.max(1, u * 0.45), color: PARCHMENT };
+  if (kind === 'farm') {
+    // A barn: box with a pitched roof.
+    g.poly([-3, 3, -3, -1, 0, -3.6, 3, -1, 3, 3].map((v) => v * u))
+      .fill({ color: 0x8a5a2b })
+      .stroke(stroke);
+    g.rect(-1 * u, 0.6 * u, 2 * u, 2.4 * u).fill({ color: 0xf0e2c0 });
+  } else if (kind === 'mine') {
+    // A hill with a dark tunnel mouth.
+    g.poly([-3.6, 3, -1, -3, 0.6, -1, 1.8, -2.2, 3.6, 3].map((v) => v * u))
+      .fill({ color: 0x5b6670 })
+      .stroke(stroke);
+    g.poly([-1, 3, -1, 0.8, 0.2, -0.4, 1.4, 0.8, 1.4, 3].map((v) => v * u)).fill({
+      color: 0x1c2228,
+    });
+  } else {
+    // A factory: low hall with a saw-tooth roof and a chimney.
+    g.poly(
+      [-3.6, 3, -3.6, -0.6, -1.8, -2, -1.8, -0.6, 0, -2, 0, -0.6, 1.8, -2, 1.8, 3].map(
+        (v) => v * u,
+      ),
+    )
+      .fill({ color: 0x4a5560 })
+      .stroke(stroke);
+    g.rect(2 * u, -3.6 * u, 1.4 * u, 6.6 * u)
+      .fill({ color: 0x2f3841 })
+      .stroke(stroke);
+  }
+  return g;
 }
 
 /** A thick line with an arrowhead, in world units. */

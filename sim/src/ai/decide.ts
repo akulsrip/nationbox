@@ -1,5 +1,6 @@
 import { regimeForIdeology } from '../systems/regime';
 import { annexCost, liveNations } from '../systems/annex';
+import { netPerYear } from '../systems/cash';
 import {
   cannotDeclareEmergency,
   cannotSelfCoup,
@@ -12,6 +13,7 @@ import { Rng } from '../core/rng';
 import type {
   BudgetCategory,
   BuildingKind,
+  BudgetShares,
   GameState,
   Nation,
   NationId,
@@ -558,6 +560,15 @@ function needs(
   };
 }
 
+/** The same split of the budget lines, scaled so they add up to `total` of revenue. */
+function scaledBudget(nation: Nation, total: number): BudgetShares {
+  const now = BUDGET_CATEGORIES.reduce((a, c) => a + nation.policy.budget[c], 0);
+  const f = now > 0 ? total / now : 1;
+  const out = { ...nation.policy.budget };
+  for (const c of BUDGET_CATEGORIES) out[c] = round(nation.policy.budget[c] * f);
+  return out;
+}
+
 function budgetOptions(
   state: GameState,
   nation: Nation,
@@ -595,6 +606,59 @@ function budgetOptions(
         action: { type: 'setBudget', nationId: nation.id, budget },
       });
     }
+  }
+
+  // The explicit budget also has a level: spend less when cash is short or shrinking, more when
+  // it piles up. Wars accept deficits (the AI cuts later and less eagerly).
+  const total = BUDGET_CATEGORIES.reduce((a, c) => a + nation.policy.budget[c], 0);
+  const revenue = Math.max(1, nation.lastTick.revenue);
+  const cashYears = nation.resources.treasury / revenue;
+  const net = netPerYear(nation.cash) / revenue;
+  const reserveYears = content.balance.economy.reserveYearsOfRevenue;
+  const atWar = warsOf(state, nation.id).length > 0;
+  const lean = atWar ? 0.5 : 1;
+  const levelStep = content.balance.ai.budgetLevelStep;
+  const min = content.balance.ai.budgetMinTotal;
+  const tight = Math.max(0, reserveYears - cashYears);
+  const bonded = nation.debt.principal > 0 ? 0.3 : 0;
+  if (total - levelStep >= min) {
+    options.push({
+      choice: `cut spending ${Math.round(levelStep * 100)}% of revenue`,
+      reasons: [
+        { factor: 'treasury below reserve', contribution: lean * 3 * tight },
+        { factor: 'spending above income', contribution: lean * 5 * Math.max(0, -net) },
+        { factor: 'debt to service', contribution: lean * bonded },
+        { factor: 'wants a cushion', contribution: -0.4 },
+        { factor: 'political cost', contribution: -0.02 * cost },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: {
+        type: 'setBudget',
+        nationId: nation.id,
+        budget: scaledBudget(nation, total - levelStep),
+      },
+    });
+  }
+  if (total + levelStep <= content.balance.economy.maxBudgetTotal) {
+    options.push({
+      choice: `spend ${Math.round(levelStep * 100)}% more of revenue`,
+      reasons: [
+        {
+          factor: 'treasury above reserve',
+          contribution: 1.5 * Math.max(0, cashYears - 1.2 * reserveYears),
+        },
+        { factor: 'income above spending', contribution: 4 * Math.max(0, net - 0.03) },
+        { factor: 'war effort', contribution: atWar ? 0.3 : 0 },
+        { factor: 'wants a cushion', contribution: -0.3 },
+        { factor: 'political cost', contribution: -0.02 * cost },
+        { factor: 'noise', contribution: (rng.next() - 0.5) * 2 * noise },
+      ],
+      action: {
+        type: 'setBudget',
+        nationId: nation.id,
+        budget: scaledBudget(nation, total + levelStep),
+      },
+    });
   }
   return options;
 }

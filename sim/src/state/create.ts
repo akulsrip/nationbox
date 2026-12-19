@@ -33,6 +33,7 @@ import {
   worldgenParams,
 } from '../worldgen';
 import type { Province, WorldMap } from '../worldgen';
+import { newLedger } from '../systems/cash';
 import { SCHEMA_VERSION } from './types';
 import type { BudgetShares, GameState, Nation, ParliamentState, Relation } from './types';
 
@@ -125,6 +126,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
     const military = civilian * rng.range(0.03, 0.12);
     const revenue = civilian * e.outputPerCivilianIndustry * taxRate;
     const budget = randomBudget(rng, content);
+    const startTreasury = revenue * e.startTreasuryYears * rng.range(0.9, 1.1);
     // Start techs: the era's, shifted by the nation's size and a little noise (years of progress).
     const rawLevel = clamp01(
       era.techBaseline +
@@ -173,7 +175,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       provinces: [...seed.provinces],
       capital: seed.capital,
       resources: {
-        treasury: revenue * rng.range(0.2, 0.5),
+        treasury: startTreasury,
         industry: { civilian, military },
         manpower: population * e.conscriptableShare * 0.8,
         politicalCapital: rng.range(20, 40),
@@ -258,6 +260,7 @@ export function createWorld(options: WorldOptions, content: Content): GameState 
       leader: startingLeader(baseMap, culture, startDate.year, traits, leaderRng, content),
       traits,
       recentDecisions: [],
+      cash: newLedger(startTreasury),
       lastTick: {
         output: civilian * e.outputPerCivilianIndustry,
         revenue,
@@ -465,11 +468,12 @@ function randomBudget(rng: Rng, content: Content): BudgetShares {
   const w = rng.range(0.2, 0.5);
   const i = rng.range(0.2, 0.5);
   const total = (m + w + i) / (1 - research);
+  const scale = content.balance.economy.startBudgetTotal;
   return {
-    military: m / total,
-    welfare: w / total,
-    infrastructure: i / total,
-    research,
+    military: (m / total) * scale,
+    welfare: (w / total) * scale,
+    infrastructure: (i / total) * scale,
+    research: research * scale,
   };
 }
 

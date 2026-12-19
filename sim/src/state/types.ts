@@ -14,7 +14,7 @@ import type {
 import type { DecisionRecord } from '../ai/types';
 import type { ResourceAmounts, ResourceId, WorldMap } from '../worldgen/types';
 
-export const SCHEMA_VERSION = 40;
+export const SCHEMA_VERSION = 41;
 
 export type NationId = string;
 
@@ -422,6 +422,8 @@ export interface Nation {
   recentDecisions: DecisionRecord[];
   /** Figures from the last tick, kept for AI context and stats. */
   lastTick: NationTickStats;
+  /** Income and expenses, per year (see systems/cash.ts). */
+  cash: CashLedger;
 }
 
 /** An event waiting for a decision. */
@@ -570,7 +572,7 @@ export interface Policy {
   budget: BudgetShares;
 }
 
-/** Shares of discretionary spending; sum to 1. */
+/** Shares of yearly revenue spent on each line (explicit budget; the sum may be above or below 1). */
 export interface BudgetShares {
   military: number;
   welfare: number;
@@ -825,6 +827,42 @@ export interface NationTickStats {
   unrest: number;
   resources: ResourceTickStats;
   trade: TradeTickStats;
+}
+
+export const CASH_INCOME = ['taxes', 'stateProfit', 'exports', 'tariffs', 'other'] as const;
+export type CashIncomeKey = (typeof CASH_INCOME)[number];
+export const CASH_EXPENSE = [
+  'military',
+  'welfare',
+  'infrastructure',
+  'research',
+  'intelligence',
+  'militaryUpkeep',
+  'buildings',
+  'imports',
+  'interest',
+  'construction',
+  'other',
+] as const;
+export type CashExpenseKey = (typeof CASH_EXPENSE)[number];
+
+/**
+ * Where the money goes (see systems/cash.ts). `income` and `expense` are yearly figures smoothed over
+ * about a year; `tick` holds this tick's raw amounts until they are folded in. "other" is whatever moved
+ * the treasury outside the regular lines (decrees, events, laws, loans, bonds, one-off deals).
+ */
+export interface CashLedger {
+  income: Record<CashIncomeKey, number>;
+  expense: Record<CashExpenseKey, number>;
+  tick: { income: Record<CashIncomeKey, number>; expense: Record<CashExpenseKey, number> };
+  /** Treasury at the end of the previous tick. */
+  lastEnd: number;
+  /** Share of the budget lines cut last tick for lack of money (0 = paid in full). */
+  cut: number;
+  /** Bonds the nation was forced to sell to pay its budget, and when. */
+  autoBond: { tick: number; amount: number } | null;
+  /** Share of the intelligence line that was paid last tick (1 = in full). */
+  intelFunded: number;
 }
 
 /** Annualised trade figures from the most recent tick. */

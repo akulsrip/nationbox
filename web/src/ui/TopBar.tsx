@@ -1,4 +1,11 @@
-import { formatDate, oppositionOf } from '@nationbox/sim';
+import {
+  formatDate,
+  monthsUntilEmpty,
+  netPerYear,
+  oppositionOf,
+  totalExpense,
+  totalIncome,
+} from '@nationbox/sim';
 import type { Nation } from '@nationbox/sim';
 import type { Snapshot } from '../protocol';
 import { MAP_MODES } from '../map/palette';
@@ -86,11 +93,16 @@ export function TopBar({
         <div className="stats" data-testid="stats">
           <Tip
             lines={[
-              ['Output', money(t.output)],
-              ['Revenue (tax)', money(t.revenue)],
-              ['Upkeep', `-${money(t.upkeep)}`],
-              ['Spending', `-${money(t.spending)}`],
-              ['Tax rate', pct(nation.policy.taxRate)],
+              ['Income per year', money(totalIncome(nation.cash))],
+              ['Expenses per year', `-${money(totalExpense(nation.cash))}`],
+              ['Net per year', money(netPerYear(nation.cash))],
+              [
+                'Months until empty',
+                monthsUntilEmpty(nation) === null
+                  ? 'not falling'
+                  : num(monthsUntilEmpty(nation) ?? 0),
+              ],
+              ['Details', 'Budget panel'],
             ]}
           >
             <span className="stat gold">

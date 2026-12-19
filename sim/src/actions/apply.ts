@@ -558,14 +558,17 @@ function setBudget(nation: Nation, budget: BudgetShares, content: Content): Acti
     if (!Number.isFinite(v) || v < 0) return { ok: false, reason: `invalid ${c} share ${v}` };
     total += v;
   }
-  if (Math.abs(total - 1) > 1e-6) return { ok: false, reason: `budget shares sum to ${total}` };
+  const max = content.balance.economy.maxBudgetTotal;
+  if (total > max + 0.01) {
+    return { ok: false, reason: `budget lines add up to ${total}, more than ${max} of revenue` };
+  }
   const paid = spendPoliticalCapital(nation, content.balance.politics.budgetChangeCost);
   if (!paid.ok) return paid;
   nation.policy.budget = {
-    military: budget.military / total,
-    welfare: budget.welfare / total,
-    infrastructure: budget.infrastructure / total,
-    research: budget.research / total,
+    military: budget.military,
+    welfare: budget.welfare,
+    infrastructure: budget.infrastructure,
+    research: budget.research,
   };
   return { ok: true };
 }

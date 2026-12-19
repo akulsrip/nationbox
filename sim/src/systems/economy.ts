@@ -3,7 +3,8 @@ import { approach, clamp, clamp01 } from '../core/math';
 import type { Content } from '../content/types';
 import type { GameState, Nation } from '../state/types';
 import { buildingUpkeep } from './construction';
-import { bondRate, serviceDebt } from './debt';
+import { borrowRoom, serviceDebt } from './debt';
+import { earned, paid } from './cash';
 import { ownershipEfficiency, requisition, stateProfit } from './ownership';
 import { skillEffect } from './ministers';
 import { techMultiplier } from './research';
@@ -58,39 +59,74 @@ export function updateEconomy(state: GameState, nation: Nation, content: Content
       (1 + nation.lawEffects.revenue) +
     stateProfit(nation, output, content);
   const upkeep = r.industry.military * e.militaryUpkeep;
+  const profit = stateProfit(nation, output, content);
 
   // Revenue in, upkeep out. Unpaid upkeep makes the military industry rot.
   r.treasury += revenue * dt;
+  earned(nation, 'taxes', (revenue - profit) * dt);
+  earned(nation, 'stateProfit', profit * dt);
   // The market may have spent this tick's income in advance; building upkeep is paid now.
-  r.treasury = Math.max(0, r.treasury - buildingUpkeep(state, nation, content) * dt);
+  const buildingsPaid = Math.min(r.treasury, buildingUpkeep(state, nation, content) * dt);
+  r.treasury -= buildingsPaid;
+  paid(nation, 'buildings', buildingsPaid);
   const upkeepDue = upkeep * dt;
   const upkeepPaid = Math.min(r.treasury, upkeepDue);
   r.treasury -= upkeepPaid;
+  paid(nation, 'militaryUpkeep', upkeepPaid);
   const shortfall = upkeepDue > 0 ? 1 - upkeepPaid / upkeepDue : 0;
   r.industry.military -= r.industry.military * shortfall * 0.5 * dt * 12;
 
-  // Bond interest comes before discretionary spending.
+  // Bond interest comes before the budget lines.
+  const beforeInterest = r.treasury;
   serviceDebt(state, nation, dt, content);
-  const interest = nation.debt.principal * bondRate(state, nation, content);
+  paid(nation, 'interest', Math.max(0, beforeInterest - r.treasury));
 
-  // Discretionary spending: share of surplus plus drawdown of treasury above the reserve.
-  // Net import spending was already paid in the market this tick, so it is not spent twice.
-  const importOutlay = Math.max(0, -nation.lastTick.trade.balance);
-  const surplus = Math.max(0, revenue - upkeep - importOutlay - interest);
-  const reserve = revenue * e.reserveYearsOfRevenue;
-  const drawdown = Math.max(0, r.treasury - reserve) * e.reserveDrawdown;
-  const spending = Math.min(r.treasury, (surplus * (1 - e.savingsShare) + drawdown) * dt);
-  r.treasury -= spending;
-
+  // The explicit budget: every line is a share of revenue and is spent exactly (no automatic
+  // spending of a surplus, no automatic drawdown). Short of money, bonds are sold if the rating
+  // allows, and only then are all lines cut in proportion.
   const budget = nation.policy.budget;
-  const militarySpend = spending * budget.military;
+  const want: Record<
+    'military' | 'welfare' | 'infrastructure' | 'research' | 'intelligence',
+    number
+  > = {
+    military: revenue * budget.military * dt,
+    welfare: revenue * budget.welfare * dt,
+    infrastructure: revenue * budget.infrastructure * dt,
+    research: revenue * budget.research * dt,
+    intelligence: revenue * nation.intel.share * dt,
+  };
+  const total =
+    want.military + want.welfare + want.infrastructure + want.research + want.intelligence;
+  let scale = 1;
+  if (total > r.treasury + 1e-9) {
+    const gap = total - r.treasury;
+    const room = nation.debt.closedUntil > state.tick ? 0 : borrowRoom(state, nation, content);
+    const loan = Math.min(gap, room);
+    if (loan > 1e-6) {
+      nation.debt.principal += loan;
+      r.treasury += loan;
+      const prev = nation.cash.autoBond;
+      const recent = prev !== null && (state.tick - prev.tick) * dt <= 0.25;
+      nation.cash.autoBond = { tick: state.tick, amount: (recent ? prev.amount : 0) + loan };
+    }
+    if (total > r.treasury + 1e-9) scale = Math.max(0, r.treasury) / total;
+  }
+  nation.cash.cut = 1 - scale;
+  nation.cash.intelFunded = want.intelligence > 0 ? scale : 1;
+  for (const line of Object.keys(want) as (keyof typeof want)[]) {
+    const amount = want[line] * scale;
+    r.treasury -= amount;
+    paid(nation, line, amount);
+  }
+  const militarySpend = want.military * scale;
+  const welfareSpend = want.welfare * scale;
+  const researchSpend = want.research * scale;
+  const spending = militarySpend + welfareSpend + researchSpend + want.infrastructure * scale;
   // Infrastructure money builds civilian industry and extraction capacity (resources system).
-  const infraTotal = spending * budget.infrastructure;
+  const infraTotal = want.infrastructure * scale;
   const xr = content.balance.resources;
   const extractionSpend = infraTotal * xr.extractionShareOfInfrastructure;
   const infraSpend = infraTotal - extractionSpend;
-  const welfareSpend = spending * budget.welfare;
-  const researchSpend = spending * budget.research;
 
   // Industry growth and depreciation.
   const civCap = nation.population * e.civilianCapPerMillionPeople;
